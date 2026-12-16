@@ -1205,6 +1205,21 @@ const KNOWN_CARD_OVERRIDES = {
   "Adarkar Wastes": {"name": "Adarkar Wastes", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}: Add {C}.\n{T}: Add {W} or {U}. This land deals 1 damage to you.", "is_land": true, "taps_for": ["C", "W", "U"]},
   "Yavimaya Coast": {"name": "Yavimaya Coast", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}: Add {C}.\n{T}: Add {G} or {U}. This land deals 1 damage to you.", "is_land": true, "taps_for": ["C", "G", "U"]},
   "Glacial Chasm": {"name": "Glacial Chasm", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "Cumulative upkeep—Pay 2 life. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhen this land enters, sacrifice a land.\nCreatures you control can't attack.\nPrevent all damage that would be dealt to you.", "is_land": true, "taps_for": []},
+  "Kaalia of the Vast": {"name": "Kaalia of the Vast", "mana_cost": "{1}{R}{W}{B}", "cmc": 4.0, "type_line": "Legendary Creature — Human Cleric", "colors": ["B", "R", "W"], "power": "2", "toughness": "2", "oracle_text": "Flying\nWhenever Kaalia attacks an opponent, you may put an Angel, Demon, or Dragon creature card from your hand onto the battlefield tapped and attacking that opponent.", "is_land": false, "taps_for": []},
+  "Kaalia, Zenith Seeker": {"name": "Kaalia, Zenith Seeker", "mana_cost": "{R}{W}{B}", "cmc": 3.0, "type_line": "Legendary Creature — Human Cleric", "colors": ["B", "R", "W"], "power": "3", "toughness": "3", "oracle_text": "Flying, vigilance\nWhen Kaalia enters, look at the top six cards of your library. You may reveal an Angel card, a Demon card, and/or a Dragon card from among them and put them into your hand. Put the rest on the bottom of your library in a random order.", "is_land": false, "taps_for": []},
+  "Lyra Dawnbringer": {"name": "Lyra Dawnbringer", "mana_cost": "{3}{W}{W}", "cmc": 5.0, "type_line": "Legendary Creature — Angel", "colors": ["W"], "power": "5", "toughness": "5", "oracle_text": "Flying\nFirst strike (This creature deals combat damage before creatures without first strike.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nOther Angels you control get +1/+1 and have lifelink.", "is_land": false, "taps_for": []},
+  "Baneslayer Angel": {"name": "Baneslayer Angel", "mana_cost": "{3}{W}{W}", "cmc": 5.0, "type_line": "Creature — Angel", "colors": ["W"], "power": "5", "toughness": "5", "oracle_text": "Flying, first strike, lifelink, protection from Demons and from Dragons", "is_land": false, "taps_for": []},
+  "Rune-Scarred Demon": {"name": "Rune-Scarred Demon", "mana_cost": "{5}{B}{B}", "cmc": 7.0, "type_line": "Creature — Demon", "colors": ["B"], "power": "6", "toughness": "6", "oracle_text": "Flying\nWhen this creature enters, search your library for a card, put it into your hand, then shuffle.", "is_land": false, "taps_for": []},
+  "Terminate": {"name": "Terminate", "mana_cost": "{B}{R}", "cmc": 2.0, "type_line": "Instant", "colors": ["B", "R"], "power": null, "toughness": null, "oracle_text": "Destroy target creature. It can't be regenerated.", "is_land": false, "taps_for": []},
+  "Lightning Greaves": {"name": "Lightning Greaves", "mana_cost": "{2}", "cmc": 2.0, "type_line": "Artifact — Equipment", "colors": [], "power": null, "toughness": null, "oracle_text": "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}", "is_land": false, "taps_for": []},
+  "Talisman of Conviction": {"name": "Talisman of Conviction", "mana_cost": "{2}", "cmc": 2.0, "type_line": "Artifact", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}: Add {C}.\n{T}: Add {R} or {W}. This artifact deals 1 damage to you.", "is_land": false, "taps_for": ["C", "R", "W"]},
+  "Talisman of Indulgence": {"name": "Talisman of Indulgence", "mana_cost": "{2}", "cmc": 2.0, "type_line": "Artifact", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}: Add {C}.\n{T}: Add {B} or {R}. This artifact deals 1 damage to you.", "is_land": false, "taps_for": ["C", "B", "R"]},
+  "Talisman of Hierarchy": {"name": "Talisman of Hierarchy", "mana_cost": "{2}", "cmc": 2.0, "type_line": "Artifact", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}: Add {C}.\n{T}: Add {W} or {B}. This artifact deals 1 damage to you.", "is_land": false, "taps_for": ["C", "W", "B"]},
+  "Bloodstained Mire": {"name": "Bloodstained Mire", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.", "is_land": true, "taps_for": [], "fetch_land": true, "choose_creature_type": false, "fog_effect": false},
+  "Marsh Flats": {"name": "Marsh Flats", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.", "is_land": true, "taps_for": [], "fetch_land": true, "choose_creature_type": false, "fog_effect": false},
+  "Arid Mesa": {"name": "Arid Mesa", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.", "is_land": true, "taps_for": [], "fetch_land": true, "choose_creature_type": false, "fog_effect": false},
+  "Sacred Foundry": {"name": "Sacred Foundry", "mana_cost": "", "cmc": 0.0, "type_line": "Land — Mountain Plains", "colors": [], "power": null, "toughness": null, "oracle_text": "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.", "is_land": true, "taps_for": ["R", "W"]},
+  "Godless Shrine": {"name": "Godless Shrine", "mana_cost": "", "cmc": 0.0, "type_line": "Land — Plains Swamp", "colors": [], "power": null, "toughness": null, "oracle_text": "({T}: Add {W} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.", "is_land": true, "taps_for": ["W", "B"]},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1705,6 +1720,20 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Kaalia of the Vast": "cards/card-kaalia-of-the-vast.jpg",
+  "Kaalia, Zenith Seeker": "cards/card-kaalia-zenith-seeker.jpg",
+  "Baneslayer Angel": "cards/card-baneslayer-angel.jpg",
+  "Rune-Scarred Demon": "cards/card-rune-scarred-demon.jpg",
+  "Terminate": "cards/card-terminate.jpg",
+  "Lightning Greaves": "cards/card-lightning-greaves.jpg",
+  "Talisman of Conviction": "cards/card-talisman-of-conviction.jpg",
+  "Talisman of Indulgence": "cards/card-talisman-of-indulgence.jpg",
+  "Talisman of Hierarchy": "cards/card-talisman-of-hierarchy.jpg",
+  "Bloodstained Mire": "cards/card-bloodstained-mire.jpg",
+  "Marsh Flats": "cards/card-marsh-flats.jpg",
+  "Arid Mesa": "cards/card-arid-mesa.jpg",
+  "Sacred Foundry": "cards/card-sacred-foundry.jpg",
+  "Godless Shrine": "cards/card-godless-shrine.jpg",
   "Noble Hierarch": "cards/card-noble-hierarch.jpg",
   "Nomads en-Kor": "cards/card-nomads-en-kor.jpg",
   "Shaman en-Kor": "cards/card-shaman-en-kor.jpg",
@@ -7954,6 +7983,7 @@ function btOnEnter(player, perm){
   if(!isCreature(perm.data)) return;
   try{ knOnEnter(player, perm); }catch(e){ console.error(e); }
   try{ sfOnEnter(player, perm); }catch(e){ console.error(e); }
+  try{ kaOnEnter(player, perm); }catch(e){ console.error(e); }
   if(BT_RE.wolvRep.test(t)) btWolverineDamage(perm);
   if(BT_RE.biotechEtb.test(t)) btMakeToken(player, 'Lander', perm.name);
   if(BT_RE.mutagenEtb.test(t)){
@@ -9035,6 +9065,116 @@ function sfEndStep(){
   G.players.forEach(pl=>{ if(pl.isAI && pl!==G.active()) aiSfPack(pl); });
 }
 
+// ===================== KAALIA PACK (ka) — Kaalia Mardu =====================
+// Kaalia of the Vast: "Whenever Kaalia attacks an opponent, you may put an Angel, Demon, or Dragon
+// creature card from your hand onto the battlefield tapped and attacking that opponent."
+// Kaalia, Zenith Seeker: ETB — look at the top six, take an Angel, a Demon and/or a Dragon.
+const KA_RE = {
+  kaalia: /whenever kaalia attacks an opponent, you may put an angel, demon, or dragon creature card from your hand onto the battlefield tapped and attacking/i,
+  runeTutor: /when this creature enters, search your library for a card, put it into your hand/i,
+  zenith: /look at the top six cards of your library\. you may reveal an angel card, a demon card, and\/or a dragon card/i,
+};
+const KA_TYPES = ['Angel','Demon','Dragon'];
+function kaIsADD(n){ const d = cardDB[n]; return !!d && isCreature(d) && /\b(angel|demon|dragon)\b/i.test(d.type_line||''); }
+function kaValue(n){ const d = cardDB[n]||{}; const t = d.oracle_text||''; return (d.cmc||0)*2 + (parseInt(d.power,10)||0) + (/when (?:this creature|[^,]+) enters/i.test(t)?3:0) + (/flying/i.test(t)?1:0); }
+function kaDropCands(player){ return player.hand.filter(kaIsADD); }
+function kaDrop(owner, kaalia, name){
+  const i = owner.hand.indexOf(name); if(i<0) return;
+  owner.hand.splice(i,1);
+  log(`👑 ${kaalia.name}: ${owner.name} legger ${name} rett fra hånden — tappet og angripende!`, casterCls(owner));
+  const perm = putOnBattlefield(owner, name);
+  if(!perm) return;
+  perm.tapped = true; perm.sick = false;
+  if(owner.battlefield.includes(perm)){
+    if(Array.isArray(G.attackers) && !G.attackers.includes(perm.uid)) G.attackers.push(perm.uid);
+    G.attackTargets = G.attackTargets || {}; G.attackTargets[perm.uid] = 'player';
+  }
+  render();
+}
+function kaAttack(owner, attackers){
+  if(!attackers.length || G.over) return;
+  attackers.filter(a=>KA_RE.kaalia.test(a.data.oracle_text||'') && owner.battlefield.includes(a)).forEach(k=>{
+    const cands = kaDropCands(owner);
+    if(!cands.length){ log(`${k.name}: ingen Angel, Demon eller Dragon på hånden.`, 'l-sys'); return; }
+    if(rkAsk(owner)){
+      const uniq = Array.from(new Set(cands)).sort((a,b)=>kaValue(b)-kaValue(a));
+      promptMultiPick(`${k.name}: legg en Angel, Demon eller Dragon fra hånden inn i angrepet`, 'Den kommer inn tappet og angripende (velg ingen for å la være).', uniq.map(n=>({name:n})), 0, 1, idx=>{ if(idx.length) kaDrop(owner, k, uniq[idx[0]]); });
+      return;
+    }
+    const best = cands.slice().sort((a,b)=>kaValue(b)-kaValue(a))[0];
+    kaDrop(owner, k, best);
+  });
+}
+function kaZenith(player, perm){
+  const top = player.library.splice(0, 6);
+  if(!top.length) return;
+  const taken = [];
+  KA_TYPES.forEach(tp=>{
+    const re = new RegExp('\\b'+tp+'\\b','i');
+    const c = top.filter(n=>!taken.includes(n) && re.test((cardDB[n]||{}).type_line||''));
+    if(!c.length) return;
+    const best = c.slice().sort((a,b)=>kaValue(b)-kaValue(a))[0];
+    taken.push(best); top.splice(top.indexOf(best),1);
+  });
+  taken.forEach(n=>player.hand.push(n));
+  shuffle(top); player.library.push(...top);
+  log(`🔭 ${perm.name}: ${player.name} ser på de 6 øverste og tar ${taken.length ? taken.join(', ') : 'ingen'} på hånden.`, casterCls(player));
+}
+function kaOnEnter(player, perm){
+  const t = perm.data.oracle_text||'';
+  if(KA_RE.zenith.test(t)) kaZenith(player, perm);
+  if(KA_RE.runeTutor.test(t)) kaTutor(player, perm);
+}
+// Rune-Scarred Demon: "When this creature enters, search your library for a card, put it into your hand, then shuffle."
+function kaTutor(player, perm){
+  if(!player.library.length) return;
+  const take = n=>{ const i = player.library.indexOf(n); if(i>=0){ player.library.splice(i,1); player.hand.push(n); } shuffle(player.library); log(`😈 ${perm.name}: ${player.name} søker etter ${isMine(player) ? n : 'et kort'} og tar det på hånden.`, casterCls(player)); render(); };
+  if(rkAsk(player)){
+    const uniq = Array.from(new Set(player.library)).sort();
+    promptMultiPick(`${perm.name}: søk etter et hvilket som helst kort`, null, uniq.map(n=>({name:n})), 1, 1, idx=>take(uniq[idx[0]]));
+    return;
+  }
+  const opp = otherPlayer(player);
+  const hasKaalia = player.battlefield.concat([]).some(p=>KA_RE.kaalia.test(p.data.oracle_text||'')) || player.hand.some(n=>KA_RE.kaalia.test((cardDB[n]||{}).oracle_text||''));
+  const lib = player.library;
+  const threat = opp.battlefield.filter(p=>isCreature(p.data)).sort((a,b)=>power(b)-power(a))[0];
+  let pick = null;
+  if(!hasKaalia) pick = lib.find(n=>KA_RE.kaalia.test((cardDB[n]||{}).oracle_text||''));
+  if(!pick && threat && power(threat) >= 4) pick = lib.find(n=>/^(Swords to Plowshares|Terminate)$/.test(n));
+  if(!pick) pick = lib.filter(kaIsADD).sort((a,b)=>kaValue(b)-kaValue(a))[0];
+  if(!pick) pick = lib.find(n=>!isLand(cardDB[n]||{})) || lib[0];
+  take(pick);
+}
+// AI: put Lightning Greaves (or other haste equipment) on a summoning-sick Kaalia before combat.
+function aiKaPack(ai){
+  const kaalias = ai.battlefield.filter(p=>KA_RE.kaalia.test(p.data.oracle_text||''));
+  const hasteEq = ai.battlefield.filter(p=>equipCostOf(p) && /equipped creature has [^.]*haste/i.test(p.data.oracle_text||''));
+  hasteEq.forEach(eq=>{
+    const host = eq.attachedTo!=null ? ai.battlefield.find(p=>p.uid===eq.attachedTo) : null;
+    const want = kaalias.find(k=>k.sick && !hasHaste(ai, k)) || (host ? null : ai.battlefield.filter(p=>isCreature(p.data) && p.sick && !hasHaste(ai,p)).sort((a,b)=>power(b)-power(a))[0]);
+    if(want && want!==host && tryPay(ai, equipCostOf(eq), null)!==null) doEquip(ai, eq, want);
+  });
+}
+// AI attack: Kaalia attacks whenever she has something worth dropping.
+function kaForceAttack(ai, uids){
+  const ks = ai.battlefield.filter(p=>KA_RE.kaalia.test(p.data.oracle_text||'') && isCreature(p.data) && !p.tapped && (!p.sick || hasHaste(ai,p)) && !hasDefender(p));
+  if(!ks.length || !kaDropCands(ai).some(n=>(cardDB[n]||{}).cmc>=4)) return uids;
+  const out = uids.slice(); ks.forEach(k=>{ if(!out.includes(k.uid)) out.push(k.uid); });
+  return out;
+}
+// "Protection from Demons and from Dragons" (Baneslayer Angel): creature-type protection.
+function protectionTypes(perm){
+  const t = (perm && perm.data && perm.data.oracle_text) || '';
+  const out = []; const re = /protection from ((?:[A-Z][a-z]+s)(?:,? (?:and )?from [A-Z][a-z]+s)*)/g; let m;
+  while((m = re.exec(t))){ (m[1].match(/[A-Z][a-z]+s\b/g)||[]).forEach(w=>out.push(w.replace(/s$/,'').toLowerCase())); }
+  return out;
+}
+function protectedFromCreature(perm, src){
+  const pt = protectionTypes(perm); if(!pt.length || !src) return false;
+  const tl = (src.data.type_line||'').toLowerCase();
+  return pt.some(x=>new RegExp('\\b'+x+'\\b').test(tl));
+}
+
 function landfallReps(player){
   return 1 + player.battlefield.filter(p=>/if a land (?:or bird you control )?(?:you control )?entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time/i.test(p.data.oracle_text||'')).length;
 }
@@ -9219,7 +9359,7 @@ function hasKeywordEffective(player, perm, kw){
 // spell/ability — i.e. everything except ones with hexproof (incl. color-granted hexproof).
 function targetableCreatures(owner, srcColors){
   const sc = srcColors || (G && G._currentSpellColors) || null;
-  return owner.battlefield.filter(p=>isCreature(p.data) && !hasKeywordEffective(owner, p, 'hexproof') && !(sc && protectedFromColors(p, sc)));
+  return owner.battlefield.filter(p=>isCreature(p.data) && !hasKeywordEffective(owner, p, 'hexproof') && !hasKeywordEffective(owner, p, 'shroud') && !(sc && protectedFromColors(p, sc)));
 }
 // "Protection from white" etc: colors (W/U/B/R/G) this permanent has protection from.
 function protectionColors(perm){
@@ -13231,6 +13371,8 @@ function moatStops(perm){
 function hasHaste(player, perm){
   if(hasKeyword(perm.data,'haste')) return true;
   if(perm.tempKeywords && perm.tempKeywords.includes('haste')) return true;
+  // Lightning Greaves / Swiftfoot Boots: haste from attached equipment.
+  if(player && player.battlefield.some(a=>a.attachedTo===perm.uid && /equipped creature (?:gets [^.]*?and )?has [^.]*\bhaste\b/i.test(a.data.oracle_text||''))) return true;
   // Concordant Crossroads: "All creatures have haste." — for every player, whoever controls it.
   if(G && G.players && G.players.some(pl=>pl.battlefield.some(p=>/^\s*all creatures have haste\.?\s*$/i.test(p.data.oracle_text||'')))) return true;
   return player.battlefield.some(p=>/creatures you control have (?:[a-z]+,? )*(?:and )?haste\b/i.test(p.data.oracle_text||''));
@@ -13280,6 +13422,7 @@ const COLOR_WORD_TO_LETTER = {white:'W', blue:'U', black:'B', red:'R', green:'G'
 // same as real timing (before blockers are chosen).
 function resolveAttackTriggers(attackerOwner, defender, attackerUids){
   const attackingPerms = attackerUids.map(uid=>attackerOwner.battlefield.find(x=>x.uid===uid)).filter(Boolean);
+  try{ kaAttack(attackerOwner, attackingPerms); }catch(e){ console.error(e); }
   try{ btAttack(attackerOwner, attackingPerms); }catch(e){}
   try{ knAttack(attackerOwner, attackingPerms); }catch(e){ console.error(e); }
   try{ sfAttack(attackerOwner, attackingPerms); }catch(e){ console.error(e); }
@@ -13630,6 +13773,7 @@ function canBlockAttacker(defender, blocker, attackerOwner, attacker){
     const ac = attacker.data.colors||[]; const bc = (typeof effectiveColors==='function' ? effectiveColors(defender, blocker) : blocker.data.colors) || [];
     if(!/artifact/i.test(blocker.data.type_line||'') && !bc.some(c=>ac.includes(c))) return false;
   }
+  if(protectedFromCreature(attacker, blocker)) return false;
   // Protection from <color>: can't be blocked by creatures of that color.
   { const pc = protectionColors(attacker);
     if(pc.length){
@@ -14039,6 +14183,10 @@ function aiIsFreeKillForDefender(attackerPerm, blockerPerm){
   return bp>=attToughness && bt>attPower; // blocker kills the attacker and survives doing it
 }
 function aiChooseAttackers(ai){
+  const base = aiChooseAttackersBase(ai);
+  try{ return kaForceAttack(ai, base); }catch(e){ return base; }
+}
+function aiChooseAttackersBase(ai){
   if(aiLevel(ai)!==1) return aiSmartChooseAttackers(ai);
   const defender = otherPlayer(ai);
   const eligible = ai.battlefield.filter(p=>isCreature(p.data) && !p.tapped && (!p.sick || hasHaste(ai, p)) && !hasDefender(p));
@@ -14198,7 +14346,7 @@ function runCombatDamageStepInner(attackerOwner, defender, blockAssignments, wan
       blockers.forEach(blk=>{
         if(!dealsDamageInStep(defender, blk, wantFirstStrike)) return;
         let blkPower = power(blk)+(blk.buffP||0);
-        if(protectedFromColors(att, effectiveColors(defender, blk))){ if(blkPower>0) log(`${att.name} har protection — skaden fra ${blk.name} forhindres.`, 'l-sys'); blkPower = 0; }
+        if(protectedFromColors(att, effectiveColors(defender, blk)) || protectedFromCreature(att, blk)){ if(blkPower>0) log(`${att.name} har protection — skaden fra ${blk.name} forhindres.`, 'l-sys'); blkPower = 0; }
         att.damage += dblDmg(defender, attackerOwner, blkPower);
         if(blkPower>0 && hasDeathtouch(defender, blk)) att.damage = Math.max(att.damage, toughness(att)+(att.buffT||0));
         log(`${blk.name} skader ${att.name} for ${blkPower}.`, casterCls(defender));
@@ -14232,7 +14380,7 @@ function runCombatDamageStepInner(attackerOwner, defender, blockAssignments, wan
             const lethalRaw = Math.max(0, (toughness(blk)+(blk.buffT||0)) - (blk.damage||0));
             const lethal = attDT ? Math.min(lethalRaw, 1) : lethalRaw;
             const assign = Math.min(remaining, lethal);
-            if(protectedFromColors(blk, effectiveColors(attackerOwner, att))){ remaining -= assign; log(`${blk.name} har protection — skaden fra ${att.name} forhindres.`, 'l-sys'); return; }
+            if(protectedFromColors(blk, effectiveColors(attackerOwner, att)) || protectedFromCreature(blk, att)){ remaining -= assign; log(`${blk.name} har protection — skaden fra ${att.name} forhindres.`, 'l-sys'); return; }
             blk.damage += dblDmg(attackerOwner, defender, assign);
             if(attDT && assign>0) blk.damage = Math.max(blk.damage, toughness(blk)+(blk.buffT||0));
             remaining -= assign;
@@ -14572,6 +14720,7 @@ function runAITurn(){
     try{ aiKnPack(ai); }catch(e){}
     try{ aiMbPack(ai); }catch(e){}
     try{ aiSfPack(ai); }catch(e){}
+    try{ aiKaPack(ai); }catch(e){ console.error(e); }
     ai.battlefield.filter(p=>isPutCreatureAbilityPerm(p.data) && !p.tapped).forEach(perm=>{
       if(!G.over && canActivatePutCreature(ai, perm)) activatePutCreatureAbility(ai, perm);
     });
@@ -17215,6 +17364,15 @@ function populateMyDecksSelect(){
     localStorage.setItem(FLAG, '1');
   }catch(e){}
 })();
+(function seedKaalia(){
+  try{
+    const FLAG = 'mana-table:seed:kaalia:v1';
+    if(localStorage.getItem(FLAG)) return;
+    const decks = loadMyDecks();
+    if(!Object.prototype.hasOwnProperty.call(decks, 'Kaalia Mardu')){ decks['Kaalia Mardu'] = "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n2 Rune-Scarred Demon\n1 Griselbrand\n3 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n2 Thunderbreak Regent\n1 Ancient Copper Dragon\n4 Swords to Plowshares\n3 Terminate\n3 Lightning Greaves\n2 Talisman of Conviction\n2 Talisman of Hierarchy\n2 Badlands\n2 Plateau\n2 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n1 Sacred Foundry\n1 Godless Shrine\n1 Blood Crypt\n3 Plains\n3 Mountain\n2 Swamp"; saveMyDecksMap(decks); }
+    localStorage.setItem(FLAG, '1');
+  }catch(e){}
+})();
 (function seedSimicFun(){
   try{
     const FLAG = 'mana-table:seed:simic-fun:v1';
@@ -17507,6 +17665,7 @@ document.getElementById('btnDeckBuilder').addEventListener('click', openDeckBuil
     'p:dragons': {label:'Dragons-landfall (Fredrik)', text: "3 Cavern of Souls\n4 Misty Rainforest\n3 Wooded Foothills\n4 Taiga\n4 Tropical Island\n4 Volcanic Island\n1 Maze of Ith\n2 Burgeoning\n2 Exploration\n1 Sol Ring\n2 Utopia Sprawl\n4 Dryad of the Ilysian Grove\n2 Marang River Regent\n1 Twinflame Tyrant\n4 Terror of the Peaks\n1 Ureni of the Unwritten\n1 Utvara Hellkite\n1 Omnath, Locus of Creation\n2 Sarkhan, Soul Aflame\n3 Dragonback Assault\n1 Frostcliff Siege\n2 Up the Beanstalk\n2 Brotherhood's End\n2 Mana Drain\n1 Dominate\n1 Through the Forest Gate\n1 Spit Flame\n1 Fires of Invention\n\nSideboard\n1 Quicksilver Amulet\n1 Aura Shards\n1 Birds of Paradise\n2 Capsize\n1 Planar Engineering\n1 Exploration\n1 Cyclonic Rift\n2 Bramble Familiar\n2 Crucible of Worlds\n1 Mind into Matter\n1 Concordant Crossroads\n1 Stonehide Ancient"},
     'p:angels': {label:'Angels (Fredrik)', text: "3 Liliana the Faultless\n20 Plains\n2 Ajani Resolute\n3 Lyra, Archangel of Dawn\n4 Giada, Font of Hope\n3 Lightstall Inquisitor\n4 Youthful Valkyrie\n3 Inspiring Overseer\n4 Resplendent Angel\n2 Bilbo's Gambit\n2 Exemplar of Light\n3 Sheltered by Ghosts\n3 Restoration Magic\n4 Cavern of Souls"},
     'p:kona': {label:'Kona Dragon (Fredrik)', text: "Deck\n4 Kona, Rescue Beastie\n4 Omniscience\n3 Marang River Regent\n3 North Wind Avatar\n4 Formidable Speaker\n4 Ashling, Rekindled\n4 Winternight Stories\n4 Stock Up\n4 Ill-Timed Explosion\n2 Pyroclasm\n4 Kavaron, Memorial World\n4 Uthros, Titanic Godcore\n4 Cavern of Souls\n4 Starting Town\n2 Breeding Pool\n2 Stomping Ground\n1 Steam Vents\n1 Willowrush Verge\n1 Island\n1 Forest\n\nSideboard\n1 Marang River Regent\n2 Terror of the Peaks\n1 Rest in Peace\n1 Wistfulness\n1 Soul-Guide Lantern\n1 North Wind Avatar\n1 Origin of Metalbending\n1 Extinguisher Battleship\n1 Omni-Changeling\n1 Voice of Victory\n1 Ghost Vacuum\n1 Lost in the Maze"},
+    'p:kaalia': {label:'Kaalia Mardu', text: "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n2 Rune-Scarred Demon\n1 Griselbrand\n3 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n2 Thunderbreak Regent\n1 Ancient Copper Dragon\n4 Swords to Plowshares\n3 Terminate\n3 Lightning Greaves\n2 Talisman of Conviction\n2 Talisman of Hierarchy\n2 Badlands\n2 Plateau\n2 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n1 Sacred Foundry\n1 Godless Shrine\n1 Blood Crypt\n3 Plains\n3 Mountain\n2 Swamp"},
     'p:simicfun': {label:'Simic fun', text: "4 Noble Hierarch\n4 Nomads en-Kor\n4 Shaman en-Kor\n4 Coiling Oracle\n4 Nadu, Winged Wisdom\n4 Primeval Titan\n1 Tatyova, Benthic Druid\n1 Rampaging Baloths\n3 Exploration\n1 Fastbond\n2 Leyline of Anticipation\n2 Mind Over Matter\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n4 Adarkar Wastes\n4 Brushland\n3 Yavimaya Coast\n3 Island\n1 Forest\n1 Plains\n1 Strip Mine\n1 Glacial Chasm"},
     'p:blackpain': {label:'Black Pain', text: "4 Bloodchief Ascension\n4 Ankh of Mishra\n4 Hopeless Nightmare\n4 Crypt Rats\n4 Crypt Ghast\n3 Sheoldred's Edict\n2 Ensnaring Bridge\n4 Dark Ritual\n2 Mind Stone\n4 Sign in Blood\n1 Exsanguinate\n2 Death Cloud\n22 Swamp"},
     'p:knights': {label:'Freddys Knights', text: "4 Knight of the White Orchid\n3 Werefox Bodyguard\n4 Adeline, Resplendent Cathar\n4 Knight Exemplar\n3 Benalish Marshal\n3 Knight of Autumn\n4 Hero of Bladehold\n2 Valiant Knight\n1 Kinsbaile Cavalier\n4 Swords to Plowshares\n4 Collected Company\n2 Shadowspear\n2 Savannah\n4 Windswept Heath\n2 Horizon Canopy\n2 Brushland\n10 Plains\n2 Forest"},
