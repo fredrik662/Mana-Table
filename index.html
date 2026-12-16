@@ -1220,6 +1220,7 @@ const KNOWN_CARD_OVERRIDES = {
   "Arid Mesa": {"name": "Arid Mesa", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.", "is_land": true, "taps_for": [], "fetch_land": true, "choose_creature_type": false, "fog_effect": false},
   "Sacred Foundry": {"name": "Sacred Foundry", "mana_cost": "", "cmc": 0.0, "type_line": "Land — Mountain Plains", "colors": [], "power": null, "toughness": null, "oracle_text": "({T}: Add {R} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.", "is_land": true, "taps_for": ["R", "W"]},
   "Godless Shrine": {"name": "Godless Shrine", "mana_cost": "", "cmc": 0.0, "type_line": "Land — Plains Swamp", "colors": [], "power": null, "toughness": null, "oracle_text": "({T}: Add {W} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.", "is_land": true, "taps_for": ["W", "B"]},
+  "Flawless Maneuver": {"name": "Flawless Maneuver", "mana_cost": "{2}{W}", "cmc": 3.0, "type_line": "Instant", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.", "is_land": false, "taps_for": []},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1720,6 +1721,7 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Flawless Maneuver": "cards/card-flawless-maneuver.jpg",
   "Kaalia of the Vast": "cards/card-kaalia-of-the-vast.jpg",
   "Kaalia, Zenith Seeker": "cards/card-kaalia-zenith-seeker.jpg",
   "Baneslayer Angel": "cards/card-baneslayer-angel.jpg",
@@ -9602,6 +9604,14 @@ function resolveSpellEffect(caster, card){
     log(`${card.name}: alle stokker hånd og kirkegård inn i biblioteket og trekker 7 nye kort.`, casterCls(caster));
     checkGameOver(); render(); return;
   }
+  // Flawless Maneuver: creatures you control gain indestructible this turn (the "commander" free-cast
+  // clause never applies here — there are no commanders in a 60-card game).
+  if(/(?:^|\n)creatures you control gain indestructible until end of turn\.?\s*$/i.test(text)){
+    caster.battlefield.filter(p=>isCreature(p.data)).forEach(p=>{ p.tempKeywords = p.tempKeywords||[]; if(!p.tempKeywords.includes('indestructible')) p.tempKeywords.push('indestructible'); });
+    log(`🛡 ${card.name}: skapningene til ${caster.name} får indestructible ut runden.`, casterCls(caster));
+    caster.battlefield.filter(p=>isCreature(p.data)).slice(0,6).forEach(p=>showShieldFx(p, card.name));
+    return;
+  }
   // Heroic Intervention: everything you control gains hexproof + indestructible this turn.
   if(/^\s*permanents you control gain hexproof and indestructible until end of turn/i.test(text)){
     caster.battlefield.forEach(p=>{ p.tempKeywords = p.tempKeywords||[]; ['hexproof','indestructible'].forEach(k=>{ if(!p.tempKeywords.includes(k)) p.tempKeywords.push(k); }); });
@@ -12440,7 +12450,7 @@ function promptCounterChoice(defender, caster, spellData, counterOpt, cb){
 // colored-mana ability) skips the check entirely.
 // Heroic Intervention-style answers: when an opponent's spell would destroy/damage/exile your stuff,
 // offer (or for the AI, just cast) the protection spell before it resolves.
-function isProtectAllSpell(d){ return /^\s*permanents you control gain hexproof and indestructible until end of turn/i.test((d&&d.oracle_text)||''); }
+function isProtectAllSpell(d){ const t = (d&&d.oracle_text)||''; return /^\s*permanents you control gain hexproof and indestructible until end of turn/i.test(t) || /(?:^|\n)creatures you control gain indestructible until end of turn\.?\s*$/i.test(t); }
 function spellThreatensBoard(d){ return /destroy all|destroy target|deals? \d+ damage to each|exile (?:all|target)|destroy all (?:non-)?dragon/i.test((d&&d.oracle_text)||''); }
 function offerProtectResponse(defender, caster, spellData, cont){
   if(!defender || G.over || !spellThreatensBoard(spellData) || castLimitBlocks(defender)) return cont();
@@ -12463,7 +12473,7 @@ function offerProtectResponse(defender, caster, spellData, cont){
   if(!isMine(defender) || typeof document==='undefined' || (window.__t && !window.__t.wantMull)) return cont();
   const overlay = el('div','overlay-panel'); const box = el('div','box');
   box.appendChild(el('h2',null,`${escapeHtml(caster.name)} kaster ${escapeHtml(spellData.name)}`));
-  box.appendChild(el('p','hint', isProtectAllSpell(cardDB[name]) ? `Vil du svare med ${escapeHtml(name)}? Alt du kontrollerer får hexproof og indestructible ut runden.` : `Vil du svare med ${escapeHtml(name)}? Én skapning får en +1/+1-teller og hexproof — da kan den ikke velges som mål.`));
+  box.appendChild(el('p','hint', isProtectAllSpell(cardDB[name]) ? `Vil du svare med ${escapeHtml(name)}? ${/^\s*permanents/i.test(cardDB[name].oracle_text||'') ? 'Alt du kontrollerer får hexproof og indestructible' : 'Skapningene dine får indestructible'} ut runden.` : `Vil du svare med ${escapeHtml(name)}? Én skapning får en +1/+1-teller og hexproof — da kan den ikke velges som mål.`));
   const yes = el('button','primary',`🛡 Kast ${escapeHtml(name)}`); yes.style.cssText='display:block;width:100%;margin-top:8px;';
   yes.addEventListener('click', ()=>{ overlay.remove(); doIt(); });
   const no = el('button','ghost','La den resolve'); no.style.cssText='display:block;width:100%;margin-top:8px;';
@@ -14499,6 +14509,7 @@ function aiCastMakesSense(player, data){
   { const ks = knCastMakesSense(player, data); if(ks!==null) return ks; }
   { const ms2 = mbCastMakesSense(player, data); if(ms2!==null) return ms2; }
   if(/^\s*permanents you control gain hexproof and indestructible until end of turn/i.test(text)) return false; // held as a response
+  if(/(?:^|\n)creatures you control gain indestructible until end of turn\.?\s*$/i.test(text)) return false; // Flawless Maneuver: held as a response
   if(isBlueBlast(data)) return oppsOf(player).some(o=>o.battlefield.some(p=>isBlueData(p.data) && (/niv-mizzet|curiosity|ophidian eye|rhystic study/i.test(p.name) || (isCreature(p.data) && aiPermValue(o,p)>=5))));
   if(/each player shuffles their hand and graveyard into their library, then draws seven cards/i.test(text)) return player.hand.length <= 2;
   if(/^\s*legendary\b/i.test(data.type_line||'') && player.battlefield.some(p=>p.name===data.name)) return false; // legend rule
@@ -17366,10 +17377,10 @@ function populateMyDecksSelect(){
 })();
 (function seedKaalia(){
   try{
-    const FLAG = 'mana-table:seed:kaalia:v1';
+    const FLAG = 'mana-table:seed:kaalia:v2';
     if(localStorage.getItem(FLAG)) return;
     const decks = loadMyDecks();
-    if(!Object.prototype.hasOwnProperty.call(decks, 'Kaalia Mardu')){ decks['Kaalia Mardu'] = "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n2 Rune-Scarred Demon\n1 Griselbrand\n3 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n2 Thunderbreak Regent\n1 Ancient Copper Dragon\n4 Swords to Plowshares\n3 Terminate\n3 Lightning Greaves\n2 Talisman of Conviction\n2 Talisman of Hierarchy\n2 Badlands\n2 Plateau\n2 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n1 Sacred Foundry\n1 Godless Shrine\n1 Blood Crypt\n3 Plains\n3 Mountain\n2 Swamp"; saveMyDecksMap(decks); }
+    { decks['Kaalia Mardu'] = "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n2 Rune-Scarred Demon\n1 Griselbrand\n3 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n1 Ancient Copper Dragon\n4 Swords to Plowshares\n2 Flawless Maneuver\n3 Terminate\n3 Lightning Greaves\n2 Talisman of Conviction\n2 Talisman of Hierarchy\n2 Badlands\n2 Plateau\n2 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n1 Sacred Foundry\n1 Godless Shrine\n1 Blood Crypt\n3 Plains\n3 Mountain\n2 Swamp"; saveMyDecksMap(decks); }
     localStorage.setItem(FLAG, '1');
   }catch(e){}
 })();
@@ -17665,7 +17676,7 @@ document.getElementById('btnDeckBuilder').addEventListener('click', openDeckBuil
     'p:dragons': {label:'Dragons-landfall (Fredrik)', text: "3 Cavern of Souls\n4 Misty Rainforest\n3 Wooded Foothills\n4 Taiga\n4 Tropical Island\n4 Volcanic Island\n1 Maze of Ith\n2 Burgeoning\n2 Exploration\n1 Sol Ring\n2 Utopia Sprawl\n4 Dryad of the Ilysian Grove\n2 Marang River Regent\n1 Twinflame Tyrant\n4 Terror of the Peaks\n1 Ureni of the Unwritten\n1 Utvara Hellkite\n1 Omnath, Locus of Creation\n2 Sarkhan, Soul Aflame\n3 Dragonback Assault\n1 Frostcliff Siege\n2 Up the Beanstalk\n2 Brotherhood's End\n2 Mana Drain\n1 Dominate\n1 Through the Forest Gate\n1 Spit Flame\n1 Fires of Invention\n\nSideboard\n1 Quicksilver Amulet\n1 Aura Shards\n1 Birds of Paradise\n2 Capsize\n1 Planar Engineering\n1 Exploration\n1 Cyclonic Rift\n2 Bramble Familiar\n2 Crucible of Worlds\n1 Mind into Matter\n1 Concordant Crossroads\n1 Stonehide Ancient"},
     'p:angels': {label:'Angels (Fredrik)', text: "3 Liliana the Faultless\n20 Plains\n2 Ajani Resolute\n3 Lyra, Archangel of Dawn\n4 Giada, Font of Hope\n3 Lightstall Inquisitor\n4 Youthful Valkyrie\n3 Inspiring Overseer\n4 Resplendent Angel\n2 Bilbo's Gambit\n2 Exemplar of Light\n3 Sheltered by Ghosts\n3 Restoration Magic\n4 Cavern of Souls"},
     'p:kona': {label:'Kona Dragon (Fredrik)', text: "Deck\n4 Kona, Rescue Beastie\n4 Omniscience\n3 Marang River Regent\n3 North Wind Avatar\n4 Formidable Speaker\n4 Ashling, Rekindled\n4 Winternight Stories\n4 Stock Up\n4 Ill-Timed Explosion\n2 Pyroclasm\n4 Kavaron, Memorial World\n4 Uthros, Titanic Godcore\n4 Cavern of Souls\n4 Starting Town\n2 Breeding Pool\n2 Stomping Ground\n1 Steam Vents\n1 Willowrush Verge\n1 Island\n1 Forest\n\nSideboard\n1 Marang River Regent\n2 Terror of the Peaks\n1 Rest in Peace\n1 Wistfulness\n1 Soul-Guide Lantern\n1 North Wind Avatar\n1 Origin of Metalbending\n1 Extinguisher Battleship\n1 Omni-Changeling\n1 Voice of Victory\n1 Ghost Vacuum\n1 Lost in the Maze"},
-    'p:kaalia': {label:'Kaalia Mardu', text: "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n2 Rune-Scarred Demon\n1 Griselbrand\n3 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n2 Thunderbreak Regent\n1 Ancient Copper Dragon\n4 Swords to Plowshares\n3 Terminate\n3 Lightning Greaves\n2 Talisman of Conviction\n2 Talisman of Hierarchy\n2 Badlands\n2 Plateau\n2 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n1 Sacred Foundry\n1 Godless Shrine\n1 Blood Crypt\n3 Plains\n3 Mountain\n2 Swamp"},
+    'p:kaalia': {label:'Kaalia Mardu', text: "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n2 Rune-Scarred Demon\n1 Griselbrand\n3 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n1 Ancient Copper Dragon\n4 Swords to Plowshares\n2 Flawless Maneuver\n3 Terminate\n3 Lightning Greaves\n2 Talisman of Conviction\n2 Talisman of Hierarchy\n2 Badlands\n2 Plateau\n2 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n1 Sacred Foundry\n1 Godless Shrine\n1 Blood Crypt\n3 Plains\n3 Mountain\n2 Swamp"},
     'p:simicfun': {label:'Simic fun', text: "4 Noble Hierarch\n4 Nomads en-Kor\n4 Shaman en-Kor\n4 Coiling Oracle\n4 Nadu, Winged Wisdom\n4 Primeval Titan\n1 Tatyova, Benthic Druid\n1 Rampaging Baloths\n3 Exploration\n1 Fastbond\n2 Leyline of Anticipation\n2 Mind Over Matter\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n4 Adarkar Wastes\n4 Brushland\n3 Yavimaya Coast\n3 Island\n1 Forest\n1 Plains\n1 Strip Mine\n1 Glacial Chasm"},
     'p:blackpain': {label:'Black Pain', text: "4 Bloodchief Ascension\n4 Ankh of Mishra\n4 Hopeless Nightmare\n4 Crypt Rats\n4 Crypt Ghast\n3 Sheoldred's Edict\n2 Ensnaring Bridge\n4 Dark Ritual\n2 Mind Stone\n4 Sign in Blood\n1 Exsanguinate\n2 Death Cloud\n22 Swamp"},
     'p:knights': {label:'Freddys Knights', text: "4 Knight of the White Orchid\n3 Werefox Bodyguard\n4 Adeline, Resplendent Cathar\n4 Knight Exemplar\n3 Benalish Marshal\n3 Knight of Autumn\n4 Hero of Bladehold\n2 Valiant Knight\n1 Kinsbaile Cavalier\n4 Swords to Plowshares\n4 Collected Company\n2 Shadowspear\n2 Savannah\n4 Windswept Heath\n2 Horizon Canopy\n2 Brushland\n10 Plains\n2 Forest"},
