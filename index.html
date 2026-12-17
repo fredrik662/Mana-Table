@@ -11332,6 +11332,11 @@ function playLand(player, perm_or_name, zone){
       promptShockLandChoice(player, perm, shockCost);
     }
   }
+  // A fetchland you play opens its "which land?" choice right away (Avbryt keeps it uncracked).
+  // Left alone it gives no mana at all, and players kept losing turns of mana to it.
+  if(!player.isAI && isFetchLand(perm.data) && typeof document!=='undefined' && isMine(player) && !(window.__t && !window.__t.wantMull)){
+    setTimeout(()=>{ if(player.battlefield.includes(perm) && !perm.tapped && !document.querySelector('.overlay-panel')) promptFetchLandChoice(player, perm); }, 50);
+  }
   return true;
 }
 
