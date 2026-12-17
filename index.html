@@ -5586,7 +5586,9 @@ function grantedStaticKeywords(player, perm){
 // count as the card's own keyword ("gains lifelink until end of turn", "create a 4/4 … with flying",
 // "has trample as long as …", "Other Angels … have lifelink").
 function stripNonIntrinsicKeywordText(text){
-  return String(text||'').split(/\.\s+|\.$|\n/).filter(s=>!/until end of turn|as long as|you control get|\bgains?\b|\bcreate\b|\bhave\b/i.test(s)).join(' ');
+  // Reminder text in parentheses first: "Lifelink (Damage dealt by this creature also causes you to gain that much life.)"
+  // contains "gain", which made Lyra Dawnbringer lose her own lifelink.
+  return String(text||'').replace(/\([^)]*\)/g,'').split(/\.\s+|\.$|\n/).filter(s=>!/until end of turn|as long as|you control get|\bgains?\b|\bcreate\b|\bhave\b/i.test(s)).join(' ');
 }
 
 /* ---- deathtouch ---- */
