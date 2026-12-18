@@ -1222,6 +1222,13 @@ const KNOWN_CARD_OVERRIDES = {
   "Godless Shrine": {"name": "Godless Shrine", "mana_cost": "", "cmc": 0.0, "type_line": "Land — Plains Swamp", "colors": [], "power": null, "toughness": null, "oracle_text": "({T}: Add {W} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.", "is_land": true, "taps_for": ["W", "B"]},
   "Flawless Maneuver": {"name": "Flawless Maneuver", "mana_cost": "{2}{W}", "cmc": 3.0, "type_line": "Instant", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.", "is_land": false, "taps_for": []},
   "Archfiend of the Dross": {"name": "Archfiend of the Dross", "mana_cost": "{2}{B}{B}", "cmc": 4.0, "type_line": "Creature — Phyrexian Demon", "colors": ["B"], "power": "6", "toughness": "6", "oracle_text": "Flying\nThis creature enters with four oil counters on it.\nAt the beginning of your upkeep, remove an oil counter from this creature. Then if it has no oil counters on it, you lose the game.\nWhenever a creature an opponent controls dies, its controller loses 2 life.", "is_land": false, "taps_for": []},
+  "Bandit's Talent": {"name": "Bandit's Talent", "mana_cost": "{1}{B}", "cmc": 2.0, "type_line": "Enchantment — Class", "colors": ["B"], "power": null, "toughness": null, "oracle_text": "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, each opponent discards two cards unless they discard a nonland card.\n{B}: Level 2\nAt the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 2 life.\n{3}{B}: Level 3\nAt the beginning of your draw step, draw an additional card for each opponent who has one or fewer cards in hand.", "is_land": false, "taps_for": []},
+  "Delirium Skeins": {"name": "Delirium Skeins", "mana_cost": "{2}{B}", "cmc": 3.0, "type_line": "Sorcery", "colors": ["B"], "power": null, "toughness": null, "oracle_text": "Each player discards three cards.", "is_land": false, "taps_for": []},
+  "Eumidian Hatchery": {"name": "Eumidian Hatchery", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}, Pay 1 life: Add {B}. Put a hatchling counter on this land.\nWhen this land is put into a graveyard from the battlefield, for each hatchling counter on it, create a 1/1 black Insect creature token with flying.", "is_land": true, "taps_for": ["B"]},
+  "Smallpox": {"name": "Smallpox", "mana_cost": "{B}{B}", "cmc": 2.0, "type_line": "Sorcery", "colors": ["B"], "power": null, "toughness": null, "oracle_text": "Each player loses 1 life, discards a card, sacrifices a creature of their choice, then sacrifices a land of their choice.", "is_land": false, "taps_for": []},
+  "The Master of Lake-town": {"name": "The Master of Lake-town", "mana_cost": "{1}{B}{B}", "cmc": 3.0, "type_line": "Legendary Creature — Human Advisor", "colors": ["B"], "power": "3", "toughness": "2", "oracle_text": "Deathtouch\nWhenever a player loses life, that player mills that many cards. (Damage causes loss of life.)\nWhen The Master of Lake-town dies, draw a card for each graveyard with seven or more cards in it.", "is_land": false, "taps_for": []},
+  "Waste Not": {"name": "Waste Not", "mana_cost": "{1}{B}", "cmc": 2.0, "type_line": "Enchantment", "colors": ["B"], "power": null, "toughness": null, "oracle_text": "Whenever an opponent discards a creature card, create a 2/2 black Zombie creature token.\nWhenever an opponent discards a land card, add {B}{B}.\nWhenever an opponent discards a noncreature, nonland card, draw a card.", "is_land": false, "taps_for": ["B"]},
+  "Yawgmoth's Will": {"name": "Yawgmoth's Will", "mana_cost": "{2}{B}", "cmc": 3.0, "type_line": "Sorcery", "colors": ["B"], "power": null, "toughness": null, "oracle_text": "Until end of turn, you may play lands and cast spells from your graveyard.\nIf a card would be put into your graveyard from anywhere this turn, exile that card instead.", "is_land": false, "taps_for": []},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1722,6 +1729,13 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Yawgmoth's Will": "cards/card-yawgmoths-will.jpg",
+  "Waste Not": "cards/card-waste-not.jpg",
+  "The Master of Lake-town": "cards/card-the-master-of-lake-town.jpg",
+  "Smallpox": "cards/card-smallpox.jpg",
+  "Eumidian Hatchery": "cards/card-eumidian-hatchery.jpg",
+  "Delirium Skeins": "cards/card-delirium-skeins.jpg",
+  "Bandit's Talent": "cards/card-bandits-talent.jpg",
   "Archfiend of the Dross": "cards/card-archfiend-of-the-dross.jpg",
   "Flawless Maneuver": "cards/card-flawless-maneuver.jpg",
   "Kaalia of the Vast": "cards/card-kaalia-of-the-vast.jpg",
@@ -17415,6 +17429,20 @@ function populateMyDecksSelect(){
     localStorage.setItem(FLAG, '1');
   }catch(e){}
 })();
+// Bloodchief Tyranny v3.6 — Mono-Black, 9.4/10 provisional
+const TYRANNY2_DECK = "4 Bloodchief Ascension\n4 Waste Not\n4 Bandit's Talent\n4 Hopeless Nightmare\n4 Ankh of Mishra\n3 Ensnaring Bridge\n4 Dark Ritual\n4 Smallpox\n3 Delirium Skeins\n1 The Master of Lake-town\n1 Demonic Tutor\n1 Yawgmoth's Will\n4 Eumidian Hatchery\n19 Swamp";
+(function seedTyranny2(){
+  try{
+    const flag = 'mana-table:seed:tyranny2:v1';
+    if(localStorage.getItem(flag)) return;
+    const decks = loadMyDecks();
+    if(!Object.prototype.hasOwnProperty.call(decks, 'Tyranny2')){
+      decks.Tyranny2 = TYRANNY2_DECK;
+      saveMyDecksMap(decks);
+    }
+    localStorage.setItem(flag, '1');
+  }catch(e){}
+})();
 (function seedBlackPain(){
   try{
     const FLAG = 'mana-table:seed:black-pain:v1';
@@ -17744,6 +17772,7 @@ document.getElementById('btnDeckBuilder').addEventListener('click', openDeckBuil
     'p:kona': {label:'Kona Dragon (Fredrik)', text: "Deck\n4 Kona, Rescue Beastie\n4 Omniscience\n3 Marang River Regent\n3 North Wind Avatar\n4 Formidable Speaker\n4 Ashling, Rekindled\n4 Winternight Stories\n4 Stock Up\n4 Ill-Timed Explosion\n2 Pyroclasm\n4 Kavaron, Memorial World\n4 Uthros, Titanic Godcore\n4 Cavern of Souls\n4 Starting Town\n2 Breeding Pool\n2 Stomping Ground\n1 Steam Vents\n1 Willowrush Verge\n1 Island\n1 Forest\n\nSideboard\n1 Marang River Regent\n2 Terror of the Peaks\n1 Rest in Peace\n1 Wistfulness\n1 Soul-Guide Lantern\n1 North Wind Avatar\n1 Origin of Metalbending\n1 Extinguisher Battleship\n1 Omni-Changeling\n1 Voice of Victory\n1 Ghost Vacuum\n1 Lost in the Maze"},
     'p:kaalia': {label:'Kaalia Mardu', text: "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n1 Rune-Scarred Demon\n2 Glorybringer\n1 Goldspan Dragon\n2 Terror of the Peaks\n2 Giada, Font of Hope\n2 Youthful Valkyrie\n1 Griselbrand\n4 Swords to Plowshares\n2 Flawless Maneuver\n3 Terminate\n3 Lightning Greaves\n1 Sol Ring\n1 Mana Crypt\n2 Talisman of Hierarchy\n4 Badlands\n4 Plateau\n4 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n2 Plains\n2 Mountain\n1 Swamp"},
     'p:simicfun': {label:'Simic fun', text: "4 Noble Hierarch\n4 Nomads en-Kor\n4 Shaman en-Kor\n4 Coiling Oracle\n4 Nadu, Winged Wisdom\n4 Primeval Titan\n1 Tatyova, Benthic Druid\n1 Rampaging Baloths\n3 Exploration\n1 Fastbond\n2 Leyline of Anticipation\n2 Mind Over Matter\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n4 Adarkar Wastes\n4 Brushland\n3 Yavimaya Coast\n3 Island\n1 Forest\n1 Plains\n1 Strip Mine\n1 Glacial Chasm"},
+    'p:tyranny2': {label:'Tyranny2', text: TYRANNY2_DECK},
     'p:blackpain': {label:'Black Pain', text: "4 Bloodchief Ascension\n4 Ankh of Mishra\n4 Hopeless Nightmare\n4 Crypt Rats\n4 Crypt Ghast\n3 Sheoldred's Edict\n2 Ensnaring Bridge\n4 Dark Ritual\n2 Mind Stone\n4 Sign in Blood\n1 Exsanguinate\n2 Death Cloud\n22 Swamp"},
     'p:knights': {label:'Freddys Knights', text: "4 Knight of the White Orchid\n3 Werefox Bodyguard\n4 Adeline, Resplendent Cathar\n4 Knight Exemplar\n3 Benalish Marshal\n3 Knight of Autumn\n4 Hero of Bladehold\n2 Valiant Knight\n1 Kinsbaile Cavalier\n4 Swords to Plowshares\n4 Collected Company\n2 Shadowspear\n2 Savannah\n4 Windswept Heath\n2 Horizon Canopy\n2 Brushland\n10 Plains\n2 Forest"},
     'p:sackville': {label:'Sackville', text: "4 Biotech Specialist\n4 Gene Pollinator\n4 Greedy Freebooter\n4 The Sackville-Bagginses\n2 Callous Inspector\n2 Rottenmouth Viper\n1 Mutagen Man, Living Ooze\n1 Umbral Collar Zealot\n1 Wolverine, Fierce Fighter\n1 Smaug the Magnificent\n4 Lively Dirge\n4 Obsessive Pursuit\n2 Requiting Hex\n2 Stir Up Trouble\n2 The Misty Mountains Cold\n4 Blooming Marsh\n4 Overgrown Tomb\n3 Stomping Ground\n1 Blood Crypt\n3 Blazemire Verge\n1 Wastewood Verge\n4 Starting Town\n1 Forest\n1 Swamp"},
