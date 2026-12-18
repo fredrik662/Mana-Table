@@ -17426,21 +17426,21 @@ function populateMyDecksSelect(){
 })();
 (function seedKaalia(){
   try{
-    const FLAG = 'mana-table:seed:kaalia:v4';
+    const FLAG = 'mana-table:seed:kaalia:v5';
     if(localStorage.getItem(FLAG)) return;
     const decks = loadMyDecks();
-    { decks['Kaalia Mardu'] = "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n1 Rune-Scarred Demon\n2 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n2 Giada, Font of Hope\n1 Archfiend of the Dross\n1 Thunderbreak Regent\n4 Swords to Plowshares\n2 Flawless Maneuver\n3 Terminate\n3 Lightning Greaves\n1 Sol Ring\n1 Mana Crypt\n2 Talisman of Hierarchy\n4 Badlands\n4 Plateau\n4 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n2 Plains\n2 Mountain\n1 Swamp"; saveMyDecksMap(decks); }
+    { decks['Kaalia Mardu'] = "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n1 Rune-Scarred Demon\n2 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n2 Giada, Font of Hope\n1 Griselbrand\n1 Thunderbreak Regent\n4 Swords to Plowshares\n2 Flawless Maneuver\n3 Terminate\n3 Lightning Greaves\n1 Sol Ring\n1 Mana Crypt\n2 Talisman of Hierarchy\n4 Badlands\n4 Plateau\n4 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n2 Plains\n2 Mountain\n1 Swamp"; saveMyDecksMap(decks); }
     localStorage.setItem(FLAG, '1');
   }catch(e){}
 })();
 // One-time cleanup (Fredrik asked to delete the old Kaalia list): any saved deck, or the deck field,
-// still holding an earlier Kaalia list (Kaalia of the Vast without Archfiend of the Dross) is
+// still holding an earlier Kaalia list (no Giada, or the short-lived Archfiend version) is
 // replaced by the current Kaalia Mardu. Removed decks are kept in a backup key, never lost outright.
 (function cleanupOldKaalia(){
   try{
-    const FLAG = 'mana-table:cleanup:old-kaalia:v1';
+    const FLAG = 'mana-table:cleanup:old-kaalia:v2';
     if(localStorage.getItem(FLAG)) return;
-    const isOld = t=>/kaalia of the vast/i.test(t||'') && !/archfiend of the dross/i.test(t||'');
+    const isOld = t=>/kaalia of the vast/i.test(t||'') && (!/giada, font of hope/i.test(t||'') || /archfiend of the dross/i.test(t||''));
     const decks = loadMyDecks(); const backup = {};
     const fresh = decks['Kaalia Mardu'];
     Object.keys(decks).forEach(n=>{ if(n!=='Kaalia Mardu' && isOld(decks[n])){ backup[n] = decks[n]; delete decks[n]; } });
@@ -17742,7 +17742,7 @@ document.getElementById('btnDeckBuilder').addEventListener('click', openDeckBuil
     'p:dragons': {label:'Dragons-landfall (Fredrik)', text: "3 Cavern of Souls\n4 Misty Rainforest\n3 Wooded Foothills\n4 Taiga\n4 Tropical Island\n4 Volcanic Island\n1 Maze of Ith\n2 Burgeoning\n2 Exploration\n1 Sol Ring\n2 Utopia Sprawl\n4 Dryad of the Ilysian Grove\n2 Marang River Regent\n1 Twinflame Tyrant\n4 Terror of the Peaks\n1 Ureni of the Unwritten\n1 Utvara Hellkite\n1 Omnath, Locus of Creation\n2 Sarkhan, Soul Aflame\n3 Dragonback Assault\n1 Frostcliff Siege\n2 Up the Beanstalk\n2 Brotherhood's End\n2 Mana Drain\n1 Dominate\n1 Through the Forest Gate\n1 Spit Flame\n1 Fires of Invention\n\nSideboard\n1 Quicksilver Amulet\n1 Aura Shards\n1 Birds of Paradise\n2 Capsize\n1 Planar Engineering\n1 Exploration\n1 Cyclonic Rift\n2 Bramble Familiar\n2 Crucible of Worlds\n1 Mind into Matter\n1 Concordant Crossroads\n1 Stonehide Ancient"},
     'p:angels': {label:'Angels (Fredrik)', text: "3 Liliana the Faultless\n20 Plains\n2 Ajani Resolute\n3 Lyra, Archangel of Dawn\n4 Giada, Font of Hope\n3 Lightstall Inquisitor\n4 Youthful Valkyrie\n3 Inspiring Overseer\n4 Resplendent Angel\n2 Bilbo's Gambit\n2 Exemplar of Light\n3 Sheltered by Ghosts\n3 Restoration Magic\n4 Cavern of Souls"},
     'p:kona': {label:'Kona Dragon (Fredrik)', text: "Deck\n4 Kona, Rescue Beastie\n4 Omniscience\n3 Marang River Regent\n3 North Wind Avatar\n4 Formidable Speaker\n4 Ashling, Rekindled\n4 Winternight Stories\n4 Stock Up\n4 Ill-Timed Explosion\n2 Pyroclasm\n4 Kavaron, Memorial World\n4 Uthros, Titanic Godcore\n4 Cavern of Souls\n4 Starting Town\n2 Breeding Pool\n2 Stomping Ground\n1 Steam Vents\n1 Willowrush Verge\n1 Island\n1 Forest\n\nSideboard\n1 Marang River Regent\n2 Terror of the Peaks\n1 Rest in Peace\n1 Wistfulness\n1 Soul-Guide Lantern\n1 North Wind Avatar\n1 Origin of Metalbending\n1 Extinguisher Battleship\n1 Omni-Changeling\n1 Voice of Victory\n1 Ghost Vacuum\n1 Lost in the Maze"},
-    'p:kaalia': {label:'Kaalia Mardu', text: "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n1 Rune-Scarred Demon\n2 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n2 Giada, Font of Hope\n1 Archfiend of the Dross\n1 Thunderbreak Regent\n4 Swords to Plowshares\n2 Flawless Maneuver\n3 Terminate\n3 Lightning Greaves\n1 Sol Ring\n1 Mana Crypt\n2 Talisman of Hierarchy\n4 Badlands\n4 Plateau\n4 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n2 Plains\n2 Mountain\n1 Swamp"},
+    'p:kaalia': {label:'Kaalia Mardu', text: "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n1 Rune-Scarred Demon\n2 Glorybringer\n2 Goldspan Dragon\n2 Terror of the Peaks\n2 Giada, Font of Hope\n1 Griselbrand\n1 Thunderbreak Regent\n4 Swords to Plowshares\n2 Flawless Maneuver\n3 Terminate\n3 Lightning Greaves\n1 Sol Ring\n1 Mana Crypt\n2 Talisman of Hierarchy\n4 Badlands\n4 Plateau\n4 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n2 Plains\n2 Mountain\n1 Swamp"},
     'p:simicfun': {label:'Simic fun', text: "4 Noble Hierarch\n4 Nomads en-Kor\n4 Shaman en-Kor\n4 Coiling Oracle\n4 Nadu, Winged Wisdom\n4 Primeval Titan\n1 Tatyova, Benthic Druid\n1 Rampaging Baloths\n3 Exploration\n1 Fastbond\n2 Leyline of Anticipation\n2 Mind Over Matter\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n4 Adarkar Wastes\n4 Brushland\n3 Yavimaya Coast\n3 Island\n1 Forest\n1 Plains\n1 Strip Mine\n1 Glacial Chasm"},
     'p:blackpain': {label:'Black Pain', text: "4 Bloodchief Ascension\n4 Ankh of Mishra\n4 Hopeless Nightmare\n4 Crypt Rats\n4 Crypt Ghast\n3 Sheoldred's Edict\n2 Ensnaring Bridge\n4 Dark Ritual\n2 Mind Stone\n4 Sign in Blood\n1 Exsanguinate\n2 Death Cloud\n22 Swamp"},
     'p:knights': {label:'Freddys Knights', text: "4 Knight of the White Orchid\n3 Werefox Bodyguard\n4 Adeline, Resplendent Cathar\n4 Knight Exemplar\n3 Benalish Marshal\n3 Knight of Autumn\n4 Hero of Bladehold\n2 Valiant Knight\n1 Kinsbaile Cavalier\n4 Swords to Plowshares\n4 Collected Company\n2 Shadowspear\n2 Savannah\n4 Windswept Heath\n2 Horizon Canopy\n2 Brushland\n10 Plains\n2 Forest"},
