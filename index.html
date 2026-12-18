@@ -3387,6 +3387,16 @@ function manaPool(player, forData){
   player.battlefield.forEach(p=>{
     if(p.tapped) return;
     if(p.data.is_land){
+      if(p.name==='Eumidian Hatchery' && !urborgActive() && !hasAllBasicLandTypes(player)){
+        if(player.life>0) pool.push({colors:['B'],perm:{
+          name:p.name, uid:p.uid, data:p.data,
+          get tapped(){ return p.tapped; },
+          set tapped(v){
+            if(v) tyTapHatchery(player,p);
+          }
+        }});
+        return;
+      }
       // Utopia Sprawl (and similar): an extra unit of the chosen color from the same land.
       G.players.forEach(pl=>pl.battlefield.forEach(a=>{ if(a.attachedTo===p.uid && a.sprawlColor) pool.push({perm:p, colors:[a.sprawlColor]}); }));
       { const gh = mbGhastCount(player); if(gh && /\bswamp\b/i.test(p.data.type_line||'')) for(let i=0;i<gh;i++) pool.push({perm:p, colors:['B']}); }
@@ -3463,7 +3473,7 @@ function manaPool(player, forData){
         const proxy = { name: p.name, uid: p.uid, _t:false, get tapped(){ return this._t; }, set tapped(v){
           if(!v || this._t) return; this._t = true; st.used++;
           if(owner.battlefield.includes(real)){
-            owner.battlefield = owner.battlefield.filter(x=>x!==real); owner.graveyard.push(real.cardName||real.name);
+            owner.battlefield = owner.battlefield.filter(x=>x!==real); tyBury(owner,real.cardName||real.name);
             log(`${owner.name} ofrer ${real.name} for tre mana.`, casterCls(owner));
             setTimeout(()=>{ const left = 3 - st.used; if(left>0 && G && !G.over){ owner.anyMana = (owner.anyMana||0) + left; log(`${left} mana fra ${real.name} flyter resten av runden.`, casterCls(owner)); render(); } }, 0);
           } } };
@@ -3671,7 +3681,7 @@ function resolveIllTimedExplosion(caster, card){
     if(!idxs || idxs.length!==2){ log(`${caster.name} kaster ikke kort — ingen eksplosjon.`, 'l-sys'); render(); return; }
     const names = idxs.map(i=>caster.hand[i]);
     idxs.slice().sort((a,b)=>b-a).forEach(i=>caster.hand.splice(i,1));
-    names.forEach(n=>caster.graveyard.push(n));
+    names.forEach(n=>tyDiscard(caster,n));
     const x = Math.max(...names.map(n=>{ const d = cardDB[n]||{}; return isLand(d) ? 0 : (d.cmc||0); }));
     log(`${caster.name} kaster ${names.join(' og ')} — ${card.name} gjør ${x} skade på hvert kreatur.`, casterCls(caster));
     if(x>0){
@@ -3711,14 +3721,14 @@ function resolveBrainstorm(caster, card){
   putBack(caster.hand.slice().sort((a,b)=>score(a)-score(b)).slice(0,2));
 }
 // Scry N, then draw a card (Preordain, Opt).
-function resolveScryDraw(caster, card, n){
+function resolveScryDraw(caster, card, n, scryOnly=false){
   const top = caster.library.slice(0, n);
   const finish = (bottom, topOrder)=>{
     caster.library.splice(0, top.length);
     caster.library.unshift(...topOrder);
     caster.library.push(...bottom);
-    log(`${caster.name} scryer ${n}${bottom.length?` (${bottom.length} nederst)`:''} og trekker et kort (${card.name}).`, casterCls(caster));
-    draw(caster, 1);
+    log(`${caster.name} scryer ${n}${bottom.length?` (${bottom.length} nederst)`:''}${scryOnly?'':' og trekker et kort'} (${card.name}).`, casterCls(caster));
+    if(!scryOnly) draw(caster, 1);
     checkGameOver();
     render();
   };
@@ -3728,7 +3738,7 @@ function resolveScryDraw(caster, card, n){
       const bottom = idx.map(i=>top[i]);
       const keep = top.filter((x,i)=>!idx.includes(i));
       if(keep.length<2){ finish(bottom, keep); return; }
-      promptMultiPick(`${card.name}: rekkefølge på toppen`, 'Det første du velger blir øverst (det trekker du nå).', keep.map(x=>({name:x})), keep.length, keep.length, j=>finish(bottom, j.map(i=>keep[i])));
+      promptMultiPick(`${card.name}: rekkefølge på toppen`, 'Det første du velger blir øverst.', keep.map(x=>({name:x})), keep.length, keep.length, j=>finish(bottom, j.map(i=>keep[i])));
     });
     return;
   }
@@ -3782,7 +3792,7 @@ function resolveRummage(caster, card){
   const doIt = name=>{
     if(!name){ log(`${caster.name} kaster ikke noe kort (${card.name}).`, casterCls(caster)); render(); return; }
     const i = caster.hand.indexOf(name); if(i<0) return;
-    caster.hand.splice(i,1); caster.graveyard.push(name);
+    caster.hand.splice(i,1); tyDiscard(caster,name);
     draw(caster, 1);
     log(`${caster.name} kaster ${name} og trekker et kort (${card.name}).`, casterCls(caster));
     checkGameOver(); render();
@@ -3847,7 +3857,7 @@ function resolveSpeaker(caster, card){
   const creatures = [...new Set(caster.library.filter(n=>isCreature(cardDB[n]||{})))];
   if(!caster.hand.length || !creatures.length){ log(`${card.name}: ingen tutor (${!caster.hand.length?'tom hånd':'ingen kreaturer i biblioteket'}).`, 'l-sys'); return; }
   const fetch = n=>{ const i = caster.library.indexOf(n); if(i<0) return; caster.library.splice(i,1); caster.hand.push(n); shuffle(caster.library); log(`${caster.name} henter ${n} fra biblioteket (${card.name}).`, casterCls(caster)); render(); };
-  const discard = n=>{ const i = caster.hand.indexOf(n); if(i<0) return false; caster.hand.splice(i,1); caster.graveyard.push(n); log(`${caster.name} kaster ${n} (${card.name}).`, casterCls(caster)); return true; };
+  const discard = n=>{ const i = caster.hand.indexOf(n); if(i<0) return false; caster.hand.splice(i,1); tyDiscard(caster,n); log(`${caster.name} kaster ${n} (${card.name}).`, casterCls(caster)); return true; };
   if(!caster.isAI && isMine(caster) && typeof document!=='undefined'){
     const hand = caster.hand.slice();
     promptMultiPick(`${card.name}: kast et kort for å hente et kreatur?`, 'Velg ett kort å kaste, eller ingen for å la være.', hand.map(n=>({name:n})), 0, 1, idx=>{
@@ -3902,7 +3912,7 @@ function resolveShowAndTell(caster, card){
 function resolveWinternight(caster, card){
   draw(caster, 3); log(`${caster.name} trekker 3 kort (${card.name}).`, casterCls(caster));
   if(G.over || !caster.hand.length) return;
-  const discardAll = list=>{ list.forEach(n=>{ const i = caster.hand.indexOf(n); if(i>=0){ caster.hand.splice(i,1); caster.graveyard.push(n); } }); log(`${caster.name} kaster ${list.join(' og ')} (${card.name}).`, casterCls(caster)); render(); };
+  const discardAll = list=>{ list.forEach(n=>{ const i = caster.hand.indexOf(n); if(i>=0){ caster.hand.splice(i,1); tyDiscard(caster,n); } }); log(`${caster.name} kaster ${list.join(' og ')} (${card.name}).`, casterCls(caster)); render(); };
   if(!caster.isAI && isMine(caster) && typeof document!=='undefined'){
     const hand = caster.hand.slice();
     const ask = ()=>promptMultiPick(`${card.name}: kast ett kreatur, eller to andre kort`, 'Velg 1 kreaturkort, eller 2 kort.', hand.map(n=>({name:n})), 1, 2, idx=>{
@@ -4003,7 +4013,7 @@ function aiStation(player){
 }
 function resolveFetchQuest(caster, card){
   const milled = caster.library.splice(0, 7);
-  caster.graveyard.push(...milled);
+  tyBury(caster,...milled);
   log(`${caster.name} miller ${milled.length} kort (${card.name}): ${milled.join(', ') || 'ingen'}.`, casterCls(caster));
   const ok = n=>{ const d = cardDB[n]||{}; return isLand(d) || isCreature(d) || /\benchantment\b/i.test(d.type_line||''); };
   const options = [...new Set(milled.filter(ok))];
@@ -4086,7 +4096,7 @@ function resolveDominate(caster, card){
 }
 function resolveWheel(caster, card, seven){
   let most = 0;
-  G.players.forEach(pl=>{ most = Math.max(most, pl.hand.length); pl.graveyard.push(...pl.hand.splice(0)); });
+  G.players.forEach(pl=>{ most = Math.max(most, pl.hand.length); tyDiscard(pl,...pl.hand.splice(0)); });
   const n = seven ? 7 : most;
   log(`${card.name}: alle kaster hånden og trekker ${n} kort.`, casterCls(caster));
   livePlayers().forEach(pl=>{ if(!G.over) draw(pl, n); });
@@ -4241,7 +4251,7 @@ function maybeForkFirst(player, cardName, data, cont){
     const used = tryPay(player, (cardDB[fork]||{}).mana_cost||'{R}{R}', cardDB[fork]); if(used===null) return cont();
     used.forEach(l=>l.tapped=true);
     const i = player.hand.indexOf(fork); if(i>=0) player.hand.splice(i,1);
-    player.graveyard.push(fork);
+    tyBury(player,fork);
     log(`${player.name} svarer med ${fork}: kopien av ${cardName} løses først.`, casterCls(player));
     try{ resolveSpellEffect(player, Object.assign({}, data, {colors:['R']})); }catch(e){}
     checkDeaths(otherPlayer(player)); checkDeaths(player); checkGameOver();
@@ -4414,7 +4424,8 @@ function tryPayReqCore(player, req, forData, onlyUids){
   const keep = reservedColorsFor(player, forData);
   const need = colorNeedFor(player, forData);
   const score = u=>{
-    if(u.perm && u.perm.name==='Mana Drain' && u.perm.uid==null) return -10;
+    if(u.perm && (u.perm.name==='Mana Drain' || u.perm.name==='Svart mana') && u.perm.uid==null) return -10;
+    if(u.perm?.name==='Eumidian Hatchery' && player.life<=3) return 100;
     let v = u.colors.length;
     Object.keys(keep).forEach(c=>{ if(u.colors.includes(c)) v += 4; });
     // Spend sources of colors the rest of the hand/deck needs LAST, so generic costs are paid
@@ -4535,7 +4546,7 @@ function discardCards(player, n){
   for(let i=0;i<n && player.hand.length;i++){
     const idx = Math.floor(Math.random()*player.hand.length);
     const [name] = player.hand.splice(idx,1);
-    player.graveyard.push(name);
+    tyDiscard(player,name);
     log(`${player.name} forkaster ${name}.`, casterCls(player));
   }
 }
@@ -4582,7 +4593,7 @@ function promptDiscardChoice(player, n, sourceLabel, onDone){
     confirm.addEventListener('click', ()=>{
       Array.from(selected).sort((a,b)=>b-a).forEach(i=>{
         const [dn] = player.hand.splice(i,1);
-        player.graveyard.push(dn);
+        tyDiscard(player,dn);
         log(`${player.name} forkaster ${dn}.`, casterCls(player));
       });
       overlay.remove();
@@ -4612,7 +4623,7 @@ function cleanupHandSize(player, cb){
     for(let i=0;i<over && player.hand.length;i++){
       const idx = Math.floor(Math.random()*player.hand.length);
       const [name] = player.hand.splice(idx,1);
-      player.graveyard.push(name);
+      tyDiscard(player,name);
       log(`${player.name} forkaster ${name} (opprydding).`, casterCls(player));
     }
     if(cb) cb();
@@ -4670,10 +4681,10 @@ function putOnBattlefield(player, cardName, knownData, xVal){
   // Mox Diamond: discard a land card as it would enter, or it goes to the graveyard instead.
   if(/if this artifact would enter, you may discard a land card instead/i.test(data.oracle_text||'')){
     const lands = player.hand.filter(n=>isLand(cardDB[n]||{}));
-    const toGy = ()=>{ player.graveyard.push(cardName); log(`${cardName} går til kirkegården (ingen land ble kastet).`, casterCls(player)); render(); };
+    const toGy = ()=>{ tyBury(player,cardName); log(`${cardName} går til kirkegården (ingen land ble kastet).`, casterCls(player)); render(); };
     const enter = land=>{
       const i = player.hand.indexOf(land); if(i<0) return toGy();
-      player.hand.splice(i,1); player.graveyard.push(land);
+      player.hand.splice(i,1); tyDiscard(player,land);
       player.battlefield.push(perm); log(`${player.name} kaster ${land} og legger ${cardName} i spill.`, casterCls(player)); render();
     };
     if(!lands.length){ toGy(); return perm; }
@@ -4718,6 +4729,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
     }
   }
   player.battlefield.push(perm);
+  if(cardName===TY_MASTER) tyWatchLife();
   if(!isCreature(data)){ try{ btOnEnter(player, perm); }catch(e){} }
   if(data.is_land){ try{ mbLandEnters(player, perm); }catch(e){} try{ sfLandEnter(player, perm); }catch(e){} }
   if(isPlaneswalker(data)) lilianaEnterGain(player, perm);
@@ -4838,7 +4850,7 @@ function useScion(player, perm, target){
   const used = tryPay(player, '{2}', null); if(used===null) return false;
   used.forEach(l=>l.tapped=true);
   const i = player.library.indexOf(target); if(i<0) return false;
-  player.library.splice(i,1); player.graveyard.push(target); shuffle(player.library);
+  player.library.splice(i,1); tyBury(player,target); shuffle(player.library);
   const d = cardDB[target]||unknownCardData(target);
   if(!perm._sarkhanOrig){ perm._sarkhanOrig = perm.data; perm._scionOrigName = perm.name; }
   perm.data = Object.assign({}, d);
@@ -5814,7 +5826,7 @@ function swordHitTriggers(owner, defender, src){
       try{ resolveCreatureEtbTriggers(owner, tok); }catch(e){}
     }
     const mm = t.match(/that player mills (\w+) cards/i);
-    if(mm){ const n = wordToNumber(mm[1])||10; const top = defender.library.splice(0, n); defender.graveyard.push(...top); log(`⚔ ${a.name}: ${defender.name} miller ${top.length} kort.`, casterCls(owner)); }
+    if(mm){ const n = wordToNumber(mm[1])||10; const top = defender.library.splice(0, n); tyBury(defender,...top); log(`⚔ ${a.name}: ${defender.name} miller ${top.length} kort.`, casterCls(owner)); }
     if(/that player discards a card/i.test(t)){ log(`⚔ ${a.name}: ${defender.name} må forkaste et kort.`, casterCls(owner)); discardCards(defender, 1); }
     if(/you untap all lands you control/i.test(t)){ owner.battlefield.filter(p=>isLand(p.data)).forEach(p=>{ p.tapped=false; }); log(`⚔ ${a.name}: ${owner.name} untapper alle landene sine.`, casterCls(owner)); }
   });
@@ -5873,7 +5885,7 @@ function promptSelfBounce(player, perm){
     const used = tryPay(player, '{1}{G}', null);
     if(used===null){ perm.tapped = false; log(`${perm.name}: ikke nok mana.`, 'l-sys'); render(); return; }
     used.forEach(l=>l.tapped = true);
-    const hi = player.hand.indexOf(discard); if(hi>=0){ player.hand.splice(hi,1); player.graveyard.push(discard); }
+    const hi = player.hand.indexOf(discard); if(hi>=0){ player.hand.splice(hi,1); tyDiscard(player,discard); }
     log(`${player.name} kaster ${discard} og tar ${perm.name} tilbake på hånden.`, casterCls(player));
     returnPermanentToHand(player, perm);
     render();
@@ -6421,7 +6433,7 @@ function hydraLandfall(player, source){
     const finish = ()=>{
       source.planCounters = (source.planCounters||0) + 1;
       if(source.planCounters < 4){ log(`${source.name}: ${source.planCounters} plan-teller${source.planCounters===1?'':'e'}.`, casterCls(player)); return; }
-      player.battlefield = player.battlefield.filter(q=>q.uid!==source.uid); player.graveyard.push(source.name);
+      player.battlefield = player.battlefield.filter(q=>q.uid!==source.uid); tyBury(player,source.name);
       const cr2 = player.battlefield.filter(p=>isCreature(p.data));
       const ind = p=>{ if(!p) return; p.permKeywords = (p.permKeywords||[]).concat(['indestructible']); log(`🛡 ${source.name} ofres: ${p.name} får en indestructible-teller.`, casterCls(player)); };
       if(!cr2.length){ log(`${source.name} ofres (ingen skapning å gi indestructible).`, casterCls(player)); return; }
@@ -6527,7 +6539,7 @@ function useEnroot(player, perm, landName){
   const lands = player.library.filter(n=>isLand(cardDB[n]||{}));
   const pick = landName || hpEnrootPick(player, lands);
   const i = player.library.indexOf(pick);
-  if(i>=0){ player.library.splice(i,1); player.graveyard.push(pick); }
+  if(i>=0){ player.library.splice(i,1); tyBury(player,pick); }
   shuffle(player.library);
   log(`🌱 ${player.name} kaster Enroot (fra ${perm.name}): ${pick||'ingenting'} legges på kirkegården.`, casterCls(player));
   return true;
@@ -6743,7 +6755,7 @@ function canTransfer(player, name){ const c = transferCost(name); return !!c && 
 function doTransfer(player, name, tgt){
   const c = transferCost(name); const used = tryPay(player, c, null); if(used===null || !tgt) return false;
   used.forEach(l=>l.tapped=true);
-  const hi = player.hand.lastIndexOf(name); if(hi<0) return false; player.hand.splice(hi,1); player.graveyard.push(name);
+  const hi = player.hand.lastIndexOf(name); if(hi<0) return false; player.hand.splice(hi,1); tyDiscard(player,name);
   const n = addCounters(tgt.pl, tgt.p, 2);
   log(`🧬 ${player.name} bruker Transfer Symbiont (${name}, ${c}): ${tgt.p.name} får ${n} +1/+1-tellere (nå ${power(tgt.p)}/${toughness(tgt.p)}).`, casterCls(player));
   return true;
@@ -7072,7 +7084,8 @@ function snEndStep(){
   G.players.forEach(pl=>pl.battlefield.slice().forEach(p=>{
     if(!p.sneakSac) return;
     pl.battlefield = pl.battlefield.filter(q=>q.uid!==p.uid);
-    if(!p.isToken) pl.graveyard.push(p.cardName||p.name);
+    if(!p.isToken) tyBury(pl,p.cardName||p.name);
+    tyDeath(pl,p);
     log(`${p.name} ofres i slutten av turen (Sneak Attack / Through the Breach).`, casterCls(pl));
   }));
   emrakulGyCheck();
@@ -7131,7 +7144,7 @@ function snAttackHook(owner, defender, attackers){
       const n = parseInt(am[1],10);
       const perms = defender.battlefield.slice();
       const val = p=>(isLand(p.data)?1:0)*2 + (p.data.cmc||0) + (isCreature(p.data)? (power(p)+toughness(p))/2 : 0);
-      const sac = list=>{ list.forEach(p=>{ if(defender.battlefield.includes(p)){ defender.battlefield = defender.battlefield.filter(q=>q!==p); if(!p.isToken) defender.graveyard.push(p.cardName||p.name); } }); log(`💀 Annihilator ${n} (${a.name}): ${defender.name} ofrer ${list.map(p=>p.name).join(', ') || 'ingenting'}.`, casterCls(owner)); emrakulGyCheck(); render(); };
+      const sac = list=>{ list.forEach(p=>{ if(defender.battlefield.includes(p)){ defender.battlefield = defender.battlefield.filter(q=>q!==p); if(!p.isToken) tyBury(defender,p.cardName||p.name); tyDeath(defender,p); } }); log(`💀 Annihilator ${n} (${a.name}): ${defender.name} ofrer ${list.map(p=>p.name).join(', ') || 'ingenting'}.`, casterCls(owner)); emrakulGyCheck(); render(); };
       if(perms.length <= n){ sac(perms); return; }
       if(snAsk(defender)){ promptMultiPick(`Annihilator ${n}: velg ${n} permanenter å ofre`, `${a.name} angriper.`, perms.map(p=>({name:p.name, perm:p})), n, n, idx=>sac(idx.map(i=>perms[i]))); return; }
       sac(perms.slice().sort((x,y)=>val(x)-val(y)).slice(0,n));
@@ -7141,7 +7154,7 @@ function snAttackHook(owner, defender, attackers){
       if(k){ a.buffP = (a.buffP||0) + k; log(`${a.name} får +${k}/+0 (${k} andre angripende Goblins).`, casterCls(owner)); }
     }
     if(/whenever this creature attacks, discard your hand, then draw three cards/i.test(a.data.oracle_text||'')){
-      const n = owner.hand.length; owner.graveyard.push(...owner.hand); owner.hand = [];
+      const n = owner.hand.length; tyDiscard(owner,...owner.hand); owner.hand = [];
       draw(owner, 3); log(`${a.name}: ${owner.name} kaster ${n} kort og trekker 3.`, casterCls(owner));
     }
   });
@@ -7266,7 +7279,7 @@ function rockSpell(caster, card){
   // Buried Alive.
   if(/^search your library for up to three creature cards, put them into your graveyard/i.test(t.trim())){
     const cs = Array.from(new Set(caster.library.filter(n=>isCreature(cardDB[n]||{}))));
-    const bury = names=>{ names.forEach(n=>{ const k = caster.library.indexOf(n); if(k>=0){ caster.library.splice(k,1); caster.graveyard.push(n); } }); shuffle(caster.library); log(`⚰️ ${card.name}: ${caster.name} legger ${names.join(', ') || 'ingenting'} i kirkegården.`, casterCls(caster)); render(); };
+    const bury = names=>{ names.forEach(n=>{ const k = caster.library.indexOf(n); if(k>=0){ caster.library.splice(k,1); tyBury(caster,n); } }); shuffle(caster.library); log(`⚰️ ${card.name}: ${caster.name} legger ${names.join(', ') || 'ingenting'} i kirkegården.`, casterCls(caster)); render(); };
     if(!cs.length){ bury([]); return true; }
     if(rkAsk(caster)){
       // Allow picking the same name twice if there are copies.
@@ -7281,7 +7294,7 @@ function rockSpell(caster, card){
   if(/^each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield/i.test(t.trim())){
     const ex = new Map();
     G.players.forEach(pl=>{ ex.set(pl, pl.graveyard.filter(n=>isCreature(cardDB[n]||{}))); pl.graveyard = pl.graveyard.filter(n=>!isCreature(cardDB[n]||{})); });
-    G.players.forEach(pl=>{ pl.battlefield.filter(p=>isCreature(p.data)).forEach(p=>{ pl.battlefield = pl.battlefield.filter(q=>q!==p); if(!p.isToken) pl.graveyard.push(p.cardName||p.name); }); });
+    G.players.forEach(pl=>{ pl.battlefield.filter(p=>isCreature(p.data)).forEach(p=>{ pl.battlefield = pl.battlefield.filter(q=>q!==p); if(!p.isToken) tyBury(pl,p.cardName||p.name); tyDeath(pl,p); }); });
     log(`💀 ${card.name}: alle skapninger ofres, og skapningene fra kirkegårdene kommer tilbake.`, casterCls(caster));
     G.players.forEach(pl=>{ (ex.get(pl)||[]).forEach(n=>rkEnter(pl, n)); if((ex.get(pl)||[]).length) log(`${pl.name} får tilbake: ${ex.get(pl).join(', ')}.`, casterCls(pl)); });
     syncAuras(); G.players.forEach(pl=>checkDeaths(pl)); checkGameOver(); render();
@@ -7293,7 +7306,7 @@ function rockSpell(caster, card){
 function isSakura(perm){ return /(?:^|\n)sacrifice this creature: search your library for a basic land card, put that card onto the battlefield tapped/i.test(perm.data.oracle_text||''); }
 function canUseSakura(player, perm){ return isCreature(perm.data) && isSakura(perm); }
 function useSakura(player, perm){
-  player.battlefield = player.battlefield.filter(p=>p!==perm); player.graveyard.push(perm.cardName||perm.name);
+  player.battlefield = player.battlefield.filter(p=>p!==perm); tyBury(player,perm.cardName||perm.name);
   log(`${perm.name} ofres.`, casterCls(player));
   rkSearchLand(player, rkIsBasic, 1, true, perm.name); render();
 }
@@ -7302,7 +7315,7 @@ function isDeed(perm){ return /\{x\}, sacrifice this enchantment: destroy each a
 function deedMaxX(player, perm){ let x = 0; while(x < 20 && payWithout(player, perm, '{'+(x+1)+'}')!==null) x++; return x; }
 function useDeed(player, perm, x){
   if(x>0){ const used = payWithout(player, perm, '{'+x+'}'); if(!used) return; used.forEach(l=>l.tapped=true); }
-  player.battlefield = player.battlefield.filter(p=>p!==perm); player.graveyard.push(perm.name);
+  player.battlefield = player.battlefield.filter(p=>p!==perm); tyBury(player,perm.name);
   const hit = [];
   G.players.forEach(pl=>pl.battlefield.slice().forEach(p=>{ if(!isLand(p.data) && /artifact|creature|enchantment/i.test(p.data.type_line||'') && (p.data.cmc||0) <= x){ hit.push(p.name); rkDestroy(pl, p); } }));
   log(`💥 ${perm.name} (X=${x}): ødelegger ${hit.length ? hit.join(', ') : 'ingenting'}.`, casterCls(player));
@@ -7319,7 +7332,7 @@ function isNightmare(perm){ return /sacrifice a creature, return this enchantmen
 function canUseNightmare(player, perm){ return isNightmare(perm) && G.active()===player && inMainPhase() && player.battlefield.some(p=>isCreature(p.data)) && player.graveyard.some(n=>isCreature(cardDB[n]||{})); }
 function useNightmare(player, perm, sac, back){
   player.battlefield = player.battlefield.filter(p=>p!==sac && p!==perm);
-  if(!sac.isToken) player.graveyard.push(sac.cardName||sac.name);
+  if(!sac.isToken) tyBury(player,sac.cardName||sac.name);
   player.hand.push(perm.name);
   const k = player.graveyard.lastIndexOf(back); if(k>=0) player.graveyard.splice(k,1);
   log(`🌙 ${perm.name}: ${player.name} ofrer ${sac.name} og henter ${back} tilbake. Nightmare går til hånden.`, casterCls(player));
@@ -7477,7 +7490,7 @@ function arSpell(caster, card){
 function arCastMakesSense(player, data){
   const t = data.oracle_text||'';
   if(/^\s*add \{b\}\{b\}\{b\}\.?\s*$/i.test(t)){
-    const others = player.hand.filter(n=>n!==data.name && !/^\s*add \{b\}\{b\}\{b\}/i.test((cardDB[n]||{}).oracle_text||''));
+    const others = (tyWill(player)?player.hand.concat(player.graveyard):player.hand).filter(n=>n!==data.name && !/^\s*add \{b\}\{b\}\{b\}/i.test((cardDB[n]||{}).oracle_text||''));
     const before = others.filter(n=>{ const d=cardDB[n]; return d && !isLand(d) && canAffordAtAll(player, d); }).length;
     player.floatB = (player.floatB||0) + 2;
     const after = others.filter(n=>{ const d=cardDB[n]; return d && !isLand(d) && canAffordAtAll(player, d); }).length;
@@ -7520,7 +7533,6 @@ function arEndStep(){
     if(oppsOf(pl).some(o=>arLifeLost(o) >= 2)){
       a.questCounters = (a.questCounters||0) + 1;
       log(`🩸 Bloodchief Ascension: ${a.questCounters} quest-teller${a.questCounters===1?'':'e'}${a.questCounters>=3?' — aktiv!':'.'}`, casterCls(pl));
-      if(a.questCounters===3) arGraveBaseline();
     }
   }));
   const act = G.active && G.active();
@@ -7553,28 +7565,6 @@ function arBraids(owner, braids){
   }
   const fodder = mine.filter(p=>isCreature(p.data) && (p.isToken || AR_RE.skeleton.test(p.data.oracle_text||'')));
   if(fodder.length) finish(arWorst(owner, fodder));
-}
-// Bloodchief Ascension's second ability: watch graveyards for new cards.
-function arGraveBaseline(){ if(!G) return; G._arGy = {}; G.players.forEach(pl=>{ G._arGy[pl.id] = pl.graveyard.length; }); }
-let _arGyBusy = false;
-function arGraveWatch(){
-  if(!G || G.over || _arGyBusy) return;
-  const asc = []; G.players.forEach(pl=>arHas(pl, AR_RE.asc).forEach(a=>{ if((a.questCounters||0)>=3) asc.push(pl); }));
-  if(!asc.length){ G._arGy = null; return; }
-  if(!G._arGy){ arGraveBaseline(); return; }
-  _arGyBusy = true;
-  try{
-    G.players.forEach(pl=>{
-      const was = G._arGy[pl.id] ?? pl.graveyard.length;
-      const n = pl.graveyard.length - was;
-      G._arGy[pl.id] = pl.graveyard.length;
-      if(n<=0) return;
-      asc.filter(owner=>owner!==pl).forEach(owner=>{
-        pl.life -= 2*n; gainLife(owner, 2*n, 'Bloodchief Ascension');
-        log(`🩸 Bloodchief Ascension: ${n} kort til ${pl.name}s kirkegård — ${pl.name} mister ${2*n} liv, ${owner.name} får ${2*n}.`, casterCls(owner));
-      });
-    });
-  } finally { _arGyBusy = false; }
 }
 // Goblin Bombardment / Reassembling Skeleton for the human.
 function canUseBombardment(player, perm){ return AR_RE.bomb.test(perm.data.oracle_text||'') && player.battlefield.some(p=>isCreature(p.data)); }
@@ -7688,7 +7678,7 @@ function smDiscard(pl, n, label, after){
     // AI throws away the least useful cards (lands it can't use first, then cheapest).
     let idx = 0, worst = Infinity;
     pl.hand.forEach((nm,k)=>{ const d = cardDB[nm]||{}; const v = isLand(d) ? (hpLandsOf(pl).length>=5 ? -1 : 4) : (d.cmc||0)+(/chain of smog|witherbloom apprentice/i.test(nm)?10:0); if(v<worst){ worst=v; idx=k; } });
-    const [nm] = pl.hand.splice(idx,1); pl.graveyard.push(nm);
+    const [nm] = pl.hand.splice(idx,1); tyDiscard(pl,nm);
     log(`${pl.name} forkaster ${nm} (${label}).`, casterCls(pl));
   }
   checkGameOver();
@@ -7769,7 +7759,7 @@ function smSpell(caster, card){
     const el2 = opp.hand.map((n,i)=>({n,i})).filter(x=>{ const d = cardDB[x.n]||{}; return !isLand(d) && !isCreature(d); });
     log(`${card.name}: ${opp.name} viser hånden: ${opp.hand.join(', ')||'(tom)'}.`, casterCls(caster));
     if(!el2.length){ log(`${card.name}: ingenting å ta.`, 'l-sys'); return true; }
-    const take = x=>{ const k = opp.hand.indexOf(x.n); if(k>=0){ opp.hand.splice(k,1); opp.graveyard.push(x.n); log(`${card.name}: ${opp.name} forkaster ${x.n}.`, casterCls(caster)); checkGameOver(); } };
+    const take = x=>{ const k = opp.hand.indexOf(x.n); if(k>=0){ opp.hand.splice(k,1); tyDiscard(opp,x.n); log(`${card.name}: ${opp.name} forkaster ${x.n}.`, casterCls(caster)); checkGameOver(); } };
     if(rkAsk(caster)){ promptMultiPick(`${card.name}: hvilket kort skal ${opp.name} forkaste?`, null, el2.map(x=>({name:x.n})), 1, 1, idx=>{ take(el2[idx[0]]); render(); }); return true; }
     take(el2.slice().sort((a,b)=>rkCardValue(b.n)-rkCardValue(a.n))[0]);
     return true;
@@ -7820,7 +7810,7 @@ function doCycle(player, name){
   const used = tryPay(player, c, null); if(used===null) return false;
   used.forEach(l=>l.tapped=true); sweepSpentTreasures();
   const k = player.hand.indexOf(name); if(k<0) return false;
-  player.hand.splice(k,1); player.graveyard.push(name);
+  player.hand.splice(k,1); tyDiscard(player,name);
   log(`♻ ${player.name} cycler ${name} (${c}) og trekker et kort.`, casterCls(player));
   draw(player, 1); checkGameOver();
   return true;
@@ -7848,7 +7838,7 @@ function smManaUnit(player, p){
   }
   if(/^\s*\{T\}, Sacrifice this artifact: Add one mana of any color\.?\s*$/i.test(text) && !p.isTreasure){
     const real = p, owner = player;
-    return { perm: { name: p.name, uid: p.uid, _t:false, get tapped(){ return this._t; }, set tapped(v){ if(!v || this._t) return; this._t = true; if(owner.battlefield.includes(real)){ owner.battlefield = owner.battlefield.filter(x=>x!==real); owner.graveyard.push(real.cardName||real.name); log(`${owner.name} ofrer ${real.name} for én mana.`, casterCls(owner)); try{ arOnSacrifice(owner, 1); }catch(e){} } } }, colors:['W','U','B','R','G'] };
+    return { perm: { name: p.name, uid: p.uid, _t:false, get tapped(){ return this._t; }, set tapped(v){ if(!v || this._t) return; this._t = true; if(owner.battlefield.includes(real)){ owner.battlefield = owner.battlefield.filter(x=>x!==real); tyBury(owner,real.cardName||real.name); log(`${owner.name} ofrer ${real.name} for én mana.`, casterCls(owner)); try{ arOnSacrifice(owner, 1); }catch(e){} } } }, colors:['W','U','B','R','G'] };
   }
   return null;
 }
@@ -7989,7 +7979,7 @@ function btScry1(player, src, after){
 }
 function btSurveil1(player, src, after){
   const top = player.library[0];
-  const done = toGy=>{ if(toGy){ player.library.shift(); player.graveyard.push(top); } log(`${player.name} surveiler 1${toGy?` (${top} til kirkegården)`:''} (${src}).`, casterCls(player)); if(after) after(); render(); };
+  const done = toGy=>{ if(toGy){ player.library.shift(); tyBury(player,top); } log(`${player.name} surveiler 1${toGy?` (${top} til kirkegården)`:''} (${src}).`, casterCls(player)); if(after) after(); render(); };
   if(!top){ if(after) after(); return; }
   if(rkAsk(player)){ promptMultiPick(`${src}: surveil 1 — legg kortet på kirkegården?`, 'Velg kortet for å legge det på kirkegården, eller bekreft uten valg for å beholde det øverst.', [{name:top}], 0, 1, idx=>done(idx.length>0)); return; }
   done(!btGoodTop(player, top));
@@ -8091,7 +8081,7 @@ function btViperChoice(victim, src, after){
   if(rkAsk(victim)){
     const btns = [{label:`❤️ Mist 4 liv (${victim.life} → ${victim.life-4})`, fn:lose}];
     if(perms.length) btns.push({label:'🗑 Ofre en ikke-land permanent…', fn:()=>promptMultiPick(`🐍 ${src}: velg hva du ofrer`, null, perms.map(p=>({name:p.name, perm:p})), 1, 1, idx=>{ arSacrifice(victim, perms[idx[0]], src); after(); })});
-    if(victim.hand.length) btns.push({label:'✋ Kast et kort…', fn:()=>{ const h = victim.hand.slice(); promptMultiPick(`🐍 ${src}: velg kortet du kaster`, null, h.map(n=>({name:n})), 1, 1, idx=>{ const n = h[idx[0]]; const hi = victim.hand.indexOf(n); if(hi>=0){ victim.hand.splice(hi,1); victim.graveyard.push(n); log(`🐍 ${src}: ${victim.name} kaster ${n}.`, 'l-sys'); } after(); }); }});
+    if(victim.hand.length) btns.push({label:'✋ Kast et kort…', fn:()=>{ const h = victim.hand.slice(); promptMultiPick(`🐍 ${src}: velg kortet du kaster`, null, h.map(n=>({name:n})), 1, 1, idx=>{ const n = h[idx[0]]; const hi = victim.hand.indexOf(n); if(hi>=0){ victim.hand.splice(hi,1); tyDiscard(victim,n); log(`🐍 ${src}: ${victim.name} kaster ${n}.`, 'l-sys'); } after(); }); }});
     btButtons(`🐍 ${src}: mist 4 liv, ofre en ikke-land permanent eller kast et kort`, null, btns);
     return;
   }
@@ -8212,7 +8202,7 @@ function btBestPair(pool){
 function btDirgeSearch(caster, src, after, withReturn){
   const lib = caster.library;
   if(!lib.length){ after(); return; }
-  const put = n=>{ const i = lib.indexOf(n); if(i>=0){ lib.splice(i,1); caster.graveyard.push(n); log(`⚰ ${src}: ${caster.name} legger ${n} på kirkegården.`, casterCls(caster)); } shuffle(lib); after(); };
+  const put = n=>{ const i = lib.indexOf(n); if(i>=0){ lib.splice(i,1); tyBury(caster,n); log(`⚰ ${src}: ${caster.name} legger ${n} på kirkegården.`, casterCls(caster)); } shuffle(lib); after(); };
   if(rkAsk(caster)){
     const uniq = Array.from(new Set(lib)).sort();
     promptMultiPick(`${src}: velg et kort fra biblioteket som legges på kirkegården`, null, uniq.map(n=>({name:n})), 1, 1, idx=>put(uniq[idx[0]]));
@@ -8409,6 +8399,7 @@ function btManaUnit(player, p){
 // ---- human clicks ----
 function btCanUse(player, perm){
   if(!perm || !G) return false;
+  if(tyCanLevel(player,perm)) return true;
   if(knCanUse(player, perm)) return true;
   if(mbCanUse(player, perm)) return true;
   if(sfCanUse(player, perm)) return true;
@@ -8417,6 +8408,10 @@ function btCanUse(player, perm){
   return false;
 }
 function btPrompt(player, perm){
+  if(tyCanLevel(player,perm)){
+    btButtons(perm.name,null,[{label:'Nivå '+((perm.tyLevel||1)+1)+' '+tyLevelCost(perm),fn:()=>{tyLevel(player,perm);render();}},{label:'Avbryt',fn:()=>{}}]);
+    return;
+  }
   if(knCanUse(player, perm)){ knPrompt(player, perm); return; }
   if(mbCanUse(player, perm)){ mbPrompt(player, perm); return; }
   if(sfCanUse(player, perm)){ sfPrompt(player, perm); return; }
@@ -8639,7 +8634,6 @@ function aiKnPack(ai){
 // Mind Stone, Death Cloud. Sign in Blood and Exsanguinate are checked against the generic parser.
 const MB_RE = {
   ankh: /whenever a land enters, this artifact deals 2 damage to that land's controller/i,
-  nightEtb: /^\s*when this enchantment enters, each opponent discards a card and loses 2 life/i,
   nightGy: /when this enchantment is put into a graveyard from the battlefield, scry 2/i,
   nightSac: /\{2\}\{B\}: sacrifice this enchantment/i,
   rats: /\{X\}: this creature deals X damage to each creature and each player\. spend only black mana on X/i,
@@ -8672,12 +8666,6 @@ function mbBridgeStops(perm){
 function mbSpell(caster, card){
   const t = card.oracle_text||'';
   const opp = otherPlayer(caster);
-  if(MB_RE.nightEtb.test(t)){
-    opp.life -= 2; log(`😱 ${card.name}: ${opp.name} mister 2 liv og kaster et kort.`, casterCls(caster));
-    if(opp.hand.length) smDiscard(opp, 1, card.name, ()=>{ checkGameOver(); render(); });
-    checkGameOver();
-    return true;
-  }
   if(MB_RE.cloud.test(t)){ mbDeathCloud(caster, card); return true; }
   if(/^\s*\(?whenever you cast a spell, you may pay \{W\/B\}/i.test(t) || (MB_RE.extort.test(t) && MB_RE.ghast.test(t) && !/^\s*when/i.test(t))) return true; // extort is handled by mbCastHook
   if(/^\s*target player draws two cards and loses 2 life/i.test(t)){
@@ -8749,7 +8737,7 @@ function mbAiCloudX(ai, maxX){
 // ---- dies / leaves ----
 function mbDeathHook(player, perm){
   if(!G) return;
-  if(MB_RE.nightGy.test(perm.data.oracle_text||'')){ btScry1(player, perm.name, ()=>btScry1(player, perm.name)); }
+  if(!tyWill(player) && MB_RE.nightGy.test(perm.data.oracle_text||'')) resolveScryDraw(player,perm.data,2,true);
 }
 
 // ---- extort (Crypt Ghast) ----
@@ -9047,7 +9035,7 @@ function sfPrompt(player, perm){
 }
 function sfMoM(player, mom, card, target){
   const hi = player.hand.indexOf(card); if(hi<0) return false;
-  player.hand.splice(hi,1); player.graveyard.push(card);
+  player.hand.splice(hi,1); tyDiscard(player,card);
   target.tapped = !target.tapped;
   log(`🧠 ${mom.name}: ${player.name} kaster ${card} og ${target.tapped?'tapper':'untapper'} ${target.name}.`, casterCls(player));
   if(isCreature(target.data)) onBecameTarget(player, target);
@@ -9210,6 +9198,215 @@ function protectedFromCreature(perm, src){
   return pt.some(x=>new RegExp('\\b'+x+'\\b').test(tl));
 }
 
+// Bloodchief Tyranny. Defer triggered effects until all choices and zone changes
+// of the current spell are complete (a Waste Not draw must survive Skeins).
+const TY_TALENT = "Bandit's Talent", TY_MASTER = 'The Master of Lake-town';
+function tyWill(p){ return !!G && p.willTurn!=null && p.willTurn===G.turn; }
+function tyQueue(effect){
+  if(!G.tyQueue) Object.defineProperty(G,'tyQueue',{value:[]});
+  G.tyQueue.push(effect);
+}
+function tyFlush(){
+  if(!G || G.tyResolving || G.tyBusy || !G.tyQueue?.length) return;
+  G.tyBusy=true;
+  try{
+    while(G.tyQueue.length && !G.over && !livePlayers().some(p=>p.life<=0 || p.lost)){
+      const effect=G.tyQueue.shift();
+      effect();
+    }
+    G.tyQueue.length=0;
+  } finally { G.tyBusy=false; }
+}
+// Track actual entries, even if another card left the graveyard in the same action.
+function tyBury(p,...names){
+  if(tyWill(p)){
+    p.exile=p.exile||[];
+    return p.exile.push(...names);
+  }
+  const size=p.graveyard.push(...names);
+  if(G && names.length){
+    for(const owner of livePlayers()){
+      if(owner===p) continue;
+      for(const a of arHas(owner,AR_RE.asc)){
+        if((a.questCounters||0)<3) continue;
+        for(const name of names) tyQueue(()=>{
+          p.life-=2;
+          gainLife(owner,2,'Bloodchief Ascension');
+          log('🩸 Bloodchief Ascension: '+name+' (−2 / +2).',casterCls(owner));
+        });
+      }
+    }
+  }
+  return size;
+}
+function tyToken(p,insect){
+  for(let i=0;i<tokenMult(p);i++){
+    const t=insect ? makeTokenPerm('black',1,1,'Insect','flying') : makeTokenPerm('black',2,2,'Zombie','');
+    p.battlefield.push(t);
+    resolveCreatureEtbTriggers(p,t);
+  }
+}
+function tyDiscard(p,...names){
+  tyBury(p,...names);
+  for(const owner of livePlayers()){
+    if(owner===p) continue;
+    for(const w of owner.battlefield.filter(q=>q.name==='Waste Not')){
+      for(const name of names){
+        const d=cardDB[name]||basicCardData(name)||{};
+        tyQueue(()=>{
+          if(isCreature(d)) tyToken(owner,false);
+          if(isLand(d)) owner.floatB=(owner.floatB||0)+2;
+          if(!isCreature(d) && !isLand(d)) draw(owner,1);
+          log(w.name+': '+name+' → '+(isCreature(d)?'Zombie':isLand(d)?'{B}{B}':'trekk ett kort'),casterCls(owner));
+        });
+      }
+    }
+  }
+}
+// Observe every loss, including life paid as a cost. A later gain must not
+// cancel a trigger. Reinstall after a serialized game is restored.
+function tyWatchLife(){
+  for(const p of G.players){
+    if(Object.getOwnPropertyDescriptor(p,'life').get) continue;
+    let life=p.life;
+    Object.defineProperty(p,'life',{enumerable:true,configurable:true,
+      get(){ return life; },
+      set(value){
+        const amount=life-value;
+        life=value;
+        if(!(amount>0) || !G || !G.players.includes(p)) return;
+        for(const owner of livePlayers()){
+          for(const master of owner.battlefield.filter(t=>t.name===TY_MASTER)){
+            tyQueue(()=>{
+              const cards=p.library.splice(0,amount);
+              if(cards.length) tyBury(p,...cards);
+              log(master.name+': '+p.name+' miller '+cards.length+' kort.',casterCls(owner));
+            });
+          }
+        }
+      }
+    });
+  }
+}
+function tyTapHatchery(p,t){
+  if(t.tapped || p.life<1) return false;
+  t.tapped=true;
+  p.life--;
+  t.hatchlings=(t.hatchlings||0)+1;
+  log(t.name+': −1 liv, '+t.hatchlings+' hatchling.',casterCls(p));
+  return true;
+}
+function tyDeath(p,perm){
+  if(tyWill(p)) return;
+  if(perm.name===TY_MASTER) tyQueue(()=>{
+    const n=livePlayers().filter(q=>q.graveyard.length>=7).length;
+    if(n) draw(p,n);
+  });
+  if(perm.name==='Eumidian Hatchery' && perm.hatchlings && !bloodSunActive()){
+    tyQueue(()=>{
+      for(let i=0;i<perm.hatchlings;i++) tyToken(p,true);
+      log(perm.name+': '+perm.hatchlings+' Insect med flying.',casterCls(p));
+    });
+  }
+}
+function tyLevelCost(t){ return t.tyLevel===2?'{3}{B}':'{B}'; }
+function tyCanLevel(p,t){
+  return t.name===TY_TALENT && t.tyLevel!==3 && btSorcerySpeed(p) && tryPay(p,tyLevelCost(t),null)!==null;
+}
+function tyLevel(p,t){
+  if(!tyCanLevel(p,t) || !mbPayTap(p,tyLevelCost(t))) return;
+  t.tyLevel=(t.tyLevel||1)+1;
+  log(t.name+' → nivå '+t.tyLevel,casterCls(p));
+  checkGameOver();
+}
+function tyTalentStep(p,drawStep){
+  for(const q of oppsOf(p)){
+    const owner=drawStep?p:q, victim=drawStep?q:p;
+    if(victim.hand.length>1) continue;
+    for(const t of owner.battlefield.filter(t=>t.name===TY_TALENT && t.tyLevel>=(drawStep?3:2))){
+      if(drawStep) draw(owner,1); else victim.life-=2;
+      log(t.name+': '+(drawStep?owner.name+' trekker et kort':victim.name+' mister 2 liv'),casterCls(owner));
+    }
+  }
+  checkGameOver();
+}
+function tyPickDiscard(p,count,talent,source,done){
+  const cards=p.hand.slice(), n=Math.min(count,cards.length);
+  if(!n) return done([]);
+  const nonland=i=>!isLand(cardDB[cards[i]]||{});
+  const indices=cards.map((_,i)=>i);
+  if(rkAsk(p) && cards.length>1){
+    const pick=()=>promptMultiPick(source+': velg kort å forkaste',talent?'Velg ett kort som ikke er land, eller to kort.':null,
+      cards.map(name=>({name})),talent?1:n,n,idx=>{
+        if(idx.length<n && !nonland(idx[0])) return pick();
+        done(idx);
+      });
+    return pick();
+  }
+  const value=i=>nonland(i)?rkCardValue(cards[i]):hpLandsOf(p).length<3?8:0;
+  indices.sort((i,j)=>value(i)-value(j));
+  if(talent && indices.some(nonland)) return done([indices.find(nonland)]);
+  done(indices.slice(0,n));
+}
+function tySpell(caster,card){
+  const name=card.name;
+  if(name==="Yawgmoth's Will"){
+    caster.willTurn=G.turn;
+    log(name+': spill fra kirkegården denne turen.',casterCls(caster));
+    return true;
+  }
+  const talent=name===TY_TALENT, pox=name==='Smallpox', nightmare=name==='Hopeless Nightmare';
+  if(!talent && !pox && !nightmare && name!=='Delirium Skeins') return false;
+  const players=(talent || nightmare)?oppsOf(caster):[caster,...oppsOf(caster)];
+  G.tyResolving=true;
+  if(pox) players.forEach(p=>p.life--);
+  const steps=[], choices=[];
+  for(const p of players) steps.push(next=>tyPickDiscard(p,(pox || nightmare)?1:talent?2:3,talent,name,idx=>{
+    choices.push([p,idx]); next();
+  }));
+  steps.push(next=>{
+    for(const [p,idx] of choices){
+      const names=idx.slice().sort((a,b)=>b-a).map(i=>p.hand.splice(i,1)[0]);
+      if(names.length){
+        tyDiscard(p,...names);
+        log(name+': '+p.name+' forkaster '+names.join(', '),casterCls(p));
+      }
+    }
+    if(nightmare) players.forEach(p=>p.life-=2);
+    next();
+  });
+  if(pox) for(const kind of [isCreature,isLand]){
+    const sacs=[];
+    for(const p of players) steps.push(next=>{
+      const pool=p.battlefield.filter(t=>kind(t.data));
+      if(!pool.length) return next();
+      if(rkAsk(p) && pool.length>1) return promptMultiPick('Smallpox: velg hva du ofrer',null,pool,1,1,idx=>{
+        sacs.push([p,pool[idx[0]]]); next();
+      });
+      const score=t=>t.hatchlings?-10:aiPermValue(p,t);
+      sacs.push([p,pool.sort((a,b)=>score(a)-score(b))[0]]); next();
+    });
+    steps.push(next=>{ for(const [p,t] of sacs) arSacrifice(p,t,name); next(); });
+  }
+  function run(){
+    if(steps.length) return steps.shift()(run);
+    G.tyResolving=false;
+    checkGameOver();
+    render();
+    const resume=G.tyResume;
+    delete G.tyResume;
+    if(resume) resume();
+  }
+  run();
+  return true;
+}
+function aiTyPack(p){
+  for(const t of p.battlefield.filter(t=>t.name===TY_TALENT)){
+    if(tyCanLevel(p,t)) tyLevel(p,t);
+    if(!G.over && tyCanLevel(p,t)) tyLevel(p,t);
+  }
+}
+
 function landfallReps(player){
   return 1 + player.battlefield.filter(p=>/if a land (?:or bird you control )?(?:you control )?entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time/i.test(p.data.oracle_text||'')).length;
 }
@@ -9256,7 +9453,7 @@ function resolveLandfallTriggers(player, enteringLandPerm){
         return;
       }
       if(/landfall\s*—\s*whenever a land you control enters, mill a card/i.test(text)){
-        if(player.library.length){ const c = player.library.shift(); player.graveyard.push(c); log(`${source.name}: ${player.name} miller ${c}.`, casterCls(player)); }
+        if(player.library.length){ const c = player.library.shift(); tyBury(player,c); log(`${source.name}: ${player.name} miller ${c}.`, casterCls(player)); }
         return;
       }
       const m = text.match(/landfall\s*—\s*whenever a land you control enters,\s*([^.]*\.)/i);
@@ -9432,7 +9629,7 @@ function checkBattleDefeats(player){
   const defeated = player.battlefield.filter(p=>isBattle(p.data) && p.defense<=0);
   defeated.forEach(perm=>{
     player.battlefield = player.battlefield.filter(x=>x.uid!==perm.uid);
-    player.graveyard.push(perm.name);
+    tyBury(player,perm.name);
     const back = perm.data.back_face;
     if(back){
       const flipPerm = { uid: uidCounter++, name: back.name, data: back, tapped:false, sick:true, damage:0 };
@@ -9586,6 +9783,7 @@ function libraryCardMatchesQuery(name, query){
 function resolveSpellEffect(caster, card){
   const opp = otherPlayer(caster);
   let text = card.oracle_text || '';
+  if(tySpell(caster,card)) return;
   if(hydraSpell(caster, card)) return;
   if(nivSpell(caster, card)) return;
   if(snSpell(caster, card)) return;
@@ -9632,7 +9830,7 @@ function resolveSpellEffect(caster, card){
       if(gi>=0) pl.graveyard.splice(gi,1);
       pl.library.push(...pl.hand, ...pl.graveyard); pl.hand = []; pl.graveyard = [];
       shuffle(pl.library); draw(pl, 7);
-      if(gi>=0) pl.graveyard.push(card.name);
+      if(gi>=0) tyBury(pl,card.name);
     });
     log(`${card.name}: alle stokker hånd og kirkegård inn i biblioteket og trekker 7 nye kort.`, casterCls(caster));
     checkGameOver(); render(); return;
@@ -10296,7 +10494,8 @@ function destroyPermanent(player, perm){
   if(!perm) return;
   if(!isCreature(perm.data) && player.battlefield.includes(perm)){ try{ mbDeathHook(player, perm); }catch(e){} }
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
-  if(!perm.isToken) player.graveyard.push(perm.cardName || perm.name);
+  if(!perm.isToken) tyBury(player,perm.cardName || perm.name);
+  tyDeath(player,perm);
   if(perm._earth && !perm.isToken){
     const gi = player.graveyard.lastIndexOf(perm.name);
     if(gi>=0){ player.graveyard.splice(gi,1); setTimeout(()=>{ if(!G || G.over) return; const back = putOnBattlefield(player, perm.name); back.tapped = true; back.sick = false; log(`🌍 ${perm.name} (earthbent) dør og kommer tilbake tappet.`, casterCls(player)); render(); }, 0); }
@@ -10447,9 +10646,10 @@ function landDestructionGivesBasicBack(data){ return /searches? (?:their|his or 
 function activateLandDestruction(player, perm, opponent, targetPerm){
   if(perm.tapped) return false;
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
-  player.graveyard.push(perm.name);
+  tyBury(player,perm.name);
   opponent.battlefield = opponent.battlefield.filter(p=>p.uid!==targetPerm.uid);
-  opponent.graveyard.push(targetPerm.name);
+  tyBury(opponent,targetPerm.name);
+  tyDeath(opponent,targetPerm);
   log(`${player.name} ofrer ${perm.name} for å ødelegge ${targetPerm.name} (${opponent.name}).`, casterCls(player));
   if(landDestructionGivesBasicBack(perm.data)){
     const idx = opponent.library.findIndex(n=>{ const d = cardDB[n]; return d && isLand(d) && /^basic land/i.test(d.type_line||''); });
@@ -11231,7 +11431,7 @@ function promptShockLandChoice(player, perm, lifeCost){
 }
 
 function hasCrucibleEffect(player){
-  return player.battlefield.some(p=>/play lands from your graveyard/i.test(p.data.oracle_text||''));
+  return tyWill(player) || player.battlefield.some(p=>/play lands from your graveyard/i.test(p.data.oracle_text||''));
 }
 
 // zone: 'hand' (default) or 'graveyard' — Crucible of Worlds lets a land be played from the
@@ -11325,7 +11525,7 @@ function playLand(player, perm_or_name, zone){
     checkGameOver();
   }
   try{ if(perm && !bloodSunActive()) rkLandEtb(player, perm); }catch(e){}
-  if(!bloodSunActive()) player.battlefield.filter(q=>q!==perm && /when you play another land, sacrifice this land/i.test(q.data.oracle_text||'')).forEach(q=>{ player.battlefield = player.battlefield.filter(x=>x!==q); player.graveyard.push(q.name); log(`${q.name} ofres (et annet land ble spilt).`, casterCls(player)); });
+  if(!bloodSunActive()) player.battlefield.filter(q=>q!==perm && /when you play another land, sacrifice this land/i.test(q.data.oracle_text||'')).forEach(q=>{ player.battlefield = player.battlefield.filter(x=>x!==q); tyBury(player,q.name); log(`${q.name} ofres (et annet land ble spilt).`, casterCls(player)); });
   player.landsPlayedThisTurn++;
   player.stats.landsPlayed++;
   markPlayed(player, perm_or_name);
@@ -11401,7 +11601,7 @@ function activateFetchLand(player, perm, chosenName){
   const lifeCost = lifeMatch ? parseInt(lifeMatch[1],10) : (/search your library for a basic land card, put it onto the battlefield tapped/i.test(text) ? 0 : 1);
   // sacrifice the fetchland (remove from battlefield) and pay the life cost
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
-  player.graveyard.push(perm.name);
+  tyBury(player,perm.name);
   player.life -= lifeCost;
   log(`${player.name} ofrer ${perm.name}${lifeCost?` og betaler ${lifeCost} liv`:''} for å søke etter et land.`, casterCls(player));
   try{ arOnSacrifice(player, 1); }catch(e){}
@@ -12325,7 +12525,7 @@ function performCounterCore(defender, counterOpt, extraModes){
     defender.hand.splice(idx0,1);
     const ei = defender.hand.indexOf(exileName); if(ei>=0) defender.hand.splice(ei,1);
     defender.exile = defender.exile||[]; defender.exile.push(exileName);
-    defender.graveyard.push(counterOpt.name);
+    tyBury(defender,counterOpt.name);
     defender.life -= 1;
     log(`${defender.name} betaler 1 liv og eksilerer ${exileName} for å kaste ${counterOpt.name} gratis.`, casterCls(defender));
     checkGameOver();
@@ -12339,7 +12539,7 @@ function performCounterCore(defender, counterOpt, extraModes){
   if(idx<0) return false;
   defender.hand.splice(idx,1);
   used.forEach(l=>l.tapped=true);
-  defender.graveyard.push(counterOpt.name);
+  tyBury(defender,counterOpt.name);
   const tax = counterTaxFor(defender, counterOpt.data);
   if(tax){
     const caster = otherPlayer(defender);
@@ -12499,7 +12699,7 @@ function offerProtectResponse(defender, caster, spellData, cont){
     const used = tryPay(defender, cardDB[name].mana_cost, cardDB[name]);
     if(used===null) return cont();
     used.forEach(l=>l.tapped=true);
-    defender.hand.splice(defender.hand.indexOf(name),1); defender.graveyard.push(name);
+    defender.hand.splice(defender.hand.indexOf(name),1); tyBury(defender,name);
     log(`🛡 ${defender.name} svarer på ${spellData.name} med ${name}!`, casterCls(defender));
     resolveSpellEffect(defender, cardDB[name]);
     render(); cont();
@@ -12597,7 +12797,7 @@ function resolvePendingCounterChoice(willCounter){
     if(countered){
       G.pendingChoice = null;
       if(G._bounceCounter){ G._bounceCounter = false; caster.hand.push(pc.cardName); }
-      else caster.graveyard.push(pc.cardName);
+      else tyBury(caster,pc.cardName);
       checkDeaths(otherPlayer(caster)); checkDeaths(caster); checkGameOver();
       render();
       return;
@@ -12633,7 +12833,7 @@ function settleCounterChain(pc, countered){
     if(countered){
       G.pendingChoice = null;
       if(G._bounceCounter){ G._bounceCounter = false; caster.hand.push(pc.cardName); log(`${pc.cardName} går tilbake til hånden (${caster.name}).`, 'l-sys'); }
-      else caster.graveyard.push(pc.cardName);
+      else tyBury(caster,pc.cardName);
       checkDeaths(otherPlayer(caster)); checkDeaths(caster); checkGameOver();
       render();
       return;
@@ -12801,7 +13001,7 @@ function syncAuras(){
         if(a.attachedTo==null && G.heldExiles && G.heldExiles.some(e=>e.auraUid===a.uid)) return;
         if(a.attachedTo==null) return; // still choosing its creature
         pl.battlefield = pl.battlefield.filter(p=>p.uid!==a.uid);
-        pl.graveyard.push(a.name);
+        tyBury(pl,a.name);
         log(`${a.name} legges på kirkegården (${/enchant creature/i.test(a.data.oracle_text||'')?'kreaturet':'landet'} den var festet til er borte).`, 'l-sys');
       });
     });
@@ -12877,7 +13077,8 @@ function finishCastResolution(player, cardName, data, xVal, fopts){
       player.library.splice(Math.floor(Math.random()*(player.library.length+1)), 0, cardName);
       log(`${cardName} stokkes tilbake i biblioteket (omen).`, 'l-sys');
     } else {
-      player.graveyard.push(cardName);
+      if(cardName==="Yawgmoth's Will") player.willTurn=G.turn;
+      tyBury(player,cardName);
     }
     G._currentSpellColors = data.colors || [];
     try{ resolveSpellEffect(player, xVal ? Object.assign({}, data, {_x: xVal}) : data); } finally { G._currentSpellColors = null; }
@@ -12922,6 +13123,7 @@ function activatePump(player, perm){
 // Minamo ({U},{T}: untap target legendary permanent), Shinka ({R},{T}: legendary creature gains
 // first strike), Academy Ruins ({1}{U},{T}: artifact from graveyard on top of library).
 function landAbilityOf(perm){
+  if(perm.name==='Eumidian Hatchery') return {kind:'hatchery',cost:'1 liv'};
   const t = perm.data.oracle_text||'';
   let m;
   if((m = t.match(/((?:\{[^}]+\})+),\s*\{T\}:\s*untap target legendary permanent/i))) return {kind:'untap', cost:m[1]};
@@ -12964,6 +13166,7 @@ function payWithout(player, perm, cost){
   return used;
 }
 function canUseLandAbility(player, perm){
+  if(perm.name==='Eumidian Hatchery') return !perm.tapped && player.life>0;
   if(bloodSunActive()) return false;
   const a = landAbilityOf(perm);
   if(a && a.kind==='stash') return !perm.tapped;
@@ -12980,24 +13183,34 @@ function useLandAbility(player, perm, target){
   if(a.kind==='untap'){ target.tapped = false; log(`${perm.name}: ${target.name} untappes.`, casterCls(player)); }
   else if(a.kind==='firststrike'){ target.tempKeywords = target.tempKeywords||[]; if(!target.tempKeywords.includes('first strike')) target.tempKeywords.push('first strike'); log(`${perm.name}: ${target.name} får first strike ut runden.`, casterCls(player)); }
   else if(a.kind==='dragonregrow'){
-    player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid); player.graveyard.push(perm.name);
+    player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid); tyBury(player,perm.name);
     const i = player.graveyard.indexOf(target);
     if(i>=0){ player.graveyard.splice(i,1); player.hand.push(target); }
     log(`${player.name} ofrer ${perm.name} og tar ${target} tilbake fra kirkegården til hånden.`, casterCls(player));
   }
   else if(a.kind==='dragontutor'){
-    player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid); player.graveyard.push(perm.name);
+    player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid); tyBury(player,perm.name);
     const i = player.library.indexOf(target);
     if(i>=0){ player.library.splice(i,1); player.hand.push(target); }
     shuffle(player.library);
     log(`${player.name} ofrer ${perm.name} og henter ${target} fra biblioteket til hånden.`, casterCls(player));
   }
-  else if(a.kind==='cavesdraw'){ player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid); player.graveyard.push(perm.name); log(`${player.name} ofrer ${perm.name} og trekker et kort.`, casterCls(player)); draw(player, 1); checkGameOver(); }
+  else if(a.kind==='cavesdraw'){ player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid); tyBury(player,perm.name); log(`${player.name} ofrer ${perm.name} og trekker et kort.`, casterCls(player)); draw(player, 1); checkGameOver(); }
   else if(a.kind==='earthbend'){ earthbendLand(player, target, a.n, perm.name); }
   else if(a.kind==='ruins'){ const i = player.graveyard.lastIndexOf(target); if(i>=0){ player.graveyard.splice(i,1); player.library.unshift(target); log(`${perm.name}: ${target} legges på toppen av biblioteket.`, casterCls(player)); } }
   return true;
 }
 function promptLandAbility(player, perm, after){
+  if(perm.name==='Eumidian Hatchery'){
+    btButtons(perm.name,'Betal 1 liv for {B} og en hatchling-teller?',[
+      {label:'Tapp for {B}',fn:()=>{
+        if(tyTapHatchery(player,perm)) player.floatB=(player.floatB||0)+1;
+        checkGameOver(); render(); if(after) after();
+      }},
+      {label:'Avbryt',fn:()=>{if(after) after();}}
+    ]);
+    return;
+  }
   const a = landAbilityOf(perm);
   const tg = landAbilityTargets(player, perm);
   if(a.kind==='stash'){ useLandAbility(player, perm, perm); render(); if(after) after(); return; }
@@ -13112,7 +13325,7 @@ function canUseHexproofGiver(player, perm){
 function useHexproofGiver(player, src, target, discardName){
   const used = tryPay(player, '{1}', null); if(used===null) return false;
   used.forEach(l=>l.tapped=true); src.tapped = true;
-  const i = player.hand.indexOf(discardName); if(i>=0){ player.hand.splice(i,1); player.graveyard.push(discardName); }
+  const i = player.hand.indexOf(discardName); if(i>=0){ player.hand.splice(i,1); tyDiscard(player,discardName); }
   target.tempKeywords = target.tempKeywords||[]; if(!target.tempKeywords.includes('hexproof')) target.tempKeywords.push('hexproof');
   log(`${src.name}: ${player.name} kaster ${discardName} — ${target.name} får hexproof ut runden.`, casterCls(player));
   showShieldFx(target, src.name);
@@ -13212,10 +13425,12 @@ function castFromHand(player, cardName, onDone, opts){
   }
   const used = tryPayReq(player, castReq, data, opts.forcedSources);
   if(used===null){ onDone(false); return false; }
-  const idx = player.hand.indexOf(cardName);
+  if(opts.fromWill && !tyWill(player)){ onDone(false); return false; }
+  const source=opts.fromWill?player.graveyard:player.hand;
+  const idx=source.indexOf(cardName);
   if(idx<0){ onDone(false); return false; }
-  player.hand.splice(idx,1);
-  consumeTax(player, cardName);
+  source.splice(idx,1);
+  if(!opts.fromWill) consumeTax(player, cardName);
   used.forEach(l=>l.tapped=true);
   player.stats.spellsCast++;
   markPlayed(player, cardName);
@@ -13246,20 +13461,21 @@ function castFromHand(player, cardName, onDone, opts){
     if(!defender.isAI && isMine(defender) && defender.hand.some(n=>isCounterspell(cardDB[n]||{}))) flashHint(`${cardName} kan ikke counteres — betalt med ${why}.`);
   }
   { const chal = !protectedFromCounters && chaliceCounters(data, xVal);
-    if(chal){ log(`🏆 ${chal.name} (${chal.chargeCounters} tellere) counterer ${cardName}.`, 'l-sys'); player.graveyard.push(cardName); emrakulGyCheck(); render(); onDone(true); return true; } }
+    if(chal){ log(`🏆 ${chal.name} (${chal.chargeCounters} tellere) counterer ${cardName}.`, 'l-sys'); tyBury(player,cardName); emrakulGyCheck(); render(); onDone(true); return true; } }
   // Tell the defender's counter decision what X was actually paid (a big Hydra is a big threat).
   const spellInfo = xVal ? Object.assign({}, data, {_x: xVal}) : data;
   G._castCtx = { data, xVal: xVal||0, omen: !!omenFace };
   attemptCounterAll(defender, player, spellInfo, protectedFromCounters, (countered)=>{
     if(countered){
       if(G._bounceCounter){ G._bounceCounter = false; player.hand.push(cardName); log(`${cardName} går tilbake til hånden (${player.name}).`, 'l-sys'); }
-      else player.graveyard.push(cardName);
+      else tyBury(player,cardName);
       render();
       onDone(true);
       return;
     }
     maybeForkFirst(player, cardName, data, ()=>{
       finishCastResolution(player, cardName, data, xVal, {omen: !!omenFace});
+      if(G.tyResolving){ G.tyResume=()=>onDone(true); return; }
       render();
       onDone(true);
     });
@@ -13303,6 +13519,8 @@ function startTurn(){
   runUpkeepTriggers(()=>{
     if(!(G.turn===1 && G.firstPlayerIdx===G.activeIdx)){
       draw(p,1);
+      tyTalentStep(p,true);
+      if(G.over) return;
       log(`${p.name} trekker et kort.`, casterCls(p));
       if(G.players.some(pl=>pl.battlefield.some(x=>/at the beginning of each player's draw step, that player puts the cards in their hand on the bottom/i.test(x.data.oracle_text||'')))){
         const n = p.hand.length;
@@ -13327,6 +13545,7 @@ function currentPhase(){ return PHASES[G.phaseIdx]; }
 
 function advancePhase(){
   if(checkGameOver()) return;
+  G.players.forEach(p=>p.floatB=0);
   const p = G.active();
   if(currentPhase()==='main1'){
     if(p.floatingC){ log(`${p.floatingC} ubrukt mana fra Mana Drain forsvinner.`, 'l-sys'); p.floatingC = 0; }
@@ -13364,7 +13583,8 @@ function endTurnAndSwitch(){
 
 function checkGameOver(){
   try{ emrakulGyCheck(); }catch(e){}
-  try{ if(G && !G.over) arGraveWatch(); }catch(e){}
+  if(G.tyResolving) return false;
+  tyFlush();
   try{ if(G && !G.over) knExileWatch(); }catch(e){}
   if(G.over) return true; // already recorded/logged once — never repeat the side effects below
   if(isMulti()) return checkGameOverMulti();
@@ -13542,6 +13762,8 @@ function makeTokenPerm(colorWord, p, t, subtype, keywordsStr){
 // passes its post-upkeep work (draw step, render, AI turn kickoff) in as that cb.
 function runUpkeepTriggers(cb){
   try{ arUpkeep(); }catch(e){}
+  tyTalentStep(G.active(),false);
+  if(G.over){ render(); return; }
   const owners = G.players.slice();
   function nextOwner(oi){
     if(oi>=owners.length){ if(cb) cb(); return; }
@@ -14082,7 +14304,7 @@ function tryFlawlessResponse(owner, t, mode, amt){
   const used = tryPay(owner, cardDB[name].mana_cost, cardDB[name]);
   if(used===null) return false;
   used.forEach(l=>l.tapped=true);
-  owner.hand.splice(owner.hand.indexOf(name),1); owner.graveyard.push(name);
+  owner.hand.splice(owner.hand.indexOf(name),1); tyBury(owner,name);
   log(`🛡 ${owner.name} svarer med ${name} — skapningene får indestructible, ${t.name} overlever.`, casterCls(owner));
   owner.battlefield.filter(p=>isCreature(p.data)).forEach(p=>{ p.tempKeywords = p.tempKeywords||[]; if(!p.tempKeywords.includes('indestructible')) p.tempKeywords.push('indestructible'); });
   try{ showShieldFx(t, name); }catch(e){}
@@ -14100,7 +14322,7 @@ function tryRestorationResponse(owner, t, mode, amt){
   if(used===null) return false;
   used.forEach(l=>l.tapped=true);
   owner.hand.splice(owner.hand.indexOf(name),1);
-  owner.graveyard.push(name);
+  tyBury(owner,name);
   t.tempKeywords = t.tempKeywords||[];
   ['hexproof','indestructible'].forEach(k=>{ if(!t.tempKeywords.includes(k)) t.tempKeywords.push(k); });
   log(`🛡 ${owner.name} svarer med ${name}${cura?' (Cura)':' (Cure)'} — ${t.name} får hexproof og indestructible, effekten mister målet.`, casterCls(owner));
@@ -14560,6 +14782,22 @@ function rkCastMakesSense(player, data){
 }
 function aiCastMakesSense(player, data){
   const opp = otherPlayer(player);
+  if(data.name==="Yawgmoth's Will"){
+    if(tyWill(player)) return false;
+    const remaining=manaPool(player,data).length-3;
+    return player.graveyard.some(n=>isLand(cardDB[n]||{}) ? player.landsPlayedThisTurn<maxLandDrops(player) :
+      n!==data.name && cardDB[n] && cardDB[n].cmc<=remaining);
+  }
+  if(data.name==='Delirium Skeins') return oppsOf(player).some(o=>o.hand.length &&
+    (player.battlefield.some(t=>t.name==='Waste Not') || o.hand.length>=Math.min(3,player.hand.length-1)));
+  if(data.name==='Smallpox'){
+    if(player.life<=1) return false;
+    if(opp.life<=1) return true;
+    const losses=p=>Number(p.battlefield.some(t=>isCreature(t.data) && !t.isToken))
+      + Number(p.battlefield.some(t=>isLand(t.data)) && !p.battlefield.some(t=>t.hatchlings));
+    return losses(opp)>losses(player) || (losses(opp)===losses(player) && opp.hand.length>0);
+  }
+
   const text = data.oracle_text || '';
   { const hs = hydraCastMakesSense(player, data); if(hs!==null) return hs; }
   { const ss = snCastMakesSense(player, data); if(ss!==null) return ss; }
@@ -14624,6 +14862,16 @@ function aiPickCastable(player){
     .map(n=>({name:n, data: cardDB[n]||unknownCardData(n)}))
     .filter(c=>canAffordAtAll(player,c.data))
     .filter(c=>aiCastMakesSense(player, c.data));
+  if(tyWill(player)){
+    for(const n of new Set(player.graveyard)){
+      const d=cardDB[n];
+      if(d && !isLand(d) && canAffordAtAll(player,d) && aiCastMakesSense(player,d)) candidates.push({name:n+'@@will',data:d});
+    }
+  }
+  if(opp.hand.length && candidates.some(c=>['Delirium Skeins','Smallpox',TY_TALENT,'Hopeless Nightmare'].includes(c.data.name))){
+    const waste=candidates.find(c=>c.data.name==='Waste Not');
+    if(waste) return waste.name;
+  }
   // Omen faces are separate options ("<name>@@omen" — aiTryCastLoop casts that face).
   Array.from(new Set(player.hand)).forEach(n=>{
     const o = omenFaceFor(n);
@@ -14693,10 +14941,23 @@ function aiTryCastLoop(player, done, guard){
   done = done || function(){};
   guard = guard || 0;
   if(guard>=12){ done(); return; }
+  if(tyWill(player) && player.landsPlayedThisTurn<maxLandDrops(player)){
+    const land=player.graveyard.find(n=>isLand(cardDB[n]||{}));
+    if(land) playLand(player,land,'graveyard');
+    if(G.over) return done();
+  }
   const pick = aiPickCastable(player);
   if(!pick){ done(); return; }
   if(aiLevel(player)===0 && guard>0 && Math.random()<0.3){ done(); return; } // Lett: sometimes just stops
   const isOmen = /@@omen$/.test(pick);
+  if(/@@will$/.test(pick)){
+    const n=pick.slice(0,-6);
+    castFromHand(player,n,ok=>{
+      if(!ok) return done();
+      offerResponseWindow(player,n,()=>aiTryCastLoop(player,done,guard+1));
+    },{fromWill:true});
+    return;
+  }
   if(/@@top$/.test(pick)){
     const tn = pick.replace(/@@top$/,'');
     castFromTop(player, tn, ok=>{ if(!ok){ done(); return; } render(); offerResponseWindow(player, tn, ()=>aiTryCastLoop(player, done, guard+1)); });
@@ -14793,6 +15054,7 @@ function runAITurn(){
     try{ aiBtPack(ai); }catch(e){}
     try{ aiKnPack(ai); }catch(e){}
     try{ aiMbPack(ai); }catch(e){}
+    if(!G.over) aiTyPack(ai);
     try{ aiSfPack(ai); }catch(e){}
     try{ aiKaPack(ai); }catch(e){ console.error(e); }
     ai.battlefield.filter(p=>isPutCreatureAbilityPerm(p.data) && !p.tapped).forEach(perm=>{
@@ -14804,6 +15066,8 @@ function runAITurn(){
       setTimeout(()=>{
         if(G.over) return;
         konaSurvival(ai, ()=>{ if(G.over) return;
+        G.players.forEach(p=>p.floatB=0);
+        G.phaseIdx=PHASES.indexOf('main2');
         aiTryCastLoop(ai, ()=>{
           if(G.over) return;
           render();
@@ -14829,6 +15093,7 @@ function runAITurn(){
     setTimeout(()=>{
       if(G.over) return;
       aiStation(ai);
+      G.players.forEach(p=>p.floatB=0);
       try{ beginCombatTriggers(ai); }catch(e){}
       const attackerUids = aiChooseAttackers(ai);
       if(attackerUids.length){
@@ -14970,6 +15235,8 @@ function renderCard(perm, opts){
     c.appendChild(el('div','mpt', `◈${perm.defense}`));
   }
   if(perm.charge){ c.appendChild(el('div','mpt', `⚡${perm.charge}`)); }
+  if(perm.name===TY_TALENT) c.appendChild(el('div','mpt','Nivå '+(perm.tyLevel||1)));
+  if(perm.hatchlings) c.appendChild(el('div','mpt','🥚 '+perm.hatchlings));
   if(perm.questCounters){ c.appendChild(el('div','mpt', `📜${perm.questCounters}`)); }
   // Show choices made as the card entered: Utopia Sprawl's colour, Frostcliff Siege's mode.
   if(perm.sprawlColor || perm.siegeMode){
@@ -15917,6 +16184,26 @@ function renderZone(player, isTop){
       zone.appendChild(el('div','field-label', isL ? 'Øverste kort i biblioteket — klikk for å spille landet' : isBird ? 'Øverste kort i biblioteket — klikk for å kaste fuglen' : 'Øverste kort i biblioteket (vist)'));
       zone.appendChild(topWrap);
     }
+    if(myTurn && tyWill(player)){
+      const spells=player.graveyard.filter(n=>!isLand(cardDB[n]||{}));
+      const wrap=el('div','hand');
+      for(const name of spells){
+        const data=cardDB[name]||unknownCardData(name);
+        const fake={uid:'will'+Math.random(),name,data};
+        const instant=isInstantSpeed(data,player) && canUseInstantAbilityNow(player) && !G.pendingChoice && G.combatStep!=='awaiting_blocks';
+        const playable=(inMainPhase() || instant) && canAffordAtAll(player,data);
+        const card=renderCard(fake,{onClick:()=>{
+          if(!playable) return showDetail(fake);
+          castFromHand(player,name,()=>render(),{fromWill:true});
+        }});
+        if(!playable) card.classList.add('unplayable');
+        wrap.appendChild(card);
+      }
+      if(spells.length){
+        zone.appendChild(el('div','field-label',"Yawgmoth's Will — kast fra kirkegården"));
+        zone.appendChild(wrap);
+      }
+    }
     if(hasCrucibleEffect(player)){
       const gyLands = player.graveyard.filter(n=>isLand(cardDB[n]||unknownCardData(n)));
       if(gyLands.length){
@@ -15932,7 +16219,7 @@ function renderZone(player, isTop){
           if(!playable) card.classList.add('unplayable');
           gyWrap.appendChild(card);
         });
-        const srcName = (player.battlefield.find(p=>/play lands from your graveyard/i.test(p.data.oracle_text||''))||{}).name || 'Crucible of Worlds';
+        const srcName = (player.battlefield.find(p=>/play lands from your graveyard/i.test(p.data.oracle_text||''))||{}).name || (tyWill(player)?"Yawgmoth's Will":'Crucible of Worlds');
         const left = Math.max(0, maxLandDrops(player) - player.landsPlayedThisTurn);
         const maxD = maxLandDrops(player);
         zone.appendChild(el('div','field-label',`Land på kirkegården (${escapeHtml(srcName)}) — landdrop igjen: ${left} av ${maxD===Infinity?'∞':maxD}`));
@@ -16834,6 +17121,8 @@ function fxAfterRender(){
 // ===================== end Arena-style effects =====================
 
 function render(){
+  if(G && G.players.some(p=>p.battlefield.some(t=>t.name===TY_MASTER))) tyWatchLife();
+  if(G?.tyQueue?.length && !G.tyBusy && !G.tyResolving && !G.over && checkGameOver()) return;
   sweepSpentTreasures();
   try{ applyLegendRule(); }catch(e){}
   syncAuras();
