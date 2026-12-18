@@ -673,6 +673,9 @@ select{
 .block-attacker-head .mcard{cursor:pointer}
 .spell-preview-row{display:flex; align-items:flex-start; gap:12px; margin:2px 0 10px; flex-wrap:wrap}
 .spell-preview-row .mcard{cursor:pointer}
+/* Keep previews inside the choice dialog clear of neighbouring cards and Confirm. */
+.spell-preview-row .mcard.has-img:hover .mart{transform:none}
+.spell-preview-row .mcard.tapped,.spell-preview-row .mcard.tapped:hover{transform:none}
 .spell-preview-col{display:flex; flex-direction:column; align-items:center; gap:4px}
 .spell-preview-col .spell-preview-label{font-size:.7rem; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.03em}
 .fog-check{color:var(--warn); font-size:.78rem; margin-top:2px}
@@ -7364,12 +7367,17 @@ function rkAttackHook(owner, defender, attackers){
   log(`Exalted: ${a.name} får +${n}/+${n} (angriper alene).`, casterCls(owner));
 }
 // Massacre Wurm: "Whenever a creature an opponent controls dies, that player loses 2 life."
-function rkDeathHook(owner, perm){
+function rkDeathHook(owner, perm, deferred=false){
   if(!G || !perm || !isCreature(perm.data)) return;
   G.players.forEach(pl=>{
     if(pl===owner) return;
     const n = pl.battlefield.filter(p=>/whenever a creature an opponent controls dies, (?:that player|its controller) loses 2 life/i.test(p.data.oracle_text||'')).length;
-    if(n){ owner.life -= 2*n; log(`🪱 ${pl.battlefield.find(p=>/whenever a creature an opponent controls dies, (?:that player|its controller) loses 2 life/i.test(p.data.oracle_text||'')).name}: ${owner.name} mister ${2*n} liv (${perm.name} døde).`, casterCls(pl)); }
+    if(n){
+      if(deferred){
+        tyQueue(()=>{owner.life-=2*n; log('Massacre Wurm: '+owner.name+' mister '+(2*n)+' liv.',casterCls(owner));});
+        return;
+      }
+      owner.life -= 2*n; log(`🪱 ${pl.battlefield.find(p=>/whenever a creature an opponent controls dies, (?:that player|its controller) loses 2 life/i.test(p.data.oracle_text||'')).name}: ${owner.name} mister ${2*n} liv (${perm.name} døde).`, casterCls(pl)); }
   });
 }
 function aiRockPack(ai){
@@ -9330,14 +9338,54 @@ function tyTalentStep(p,drawStep){
   }
   checkGameOver();
 }
+// Keep the resolution and its trigger queue on the caster's browser. The
+// opponent chooses indices from their own hand or battlefield, never ours.
+let tyPending=null, tyRequestId=0;
+function tyAsk(p){
+  return rkAsk(p) || (G.mode==='online' && !p.isAI && !isMine(p));
+}
+function tyWait(){
+  const panel=el('div','overlay-panel ty-wait');
+  panel.appendChild(el('div','box','Venter på motspillerens valg …'));
+  document.body.appendChild(panel);
+  return panel;
+}
+function tyChoose(p,title,hint,items,min,max,done){
+  if(isMine(p)) return promptMultiPick(title,hint,items,min,max,done);
+  if(!peerConn?.open){ setOnlineStatus('Mistet forbindelsen til motspilleren.', 'err'); return; }
+  const id=++tyRequestId, game=G, panel=tyWait();
+  tyPending={id, game, answer(idx){
+    if(!Array.isArray(idx) || idx.length<min || idx.length>max ||
+       new Set(idx).size!==idx.length || idx.some(i=>!Number.isInteger(i) || i<0 || i>=items.length)) return;
+    tyPending=null;
+    panel.remove();
+    done(idx);
+  }};
+  peerConn.send({type:'ty-request',id,uid:p.uid,title,hint,items,min,max,state:serializeMatchState(G)});
+}
+function tyReceive(msg){
+  if(!G || G.mode!=='online' || !peerConn?.open) return;
+  if(msg.type==='ty-answer'){
+    if(tyPending && tyPending.game===G && tyPending.id===msg.id) tyPending.answer(msg.idx);
+    return;
+  }
+  if(msg.uid!==myUserId || !msg.state?.tyResolving || !Array.isArray(msg.items)) return;
+  document.querySelector('.ty-wait')?.remove();
+  G=attachGMethods(msg.state);
+  renderBoard();
+  promptMultiPick(msg.title,msg.hint,msg.items,msg.min,msg.max,idx=>{
+    tyWait();
+    peerConn.send({type:'ty-answer',id:msg.id,idx});
+  });
+}
 function tyPickDiscard(p,count,talent,source,done){
   const cards=p.hand.slice(), n=Math.min(count,cards.length);
   if(!n) return done([]);
   const nonland=i=>!isLand(cardDB[cards[i]]||{});
   const indices=cards.map((_,i)=>i);
-  if(rkAsk(p) && cards.length>1){
-    const pick=()=>promptMultiPick(source+': velg kort å forkaste',talent?'Velg ett kort som ikke er land, eller to kort.':null,
-      cards.map(name=>({name})),talent?1:n,n,idx=>{
+  if(tyAsk(p) && (cards.length>n || (talent && n===2 && indices.some(nonland)))){
+    const pick=()=>tyChoose(p,source+': velg kort å forkaste',talent?'Velg ett kort som ikke er land, eller to kort.':null,
+      cards.map(name=>({name,label:name})),talent?1:n,n,idx=>{
         if(idx.length<n && !nonland(idx[0])) return pick();
         done(idx);
       });
@@ -9348,7 +9396,7 @@ function tyPickDiscard(p,count,talent,source,done){
   if(talent && indices.some(nonland)) return done([indices.find(nonland)]);
   done(indices.slice(0,n));
 }
-function tySpell(caster,card){
+function tySpell(caster,card,finishSpell){
   const name=card.name;
   if(name==="Yawgmoth's Will"){
     caster.willTurn=G.turn;
@@ -9359,7 +9407,10 @@ function tySpell(caster,card){
   if(!talent && !pox && !nightmare && name!=='Delirium Skeins') return false;
   const players=(talent || nightmare)?oppsOf(caster):[caster,...oppsOf(caster)];
   G.tyResolving=true;
-  if(pox) players.forEach(p=>p.life--);
+  if(pox) players.forEach(p=>{
+    p.life--;
+    log('Smallpox: '+p.name+' mister 1 liv.',casterCls(p));
+  });
   const steps=[], choices=[];
   for(const p of players) steps.push(next=>tyPickDiscard(p,(pox || nightmare)?1:talent?2:3,talent,name,idx=>{
     choices.push([p,idx]); next();
@@ -9379,18 +9430,51 @@ function tySpell(caster,card){
     const sacs=[];
     for(const p of players) steps.push(next=>{
       const pool=p.battlefield.filter(t=>kind(t.data));
-      if(!pool.length) return next();
-      if(rkAsk(p) && pool.length>1) return promptMultiPick('Smallpox: velg hva du ofrer',null,pool,1,1,idx=>{
-        sacs.push([p,pool[idx[0]]]); next();
-      });
-      const score=t=>t.hatchlings?-10:aiPermValue(p,t);
+      if(!pool.length){
+        log('Smallpox: '+p.name+' har ingen '+(kind===isCreature?'skapning':'land')+' å ofre.',casterCls(p));
+        return next();
+      }
+      if(tyAsk(p) && pool.length>1){
+        const items=pool.map(perm=>({name:perm.name,perm,label:perm.name+
+          (perm.tapped?' (tappet)':' (utappet)')+(perm.hatchlings?' · '+perm.hatchlings+' hatchling':'')}));
+        return tyChoose(p,kind===isCreature?'Smallpox: ofre en skapning':'Smallpox: ofre et land',
+          'Du kan også ofre et tappet kort.',items,1,1,idx=>{
+            sacs.push([p,pool[idx[0]]]); next();
+          });
+      }
+      const score=t=>t.hatchlings?-10-t.hatchlings:aiPermValue(p,t)-(t.tapped?0.1:0);
       sacs.push([p,pool.sort((a,b)=>score(a)-score(b))[0]]); next();
     });
-    steps.push(next=>{ for(const [p,t] of sacs) arSacrifice(p,t,name); next(); });
+    steps.push(next=>{
+      // Move the whole group before resolving death or sacrifice triggers.
+      // E.g. a Wurmcoil token must never be a sacrifice choice for this spell.
+      for(const [p,t] of sacs){
+        // Capture Massacre Wurm's trigger before either creature leaves.
+        if(!tyWill(p) && isCreature(t.data)) rkDeathHook(p,t,true);
+      }
+      for(const [p,t] of sacs){
+        const info=btSacInfo(t);
+        log(p.name+' ofrer '+t.name+' (Smallpox).',casterCls(p));
+        p.battlefield=p.battlefield.filter(q=>q!==t);
+        if(!t.isToken) tyBury(p,t.cardName||t.name);
+        if(!tyWill(p)){
+          tyDeath(p,t);
+          tyQueue(()=>resolvePermanentDeath(p,t));
+        }
+        tyQueue(()=>arOnSacrifice(p,1,info));
+      }
+      next();
+    });
   }
   function run(){
     if(steps.length) return steps.shift()(run);
+    // A resolving sorcery stays on the stack until after the final sacrifice.
+    if(finishSpell) finishSpell();
     G.tyResolving=false;
+    if(pox){
+      syncAuras();
+      players.forEach(p=>checkDeaths(p));
+    }
     checkGameOver();
     render();
     const resume=G.tyResume;
@@ -9780,10 +9864,10 @@ function libraryCardMatchesQuery(name, query){
   return groups.some(g=> !g.length || g.every(w=>wordIn(w, typeLine)));
 }
 
-function resolveSpellEffect(caster, card){
+function resolveSpellEffect(caster, card, finishSpell){
   const opp = otherPlayer(caster);
   let text = card.oracle_text || '';
-  if(tySpell(caster,card)) return;
+  if(tySpell(caster,card,finishSpell)) return;
   if(hydraSpell(caster, card)) return;
   if(nivSpell(caster, card)) return;
   if(snSpell(caster, card)) return;
@@ -10490,12 +10574,16 @@ function nextArtEnchDestroy(){
   kill(theirs[0] || null);
 }
 function destroyPermanent(player, perm){
-  try{ if(perm && player.battlefield.includes(perm)) rkDeathHook(player, perm); }catch(e){}
+  try{ if(perm && !tyWill(player) && player.battlefield.includes(perm)) rkDeathHook(player, perm); }catch(e){}
   if(!perm) return;
   if(!isCreature(perm.data) && player.battlefield.includes(perm)){ try{ mbDeathHook(player, perm); }catch(e){} }
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
   if(!perm.isToken) tyBury(player,perm.cardName || perm.name);
+  if(tyWill(player)) return;
   tyDeath(player,perm);
+  resolvePermanentDeath(player,perm);
+}
+function resolvePermanentDeath(player,perm){
   if(perm._earth && !perm.isToken){
     const gi = player.graveyard.lastIndexOf(perm.name);
     if(gi>=0){ player.graveyard.splice(gi,1); setTimeout(()=>{ if(!G || G.over) return; const back = putOnBattlefield(player, perm.name); back.tapped = true; back.sick = false; log(`🌍 ${perm.name} (earthbent) dør og kommer tilbake tappet.`, casterCls(player)); render(); }, 0); }
@@ -13065,6 +13153,7 @@ function finishCastResolution(player, cardName, data, xVal, fopts){
     else if(/you may have this enchantment enter as a copy of any artifact on the battlefield/i.test(data.oracle_text||'')) resolveCopyArtifact(player, newPerm);
     else resolveEtbTrigger(player, data);
   } else {
+    let finishSpell;
     if(fopts && fopts.omen && data._adventure){
       // Adventure: exiled "on an adventure" — the creature half can be cast from there later.
       player.adventure = (player.adventure||[]).concat([cardName]);
@@ -13078,10 +13167,12 @@ function finishCastResolution(player, cardName, data, xVal, fopts){
       log(`${cardName} stokkes tilbake i biblioteket (omen).`, 'l-sys');
     } else {
       if(cardName==="Yawgmoth's Will") player.willTurn=G.turn;
-      tyBury(player,cardName);
+      if(cardName==='Smallpox' || cardName==='Delirium Skeins'){
+        finishSpell=()=>tyBury(player,cardName);
+      } else tyBury(player,cardName);
     }
     G._currentSpellColors = data.colors || [];
-    try{ resolveSpellEffect(player, xVal ? Object.assign({}, data, {_x: xVal}) : data); } finally { G._currentSpellColors = null; }
+    try{ resolveSpellEffect(player, xVal ? Object.assign({}, data, {_x: xVal}) : data, finishSpell); } finally { G._currentSpellColors = null; }
     if(!/^\s*copy target instant or sorcery spell/i.test(data.oracle_text||'')) G.lastInstSorc = {data, turn: G.turn};
   }
   checkDeaths(otherPlayer(player));
@@ -13589,6 +13680,13 @@ function checkGameOver(){
   if(G.over) return true; // already recorded/logged once — never repeat the side effects below
   if(isMulti()) return checkGameOverMulti();
   const [a,b] = G.players;
+  if((a.life<=0 || a.lost) && (b.life<=0 || b.lost)){
+    G.over=true;
+    G.result={draw:true,rounds:Math.ceil(G.turn/2),loserName:'Begge spillere',reason:'tapte samtidig'};
+    logTurn(gameOverSentence());
+    render();
+    return true;
+  }
   if(a.life<=0 || a.lost || b.life<=0 || b.lost){
     const winner = (a.life<=0||a.lost) ? b : a;
     const loser = winner===a?b:a;
@@ -16436,6 +16534,7 @@ function checkGameOverMulti(){
 function gameOverSentence(){
   const r = G && G.result;
   if(!r) return 'Kampen er over';
+  if(r.draw) return 'Uavgjort – begge spillerne tapte samtidig';
   const winnerSeat = G.players.find(p=>p.name===r.winnerName && (!r.winnerUid || p.uid===r.winnerUid));
   const who = (winnerSeat && isMine(winnerSeat)) ? 'deg' : r.winnerName;
   return `Kampen er over etter ${r.rounds} ${r.rounds===1?'runde':'runder'} – vinner er ${who}`;
@@ -17211,10 +17310,16 @@ function serializeMatchState(g){
 // Called after every LOCAL mutation in online mode (via render()'s wrapper). A direct P2P send —
 // unlike the old shared-doc version there's no echo to guard against, since nothing bounces the
 // message back to its own sender.
+const sentOnlineChoices=new WeakSet();
 function pushOnlineState(){
+  if(G?.tyResolving || G?.tyBusy) return;
   if(!peerConn || !peerConn.open || !G || G.mode!=='online') return;
   try{
+    // Casting and the hand click both render. Send each counter decision only once.
+    const choice=G.pendingChoice;
+    if(choice && sentOnlineChoices.has(choice)) return;
     peerConn.send({ type:'state', state: serializeMatchState(G) });
+    if(choice) sentOnlineChoices.add(choice);
   }catch(e){
     setOnlineStatus('Klarte ikke å synkronisere siste trekk — sjekk nettforbindelsen.', 'err');
   }
@@ -17224,7 +17329,11 @@ function pushOnlineState(){
 // message or an ongoing 'state' update) — the P2P equivalent of the old db snapshot handler.
 function applyIncomingState(state){
   if(!state) return;
+  if(G?.tyResolving && state.pendingChoice?.kind==='resolve') return;
+  if(tyPending && tyPending.game===G) return;
+  document.querySelector('.ty-wait')?.remove();
   G = attachGMethods(state);
+  if(G.players.some(p=>p.battlefield.some(t=>t.name===TY_MASTER))) tyWatchLife();
   if(mySeat==null){
     mySeat = (G.players[0] && G.players[0].uid===myUserId) ? 0 : (G.players[1] && G.players[1].uid===myUserId ? 1 : null);
     if(mySeat!=null){
@@ -17252,6 +17361,7 @@ function applyIncomingState(state){
 
 function handlePeerMessage(msg){
   if(!msg || !msg.type) return;
+  if(msg.type==='ty-request' || msg.type==='ty-answer'){ tyReceive(msg); return; }
   if(msg.type==='join'){
     // Only the host acts on this, and only once — a stray repeat (e.g. a reconnect) is ignored.
     if(onlineRole!=='host' || hostInitTriggered) return;
@@ -17279,6 +17389,8 @@ function wireConnection(conn){
   conn.on('data', handlePeerMessage);
   conn.on('close', ()=>{
     peerConn = null;
+    tyPending=null;
+    document.querySelector('.ty-wait')?.remove();
     if(G && G.mode==='online' && !G.over){
       setOnlineStatus('Mistet forbindelsen til motspilleren. Kampen kan ikke fortsette her.', 'err');
     }
