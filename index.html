@@ -6185,7 +6185,7 @@ function resolveExtraSpellEffect(caster, card){
   // Exile target creature (Swords to Plowshares, Journey to Nowhere's ETB)
   if(/exile target creature/i.test(text)){
     const targets = targetableCreatures(opp);
-    const t = aiPickCreatureTarget(caster, targets, 'destroy');
+    const t = aiPickCreatureTarget(caster, targets, 'exile');
     if(!t){ log(`${card.name} finner ingen mål.`, 'l-sys'); return true; }
     const pw = Math.max(0, power(t)+(t.buffP||0));
     opp.battlefield = opp.battlefield.filter(p=>p.uid!==t.uid);
@@ -13115,6 +13115,7 @@ function promptHexproofGiver(player, src){
 // Automatic response (like Restoration Magic): an opponent's removal is about to hit `t` and
 // `owner` has an untapped Liliana — discard the least useful card to give `t` hexproof.
 function tryHexproofGiverResponse(owner, t, mode, amt){
+  if((mode==='damage' || mode==='destroy') && hasKeywordEffective(owner, t, 'indestructible')) return false;
   if(mode && !(mode==='destroy' || mode==='bounce' || mode==='exile' || (mode==='damage' && (amt||0) >= (toughness(t)+(t.buffT||0)-(t.damage||0))))) return false;
   const src = owner.battlefield.find(p=>p!==t && canUseHexproofGiver(owner, p));
   if(!src || aiPermValue(owner, t) < 5) return false;
@@ -14052,7 +14053,29 @@ function showShieldFx(perm, label){
     setTimeout(show, 40);
   }catch(e){}
 }
+// Flawless Maneuver in response to a single removal/burn on one of your creatures (Spit Flame,
+// a Terror of the Peaks shot, Swords…): triggers and targeted burn give no response window of their
+// own, so — like Restoration Magic — it's cast automatically when the creature would otherwise die.
+// Indestructible only saves from destroy/lethal damage (not exile or bounce), so only then.
+function tryFlawlessResponse(owner, t, mode, amt){
+  if(!owner || !t || !isCreature(t.data) || G.over) return false;
+  if(hasKeywordEffective(owner, t, 'indestructible')) return false;
+  const lethal = mode==='destroy' || (mode==='damage' && (amt||0) >= (toughness(t)+(t.buffT||0)-(t.damage||0)));
+  if(!lethal) return false;
+  if(t.isToken && (parseInt(t.data.power,10)||0) < 3) return false;
+  const name = owner.hand.find(n=>/(?:^|\n)creatures you control gain indestructible until end of turn\.?\s*$/i.test((cardDB[n]||{}).oracle_text||''));
+  if(!name) return false;
+  const used = tryPay(owner, cardDB[name].mana_cost, cardDB[name]);
+  if(used===null) return false;
+  used.forEach(l=>l.tapped=true);
+  owner.hand.splice(owner.hand.indexOf(name),1); owner.graveyard.push(name);
+  log(`🛡 ${owner.name} svarer med ${name} — skapningene får indestructible, ${t.name} overlever.`, casterCls(owner));
+  owner.battlefield.filter(p=>isCreature(p.data)).forEach(p=>{ p.tempKeywords = p.tempKeywords||[]; if(!p.tempKeywords.includes('indestructible')) p.tempKeywords.push('indestructible'); });
+  try{ showShieldFx(t, name); }catch(e){}
+  return true;
+}
 function tryRestorationResponse(owner, t, mode, amt){
+  if((mode==='damage' || mode==='destroy') && tryFlawlessResponse(owner, t, mode, amt)) return false; // survives via indestructible; damage still lands
   const lethal = mode==='destroy' || mode==='bounce' || mode==='exile' || (mode==='damage' && (amt||0) >= (toughness(t)+(t.buffT||0)-(t.damage||0)));
   if(!lethal) return false;
   const name = owner.hand.find(n=>n==='Restoration Magic' || /^\s*tiered\.?\s*(?:\([^)]*\))?\s*[•·-]?\s*cure\b[^.]*hexproof and indestructible/i.test((cardDB[n]||{}).oracle_text||''));
