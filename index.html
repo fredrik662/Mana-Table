@@ -17433,6 +17433,23 @@ function populateMyDecksSelect(){
     localStorage.setItem(FLAG, '1');
   }catch(e){}
 })();
+// One-time cleanup (Fredrik asked to delete the old Kaalia list): any saved deck, or the deck field,
+// still holding an earlier Kaalia list (Kaalia of the Vast without Archfiend of the Dross) is
+// replaced by the current Kaalia Mardu. Removed decks are kept in a backup key, never lost outright.
+(function cleanupOldKaalia(){
+  try{
+    const FLAG = 'mana-table:cleanup:old-kaalia:v1';
+    if(localStorage.getItem(FLAG)) return;
+    const isOld = t=>/kaalia of the vast/i.test(t||'') && !/archfiend of the dross/i.test(t||'');
+    const decks = loadMyDecks(); const backup = {};
+    const fresh = decks['Kaalia Mardu'];
+    Object.keys(decks).forEach(n=>{ if(n!=='Kaalia Mardu' && isOld(decks[n])){ backup[n] = decks[n]; delete decks[n]; } });
+    if(Object.keys(backup).length){ saveMyDecksMap(decks); localStorage.setItem('mana-table:backup:old-kaalia', JSON.stringify(backup)); }
+    const di = document.getElementById('deckInput');
+    if(di && isOld(di.value) && fresh){ di.value = fresh; saveDeckDraft(); }
+    localStorage.setItem(FLAG, '1');
+  }catch(e){}
+})();
 (function seedSimicFun(){
   try{
     const FLAG = 'mana-table:seed:simic-fun:v1';
