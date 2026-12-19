@@ -1,5 +1,7 @@
 # Mana Table – arbeidsregler for Claude
 
+> **Les `SAMARBEID.md` først** — regler for samarbeid, ombygging til moduler, deck-eiere og endringslogg.
+
 Mana Table er en MTG-simulator i ÉN fil: `index.html` (~2,5 MB, all JS inline).
 Kortbilder ligger i `cards/card-<slug>.jpg`. `peerjs.min.js` brukes til spill på nett.
 Hver push til `main` publiseres automatisk (GitHub Pages / Netlify).
