@@ -11090,7 +11090,14 @@ function isChoiceLand(data){ return isLand(data) && (!!data.choose_creature_type
 // Real fetchlands name specific land types ("a Mountain or Forest card"), not the literal
 // phrase "land card" — that phrasing is only used by generic-basic-land tutors. So the fallback
 // just looks for "search your library for ... card" on a land, which is reliably fetch-only.
-function isFetchLand(data){ if(rgMoon(data)) return false; if(typeof G!=='undefined' && G && G.players && bloodSunActive()) return false; return isLand(data) && (!!data.fetch_land || (/search your library for (?:a|an|up to \w+)[^.]*? cards?/i.test(data.oracle_text||'') && !/search your library for a dragon card/i.test(data.oracle_text||''))); }
+function hasFetchText(data){ return isLand(data) && (!!data.fetch_land || (/search your library for (?:a|an|up to \w+)[^.]*? cards?/i.test(data.oracle_text||'') && !/search your library for a dragon card/i.test(data.oracle_text||''))); }
+function isFetchLand(data){
+  return hasFetchText(data) && !rgMoon(data) && !bloodSunActive();
+}
+function canFetchNow(player,perm){
+  return canUseInstantAbilityNow(player) && !G.pendingChoice && !G.tyResolving &&
+    G.players.includes(player) && player.battlefield.includes(perm) && !perm.tapped && isFetchLand(perm.data);
+}
 
 // Strip Mine, Wasteland, Ghost Quarter, and the like — "{T}, Sacrifice ~: Destroy target
 // (nonbasic )?land." This whole line was previously unimplemented — the card existed in the
@@ -12056,7 +12063,8 @@ function candidatesForFetchLand(player, perm){
 // (via promptFetchLandChoice), fetch exactly that one instead of auto-picking the first library
 // match — the AI still calls this with no chosenName and gets the old automatic behavior.
 function activateFetchLand(player, perm, chosenName){
-  if(perm.tapped) return false;
+  if(perm.tapped || !player.battlefield.includes(perm) || !isFetchLand(perm.data)) return false;
+  if(chosenName!=null && !candidatesForFetchLand(player,perm).includes(chosenName)) return false;
   const data = perm.data;
   const text = data.oracle_text || '';
   const lifeMatch = text.match(/pay (\d+) life/i);
@@ -12094,6 +12102,7 @@ function activateFetchLand(player, perm, chosenName){
 // isn't just 4 identical buttons), a cancel option that leaves the fetchland un-sacrificed since
 // nothing has happened yet, and confirming calls activateFetchLand with that exact name.
 function promptFetchLandChoice(player, perm){
+  if(!canFetchNow(player,perm)) return;
   const candidates = candidatesForFetchLand(player, perm);
   const overlay = el('div','overlay-panel');
   const box = el('div','box');
@@ -12116,8 +12125,11 @@ function promptFetchLandChoice(player, perm){
     const label = counts[name]>1 ? `${name} (${counts[name]})` : name;
     const btn = el('button','ghost color-btn', label);
     btn.addEventListener('click', ()=>{
-      activateFetchLand(player, perm, name);
       overlay.remove();
+      if(!canFetchNow(player,perm) || !activateFetchLand(player,perm,name)){
+        flashHint('Spillet har endret seg. Velg landet på nytt.');
+        return;
+      }
       render();
     });
     row.appendChild(btn);
@@ -16465,17 +16477,19 @@ function renderZone(player, isTop){
 
   const canSelectAttackers = isMine(player) && player===G.active() && currentPhase()==='combat' && G.combatStep==='attackers';
   const canActivatePW = isMine(player) && player===G.active() && inMainPhase();
-  const canActivateFetch = isMine(player) && player===G.active() && inMainPhase();
+  const canActivateMainLand = isMine(player) && player===G.active() && inMainPhase();
   const canActivateInstant = canUseInstantAbilityNow(player);
   addLandGroup('Land', lands,
-    (canActivateFetch || canActivateInstant) ? (perm)=>{
-      if(canActivateFetch && isFetchLand(perm.data) && !perm.tapped) { promptFetchLandChoice(player, perm); }
-      else if(canActivateFetch && isLandDestructionLand(perm.data) && !perm.tapped) { promptLandDestructionTarget(player, otherPlayer(player), perm); }
+    (canActivateMainLand || canActivateInstant) ? (perm)=>{
+      if(canFetchNow(player,perm)) promptFetchLandChoice(player,perm);
+      else if(hasFetchText(perm.data) && rgMoon(perm.data)) flashHint('Magus of the Moon gjør landet til et Mountain. Det kan bare gi rød mana.');
+      else if(hasFetchText(perm.data) && bloodSunActive()) flashHint('Blood Sun fjerner evnen til å hente land.');
+      else if(canActivateMainLand && isLandDestructionLand(perm.data) && !perm.tapped) { promptLandDestructionTarget(player, otherPlayer(player), perm); }
       else if(canActivateInstant && canUseLandAbility(player, perm)) promptLandAbility(player, perm);
-      else if(canActivateFetch && isStationPerm(perm) && stationCandidates(player, perm).length) promptStation(player, perm);
+      else if(canActivateMainLand && isStationPerm(perm) && stationCandidates(player, perm).length) promptStation(player, perm);
       else showDetail(perm);
     } : null,
-    (perm)=>(canActivateFetch && !perm.tapped && (isFetchLand(perm.data) || isLandDestructionLand(perm.data))) || (canActivateInstant && canUseLandAbility(player, perm)) || (canActivateFetch && isStationPerm(perm) && stationCandidates(player, perm).length>0)
+    (perm)=>canFetchNow(player,perm) || (canActivateMainLand && !perm.tapped && isLandDestructionLand(perm.data)) || (canActivateInstant && canUseLandAbility(player, perm)) || (canActivateMainLand && isStationPerm(perm) && stationCandidates(player, perm).length>0)
   );
   addCreatureGroup('Kreaturer', creatures,
     canSelectAttackers ? (perm)=>toggleAttacker(perm.uid)
