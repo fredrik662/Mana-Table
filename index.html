@@ -4922,7 +4922,10 @@ function aiUseScion(ai){
 // a mandatory infinite loop. A kill outlet (Terror of the Peaks) ends the game mid-loop; without one,
 // real Magic calls it a draw. Mana Table stops after G.ganaxCap dragons per turn (default 40).
 function resolveCreatureEtbTriggers(player, enteringPerm){
-  if(enteringPerm && karnStopsEtb(enteringPerm.data)) return;
+  if(enteringPerm && karnStopsEtb(enteringPerm.data)){
+    if(enteringPerm.name===RG.sage) log('Reclamation Sage: en effekt hindrer evnen i å utløses.',casterCls(player));
+    return;
+  }
   if(enteringPerm) rgEnter(player,enteringPerm);
   try{ btOnEnter(player, enteringPerm); }catch(e){ console.error(e); }
   if(enteringPerm && /\bDragon\b/i.test(enteringPerm.data.type_line||'')){
@@ -9697,21 +9700,42 @@ function rgEnter(p,t){
     syncAuras();
   }
   if(n!==RG.zeal && n!==RG.sage) return;
-  const choices=rgTargets(p).filter(x=>n===RG.zeal || (isArtOrEnch(x.t) && !hasKeywordEffective(x.q,x.t,'indestructible')));
+  const sage=n===RG.sage;
+  const legal=x=>!sage || (isArtOrEnch(x.t) && !protectionColors(x.t).includes('G') && !protectedFromCreature(x.t,t));
+  const choices=rgTargets(p).filter(legal).sort((a,b)=>Number(a.q===p)-Number(b.q===p));
   const act=x=>{
-    if(!x) return;
-    if(n===RG.zeal) rgSteal(p,x.q,x.t);
-    else { destroyPermanent(x.q,x.t); syncAuras(); }
+    if(!x){
+      if(sage) log(n+': '+p.name+' velger å ikke ødelegge noe.',casterCls(p));
+    } else if(!x.q.battlefield.includes(x.t)){
+      log(n+': målet er ikke lenger i spill.',casterCls(p));
+    } else if(!sage) rgSteal(p,x.q,x.t);
+    else if(hasKeywordEffective(x.q,x.t,'indestructible')){
+      log(n+': '+x.t.name+' har indestructible og overlever.',casterCls(p));
+    } else {
+      log(n+': '+p.name+' ødelegger '+x.t.name+' ('+x.q.name+').',casterCls(p));
+      destroyPermanent(x.q,x.t);
+      syncAuras();
+    }
     checkGameOver(); render();
   };
-  if(!choices.length) return;
+  if(!choices.length){
+    if(sage){
+      const msg='Reclamation Sage: ingen artefakter eller enchantments kan velges.';
+      log(msg,casterCls(p));
+      if(rkAsk(p)) flashHint(msg);
+    }
+    return;
+  }
   if(rkAsk(p)){
-    promptMultiPick(n,n===RG.zeal?'Velg permanent du vil overta og untappe.':'Velg et mål, eller bekreft uten å velge.',
-      choices.map(x=>({name:x.t.name,perm:x.t,label:x.q.name+' · '+x.t.name})),n===RG.sage?0:1,1,idx=>act(choices[idx[0]]));
+    promptMultiPick(n,sage?'Velg en artefakt eller enchantment du vil ødelegge.':'Velg permanent du vil overta og untappe.',
+      choices.map(x=>({name:x.t.name,perm:x.t,label:x.q.name+' · '+x.t.name+
+        (sage && hasKeywordEffective(x.q,x.t,'indestructible')?' (indestructible)':'')})),
+      1,1,idx=>act(choices[idx[0]]),sage?{confirm:'Ødelegg valgt kort',skip:'Hopp over'}:null);
   } else {
-    const best=choices.filter(x=>x.q!==p).sort((a,b)=>aiPermValue(b.q,b.t)-aiPermValue(a.q,a.t))[0];
+    const best=choices.filter(x=>x.q!==p && (!sage || !hasKeywordEffective(x.q,x.t,'indestructible')))
+      .sort((a,b)=>aiPermValue(b.q,b.t)-aiPermValue(a.q,a.t))[0];
     const k=choices.find(x=>x.q===p && x.t.name===RG.kiki && x.t.tapped);
-    act(n===RG.sage?best:k||best||choices[0]);
+    act(sage?best:k||best||choices[0]);
   }
 }
 function rgCopies(p){
@@ -12524,7 +12548,7 @@ function ptLine(perm){
   if(perm.damage) html += ` <span class="dmg">${perm.damage} skade → ${left} igjen</span>`;
   return el('div','ptline', html);
 }
-function promptMultiPick(title, hint, items, min, max, done){
+function promptMultiPick(title, hint, items, min, max, done, actions=null){
   const overlay = el('div','overlay-panel');
   const box = el('div','box wide');
   box.appendChild(el('h2',null, escapeHtml(title)));
@@ -12535,6 +12559,7 @@ function promptMultiPick(title, hint, items, min, max, done){
   const ok = el('button','primary','');
   const refresh = ()=>{
     ok.textContent = `Bekreft (${chosen.size} valgt${min===max?` av ${max}`:''})`;
+    if(actions) ok.textContent=actions.confirm;
     ok.disabled = chosen.size < min || chosen.size > max;
   };
   items.forEach((it, i)=>{
@@ -12556,6 +12581,11 @@ function promptMultiPick(title, hint, items, min, max, done){
   ok.style.cssText = 'display:block; width:100%; margin-top:10px;';
   ok.addEventListener('click', ()=>{ if(ok.disabled) return; overlay.remove(); done([...chosen].sort((a,b)=>a-b)); });
   box.appendChild(ok);
+  if(actions){
+    const skip=el('button','ghost',actions.skip);
+    skip.addEventListener('click',()=>{ overlay.remove(); done([]); });
+    box.appendChild(skip);
+  }
   addUndoButton(box);
   refresh();
   overlay.appendChild(box);
@@ -14385,7 +14415,24 @@ function declareAttackers(){
     if(t.name===RG.ruric && eligibleAttackerUids(p).includes(t.uid) && !G.attackers.includes(t.uid)) G.attackers.push(t.uid);
   }
   if(G.attackers.length===0){ G.combatStep='none'; render(); return; }
-  const defender = otherPlayer(p);
+  const opponents=opponentsOf(p);
+  if(isMine(p) && opponents.length>1){
+    const buttons=opponents.map(q=>({
+      label:q.name+' · '+q.life+' liv',
+      fn:()=>{
+        if(G.active()!==p || q.eliminated || G.over) return;
+        p.focusId=q.id;
+        chooseCombatTargets(p,q);
+      }
+    }));
+    buttons.push({label:'Tilbake til valg av angripere',fn:()=>render()});
+    btButtons('Hvem vil du angripe?', 'Velg én motstander for hele angrepet.',buttons);
+    return;
+  }
+  chooseCombatTargets(p,otherPlayer(p));
+}
+
+function chooseCombatTargets(p,defender){
   const battles = defender.battlefield.filter(perm=>isBattle(perm.data));
   // Planeswalkers are legal attack targets too (real Magic rule this simulator was missing
   // entirely) — an attacker can be sent at one of the defender's planeswalkers instead of their
@@ -14415,7 +14462,7 @@ function continueDeclareAttackers(p, defender){
     if(perm && !hasKeywordEffective(p, perm, 'vigilance')) perm.tapped = true;
   });
   const names = G.attackers.map(uid=>p.battlefield.find(x=>x.uid===uid).name).join(', ');
-  log(`${p.name} angriper med ${names}.`, casterCls(p));
+  log(`${p.name} angriper ${defender.name} med ${names}.`, casterCls(p));
   resolveAttackTriggers(p, defender, G.attackers);
   if(defender.isAI){
     const aiBlockAndResolve = ()=>{
