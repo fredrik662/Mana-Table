@@ -1251,6 +1251,8 @@ const KNOWN_CARD_OVERRIDES = {
   "Vengevine": {"name": "Vengevine", "mana_cost": "{2}{G}{G}", "cmc": 4.0, "type_line": "Creature — Elemental", "colors": ["G"], "power": "4", "toughness": "3", "oracle_text": "Haste\nWhenever you cast a spell, if it's the second creature spell you cast this turn, you may return this card from your graveyard to the battlefield.", "is_land": false, "taps_for": []},
   "Whiptongue Hydra": {"name": "Whiptongue Hydra", "mana_cost": "{5}{G}", "cmc": 6.0, "type_line": "Creature — Lizard Hydra", "colors": ["G"], "power": "4", "toughness": "4", "oracle_text": "Reach\nWhen this creature enters, destroy all creatures with flying. Put a +1/+1 counter on this creature for each creature destroyed this way.", "is_land": false, "taps_for": []},
   "Zealous Conscripts": {"name": "Zealous Conscripts", "mana_cost": "{4}{R}", "cmc": 5.0, "type_line": "Creature — Human Warrior", "colors": ["R"], "power": "3", "toughness": "3", "oracle_text": "Haste\nWhen this creature enters, gain control of target permanent until end of turn. Untap that permanent. It gains haste until end of turn.", "is_land": false, "taps_for": []},
+  "Hullbreacher": {"name": "Hullbreacher", "mana_cost": "{2}{U}", "cmc": 3.0, "type_line": "Creature — Merfolk Pirate", "colors": ["U"], "power": "3", "toughness": "2", "oracle_text": "Flash\nIf an opponent would draw a card except the first one they draw in each of their draw steps, instead you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")", "is_land": false, "taps_for": ["B", "G", "R", "U", "W"]},
+  "Sigil of Sleep": {"name": "Sigil of Sleep", "mana_cost": "{U}", "cmc": 1.0, "type_line": "Enchantment — Aura", "colors": ["U"], "power": null, "toughness": null, "oracle_text": "Enchant creature\nWhenever enchanted creature deals damage to a player, return target creature that player controls to its owner's hand.", "is_land": false, "taps_for": []},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1751,6 +1753,8 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Sigil of Sleep": "cards/card-sigil-of-sleep.jpg",
+  "Hullbreacher": "cards/card-hullbreacher.jpg",
   "Zealous Conscripts": "cards/card-zealous-conscripts.jpg",
   "Whiptongue Hydra": "cards/card-whiptongue-hydra.jpg",
   "Vengevine": "cards/card-vengevine.jpg",
@@ -2766,14 +2770,12 @@ const CARD_FIXES = {"Hired Claw": {"mana_cost": "{R}", "cmc": 1, "colors": ["R"]
 // newly-added keys folded in too.
 // The old mono-white deck carried a simplified "Sheltered by Ghosts" (a pump instant); the real
 // Aura is implemented now, and Object.assign(cardDB, b.data) would otherwise overwrite it.
+const NIV_DECK = "3 Niv-Mizzet, the Firemind\n3 Vivi Ornitier\n3 Psychosis Crawler\n1 Consecrated Sphinx\n1 Hullbreacher\n2 Curiosity\n4 Rhystic Study\n1 Brainstorm\n1 Frantic Search\n1 Wheel of Fortune\n2 Bribery\n4 Force of Will\n4 Mana Drain\n1 Cyclonic Rift\n1 Capsize\n1 Mizzium Mortars\n2 Sigil of Sleep\n4 Chrome Mox\n1 Sol Ring\n8 Island\n3 Mountain\n4 Steam Vents\n3 Shivan Reef\n1 Minamo, School at Water's Edge\n1 Shinka, the Bloodsoaked Keep";
 (function(){
-  const list = [
-    {name:"Island", qty:6}, {name:"Minamo, School at Water's Edge", qty:1}, {name:"Mountain", qty:3}, {name:"Shivan Reef", qty:4}, {name:"Steam Vents", qty:4}, {name:"Shinka, the Bloodsoaked Keep", qty:1}, {name:"Academy Ruins", qty:1},
-    {name:"Niv-Mizzet, the Firemind", qty:4}, {name:"Psychosis Crawler", qty:2}, {name:"Scrawling Crawler", qty:2}, {name:"Consecrated Sphinx", qty:1},
-    {name:"Curiosity", qty:4}, {name:"Rhystic Study", qty:4}, {name:"Brainstorm", qty:1}, {name:"Wheel of Fortune", qty:1}, {name:"Windfall", qty:1}, {name:"Teferi's Puzzle Box", qty:1},
-    {name:"Mana Drain", qty:4}, {name:"Force of Will", qty:4}, {name:"Cyclonic Rift", qty:1}, {name:"Capsize", qty:1}, {name:"Fork", qty:1},
-    {name:"Chrome Mox", qty:4}, {name:"Fellwar Stone", qty:2}, {name:"Sol Ring", qty:1}, {name:"Copy Artifact", qty:1}
-  ];
+  const list = NIV_DECK.split('\n').map(line=>{
+    const [qty,...words] = line.split(' ');
+    return {name:words.join(' '), qty:Number(qty)};
+  });
   const data = {};
   list.forEach(c=>{ if(KNOWN_CARD_OVERRIDES[c.name]) data[c.name] = KNOWN_CARD_OVERRIDES[c.name]; });
   BUILTIN_DECKS["niv-mizzet"] = { label:"Niv-Mizzet", list, data };
@@ -4565,9 +4567,13 @@ function createPlayer(id, name, cards, isAI){
   };
 }
 
-function draw(player,n){
+function draw(player,n,firstDrawOfStep=false){
   n = n||1;
   for(let i=0;i<n;i++){
+    if(G && G.players && !(firstDrawOfStep && i===0)){
+      const thief = oppsOf(player).find(o=>o && !o.lost && o.battlefield.some(p=>p.name==='Hullbreacher'));
+      if(thief){ makeTreasure(thief,'Hullbreacher'); continue; }
+    }
     if(player.library.length===0){ player.lost = true; player.lossReason='ingen kort igjen å trekke'; continue; }
     const drawnName = player.library.shift();
     player.hand.push(drawnName);
@@ -5127,7 +5133,7 @@ function applyCreatureEtbDamage(caster, source, enteringPerm, amt, opp, targetPe
   }
   checkGameOver();
   // Curiosity / Ophidian Eye on the damage source (Terror of the Peaks hitting the opponent's face).
-  if(!targetPerm && !G.over && source && source.uid && caster.battlefield.includes(source)) onCreatureDamagedOpponent(caster, source, amt);
+  if(!targetPerm && !G.over && source && source.uid && caster.battlefield.includes(source)) onCreatureDamagedOpponent(caster, source, amt, opp);
 }
 
 // Lets a human controller pick the target of a mandatory "deals damage equal to power" ETB
@@ -5310,8 +5316,9 @@ function showNextDmgPrompt(){
 function returnPermanentToHand(player, perm){
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
   if(perm.isToken){ log(`${perm.name} (token) forsvinner.`, casterCls(player)); return; }
-  player.hand.push(perm.cardName || perm.name);
-  log(`${perm.cardName || perm.name} returnerer til ${player.name} sin hånd.`, casterCls(player));
+  const owner = G.players.find(pl=>pl.id===perm.ownerId) || player;
+  owner.hand.push(perm.cardName || perm.name);
+  log(`${perm.cardName || perm.name} returnerer til ${owner.name} sin hånd.`, casterCls(player));
 }
 
 // "<Source> deals damage equal to [its/that creature's] power to <target>" — shared by BOTH the
@@ -5837,7 +5844,7 @@ function nivPing(owner, src){
     log(`${src.name} gjør 1 skade på ${opp.name}.`, casterCls(owner));
     try{ showDamageFx(src, null, opp, 1, src.name); }catch(e){}
     checkGameOver();
-    if(!G.over && opp.life > 0) onCreatureDamagedOpponent(owner, src, 1);
+    if(!G.over && opp.life > 0) onCreatureDamagedOpponent(owner, src, 1, opp);
   }
 }
 function resolveNivDrawTriggers(drawer){
@@ -5883,7 +5890,20 @@ function swordHitTriggers(owner, defender, src){
     if(/you untap all lands you control/i.test(t)){ owner.battlefield.filter(p=>isLand(p.data)).forEach(p=>{ p.tapped=false; }); log(`⚔ ${a.name}: ${owner.name} untapper alle landene sine.`, casterCls(owner)); }
   });
 }
-function onCreatureDamagedOpponent(owner, srcPerm, amount){
+function sigilBounce(controller, defender){
+  const targets = targetableCreatures(defender,['U']);
+  if(!targets.length) return;
+  const bounce = t=>{
+    if(!defender.battlefield.includes(t)) return;
+    returnPermanentToHand(defender,t);
+    syncAuras();
+  };
+  if(targets.length>1 && rkAsk(controller)){
+    promptMultiPick('Sigil of Sleep', 'Velg et kreatur som skal tilbake på hånden.',
+      targets.map(perm=>({name:perm.name,perm})),1,1,idx=>{ bounce(targets[idx[0]]); render(); });
+  } else bounce(targets.sort((a,b)=>aiPermValue(defender,b)-aiPermValue(defender,a))[0]);
+}
+function onCreatureDamagedOpponent(owner, srcPerm, amount, defender){
   if(!srcPerm || !srcPerm.uid || !(amount>0) || G.over) return;
   // Ancient Copper Dragon: "roll a d20. You create a number of Treasure tokens equal to the result."
   // Old Gnawbone: "Whenever a creature you control deals combat damage to a player, create that many Treasure tokens."
@@ -5910,6 +5930,7 @@ function onCreatureDamagedOpponent(owner, srcPerm, amount){
     }
   }
   G.players.forEach(pl=>pl.battlefield.forEach(a=>{
+    if(a.attachedTo===srcPerm.uid && a.name==='Sigil of Sleep') sigilBounce(pl,defender);
     if(a.attachedTo===srcPerm.uid && /whenever enchanted creature deals damage to an opponent, you may draw a card/i.test(a.data.oracle_text||'')){
       if(pl.library.length <= 1 || G.over || otherPlayer(pl).life <= 0) return;
       log(`${a.name}: ${pl.name} trekker et kort.`, casterCls(pl));
@@ -6942,7 +6963,11 @@ function viviCastHook(caster, data){
   vs.forEach(v=>{
     if(G.over) return;
     const k = addCounters(caster, v, 1);
-    oppsOf(caster).forEach(o=>{ o.life -= 1; });
+    oppsOf(caster).forEach(o=>{
+      if(sfPreventsDamageTo(o)) return;
+      o.life -= 1;
+      if(o.life>0) onCreatureDamagedOpponent(caster,v,1,o);
+    });
     log(`⚡ ${v.name}: +${k} teller (nå ${power(v)}/${toughness(v)}) og 1 skade til ${oppsOf(caster).map(o=>o.name).join(' og ')}.`, casterCls(caster));
   });
   checkGameOver();
@@ -13473,6 +13498,7 @@ function attachAuraAndExile(player, aura){
     aura.attachedTo = host.uid;
     const em = (aura.data.oracle_text||'').match(/enchanted creature (gets [^.]*)\./i);
     log(`${aura.name} festes til ${host.name}${em ? ' ('+em[1]+')' : ''}.`, casterCls(player));
+    if(!/exile target nonland permanent an opponent controls until/i.test(aura.data.oracle_text||'')) return;
     const tg = exileable();
     if(!tg.length) return;
     if(!player.isAI && isMine(player) && typeof document!=='undefined'){
@@ -13486,8 +13512,8 @@ function attachAuraAndExile(player, aura){
     const auraCount = p=>G.players.reduce((n,pl)=>n+pl.battlefield.filter(a=>a.attachedTo===p.uid).length,0);
     promptMultiPick(`${aura.name}: velg kreaturet auraen skal festes til`, 'Kreaturer merket 👻 har allerede en aura.', mine.map(p=>({name:p.name, perm:p, label: auraCount(p) ? `👻 har allerede ${auraCount(p)} aura` : 'Ingen aura'})), 1, 1, idx=>{ doAttach(mine[idx[0]]); render(); });
   } else {
-    const drawAura = /deals damage to an opponent, you may draw a card/i.test(aura.data.oracle_text||'');
-    const ev = p=>power(p) + (hasKeywordEffective(player,p,'flying')?2:0) + (p.data.cmc||0)*0.3 + (drawAura && /whenever you draw a card/i.test(p.data.oracle_text||'') ? 20 : 0);
+    const damageAura = aura.name==='Sigil of Sleep' || /deals damage to an opponent, you may draw a card/i.test(aura.data.oracle_text||'');
+    const ev = p=>power(p) + (hasKeywordEffective(player,p,'flying')?2:0) + (p.data.cmc||0)*0.3 + (damageAura && /^(Niv-Mizzet, the Firemind|Vivi Ornitier)$/.test(p.name) ? 20 : 0);
     doAttach(mine.slice().sort((a,b)=>ev(b)-ev(a))[0]);
   }
 }
@@ -14090,7 +14116,7 @@ function startTurn(){
   // still only run once every upkeep trigger (prompts included) has actually resolved.
   runUpkeepTriggers(()=>{
     if(!(G.turn===1 && G.firstPlayerIdx===G.activeIdx)){
-      draw(p,1);
+      draw(p,1,true);
       tyTalentStep(p,true);
       if(G.over) return;
       log(`${p.name} trekker et kort.`, casterCls(p));
@@ -15193,7 +15219,7 @@ function dealTargetedDamage(attackerOwner, defender, target, amount, sourceName,
   if(sfPreventsDamageTo(defender)){ log(`🧊 Glacial Chasm forhindrer ${amount} skade fra ${sourceName} på ${defender.name}.`, 'l-sys'); return; }
   defender.life -= amount;
   log(`${sourceName} treffer ${defender.name} for ${amount} skade.`, casterCls(attackerOwner));
-  if(sourcePerm && sourcePerm.uid) onCreatureDamagedOpponent(attackerOwner, sourcePerm, amount);
+  if(sourcePerm && sourcePerm.uid) onCreatureDamagedOpponent(attackerOwner, sourcePerm, amount, defender);
   if(sourcePerm && sourcePerm.uid && amount>0 && !G.over) swordHitTriggers(attackerOwner, defender, sourcePerm);
   // Frostcliff Siege (Jeskai): once per combat damage step that hits a player.
   if(sourcePerm && sourcePerm.uid && amount>0 && attackerOwner.jeskaiDrawTurn!==G.turn && !G.over){
@@ -18443,10 +18469,11 @@ const TYRANNY2_DECK = "4 Bloodchief Ascension\n4 Waste Not\n4 Bandit's Talent\n4
 })();
 (function seedNivMizzet(){
   try{
-    const FLAG = 'mana-table:seed:niv-mizzet-henrik:v1';
+    const FLAG = 'mana-table:seed:niv-mizzet-henrik:v2';
     if(localStorage.getItem(FLAG)) return;
     const decks = loadMyDecks();
-    if(!Object.prototype.hasOwnProperty.call(decks, 'Niv Mizzet')){ decks['Niv Mizzet'] = "3 Niv-Mizzet, the Firemind\n3 Vivi Ornitier\n3 Psychosis Crawler\n1 Consecrated Sphinx\n2 Curiosity\n4 Rhystic Study\n1 Brainstorm\n1 Frantic Search\n1 Wheel of Fortune\n2 Bribery\n4 Force of Will\n4 Mana Drain\n1 Snap\n1 Cyclonic Rift\n1 Capsize\n1 Mizzium Mortars\n2 Agatha's Soul Cauldron\n4 Chrome Mox\n1 Sol Ring\n8 Island\n3 Mountain\n4 Steam Vents\n3 Shivan Reef\n1 Minamo, School at Water's Edge\n1 Shinka, the Bloodsoaked Keep"; saveMyDecksMap(decks); }
+    decks['Niv Mizzet'] = NIV_DECK;
+    saveMyDecksMap(decks);
     localStorage.setItem(FLAG, '1');
   }catch(e){}
 })();
@@ -18726,7 +18753,7 @@ document.getElementById('btnDeckBuilder').addEventListener('click', openDeckBuil
     'p:redning': {label:'Everything dies', text: "4 Reassembling Skeleton\n4 Zulaport Cutthroat\n4 Mayhem Devil\n4 Ophiomancer\n2 Braids, Arisen Nightmare\n4 Bloodchief Ascension\n4 Goblin Bombardment\n4 Grave Pact\n4 Skullclamp\n4 Dark Ritual\n2 Sheoldred's Edict\n4 Sulfurous Springs\n4 Blackcleave Cliffs\n12 Swamp"},
     'p:rock': {label:'Henriks Rock', text: "4 Ignoble Hierarch\n4 Sakura-Tribe Elder\n4 Eternal Witness\n2 Icetill Explorer\n3 Sylvan Primordial\n1 Sepulchral Primordial\n1 Massacre Wurm\n2 Griselbrand\n4 Pernicious Deed\n1 Recurring Nightmare\n4 Living Death\n3 Buried Alive\n3 Assassin's Trophy\n1 Demonic Tutor\n4 Bayou\n4 Llanowar Wastes\n5 Forest\n5 Swamp\n1 Verdant Catacombs\n1 Strip Mine\n1 Volrath's Stronghold\n1 Bojuka Bog\n1 Urborg, Tomb of Yawgmoth"},
     'p:sneak': {label:'Sneak Attack (Egil)', text: "4 Ancient Tomb\n4 Blood Sun\n4 Chalice of the Void\n4 Chandra, Torch of Defiance\n4 Chrome Mox\n4 City of Traitors\n4 Emrakul, the Aeons Torn\n4 Griselbrand\n12 Mountain\n3 Seething Song\n4 Simian Spirit Guide\n4 Sneak Attack\n3 Through the Breach\n2 Trinisphere\n\nSideboard\n3 Anje's Ravager\n4 Bonecrusher Giant\n4 Goblin Rabblemaster\n4 Legion Warboss"},
-    'p:niv': {label:'Niv-Mizzet (Henrik)', text: "3 Niv-Mizzet, the Firemind\n3 Vivi Ornitier\n3 Psychosis Crawler\n1 Consecrated Sphinx\n2 Curiosity\n4 Rhystic Study\n1 Brainstorm\n1 Frantic Search\n1 Wheel of Fortune\n2 Bribery\n4 Force of Will\n4 Mana Drain\n1 Snap\n1 Cyclonic Rift\n1 Capsize\n1 Mizzium Mortars\n2 Agatha's Soul Cauldron\n4 Chrome Mox\n1 Sol Ring\n8 Island\n3 Mountain\n4 Steam Vents\n3 Shivan Reef\n1 Minamo, School at Water's Edge\n1 Shinka, the Bloodsoaked Keep"},
+    'p:niv': {label:'Niv-Mizzet (Henrik)', text: NIV_DECK},
   };
   OUR_PRESETS = PLAYER_PRESETS;
   // Stats rows of older versions of a fixed deck keep the old name with "(gammel)", so the
@@ -18799,7 +18826,7 @@ function allAiDeckValues(){
   const vals = [];
   Object.keys(loadAiDecks()).sort((a,b)=>a.localeCompare(b,'nb')).forEach(n=>vals.push('ai:'+n));
   Object.keys(OUR_PRESETS||{}).forEach(k=>vals.push(k));
-  // The bundled 'niv-mizzet' AI list is the old version of Henrik's deck — «Niv-Mizzet (Henrik)» replaces it.
+  // Show the Niv-Mizzet preset only once.
   Object.keys(BUILTIN_DECKS).filter(k=>k!=='niv-mizzet').sort((a,b)=>BUILTIN_DECKS[a].label.localeCompare(BUILTIN_DECKS[b].label,'nb')).forEach(k=>vals.push(k));
   return vals;
 }
