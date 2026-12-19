@@ -2893,6 +2893,7 @@ function promptManaSources(player, data, req, suggestion, done){
   const costTxt = ['W','U','B','R','G','C'].map(c=>req[c] ? ('{'+c+'}').repeat(req[c]) : '').join('');
   box.appendChild(el('h2',null, `Betal ${escapeHtml(data.name)}`));
   box.appendChild(el('p','hint', `Kostnad: ${escapeHtml((req.generic?'{'+req.generic+'}':'')+costTxt)}. Trykk på kildene du vil tappe — forslaget er valgt.`));
+  if(rgPoolText(player)) box.appendChild(el('p','hint','Tilgjengelig mana: '+rgPoolText(player)));
   const grid = el('div',null); grid.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px; margin:8px 0;';
   const status = el('p','hint','');
   const ok = el('button','primary','Kast'); ok.style.cssText='display:block;width:100%;margin-top:8px;';
@@ -2904,7 +2905,8 @@ function promptManaSources(player, data, req, suggestion, done){
     [...grid.children].forEach(b=>{ const on = chosen.has(Number(b.dataset.uid)) || chosen.has(b.dataset.uid); b.style.outline = on ? '3px solid #4ade80' : 'none'; b.style.opacity = on ? '1' : '.55'; });
   };
   byUid.forEach((e, uid)=>{
-    const b = el('button','ghost', `${escapeHtml(e.perm.name)} <span style="font-size:.75rem">${[...e.colors].map(c=>'{'+c+'}').join('')}</span>${e.perm.chosenCreatureType?` <span style="font-size:.7rem">(${escapeHtml(e.perm.chosenCreatureType)})</span>`:''}`);
+    const count=e.perm.name==="Gaea's Cradle" ? pool.filter(u=>u.perm?.uid===uid).length : 1;
+    const b = el('button','ghost', `${escapeHtml(e.perm.name)} <span style="font-size:.75rem">${count>1?count+' × ':''}${[...e.colors].map(c=>'{'+c+'}').join('')}</span>${e.perm.chosenCreatureType?` <span style="font-size:.7rem">(${escapeHtml(e.perm.chosenCreatureType)})</span>`:''}`);
     b.dataset.uid = uid;
     b.addEventListener('click', ()=>{ if(chosen.has(uid)) chosen.delete(uid); else chosen.add(uid); refresh(); });
     grid.appendChild(b);
@@ -3426,7 +3428,7 @@ function manaPool(player, forData){
   viviPoolUnits(player).forEach(u=>pool.push(u));
   snPoolUnits(player,forData).forEach(u=>pool.push(u));
   arPoolUnits(player).forEach(u=>pool.push(u));
-  rgGreen(player,pool);
+  rgFloatingUnits(player,pool);
   player.battlefield.forEach(p=>{
     if(p.tapped) return;
     if(p.data.is_land){
@@ -4469,7 +4471,7 @@ function tryPayReqCore(player, req, forData, onlyUids){
   const keep = reservedColorsFor(player, forData);
   const need = colorNeedFor(player, forData);
   const score = u=>{
-    if(u.perm && ['Mana Drain','Svart mana','Grønn mana','Rød mana'].includes(u.perm.name) && u.perm.uid==null) return -10;
+    if(u.perm && (u.perm.floating || ['Mana Drain','Svart mana','Rød mana'].includes(u.perm.name)) && u.perm.uid==null) return -10;
     if(u.perm?.name==='Eumidian Hatchery' && player.life<=3) return 100;
     let v = u.colors.length;
     Object.keys(keep).forEach(c=>{ if(u.colors.includes(c)) v += 4; });
@@ -9573,20 +9575,63 @@ function rgMoon(d){
 function rgType(p,t,type){
   return isLand(t.data) && (rgMoon(t.data)?type==='Mountain':hasAllBasicLandTypes(p)||t.data.type_line.includes(type));
 }
-function rgGreen(p,pool){
-  for(let i=0;i<(p.floatG||0);i++){
-    pool.push({colors:['G'],perm:{name:'Grønn mana',get tapped(){return !!this.used;},
-      set tapped(v){ if(v && !this.used){ this.used=true; p.floatG--; } }}});
+function rgFloatingUnits(p,pool){
+  for(const color of ['G','W','U']){
+    const key='float'+color;
+    for(let i=0;i<(p[key]||0);i++){
+      pool.push({colors:[color],perm:{name:'Mana {'+color+'}',floating:true,
+        get tapped(){return !!this.used;},
+        set tapped(v){ if(v && !this.used){ this.used=true; p[key]--; } }}});
+    }
   }
 }
+function rgPoolText(p){
+  return ['W','U','B','R','G'].filter(c=>p['float'+c]>0).map(c=>p['float'+c]+' × {'+c+'}').join(' · ');
+}
+function clearPhaseMana(){
+  G.players.forEach(p=>{p.floatW=p.floatU=p.floatB=p.floatG=p.floatR=0;});
+}
+function rgCradleCount(p){ return p.battlefield.filter(c=>isCreature(c.data)).length; }
+function rgTapColors(p,t){
+  if(!t || t.tapped || !isLand(t.data) || isCreature(t.data) || !p.battlefield.includes(t)) return [];
+  if(t.name==="Gaea's Cradle") return rgMoon(t.data)?['R']:['G'];
+  if(!rgType(p,t,'Forest')) return [];
+  // Existing utility lands keep their own activation dialogs.
+  if(!/\bForest\b/.test(t.data.type_line)) return [];
+  return landColors(p,t).filter(c=>'WUBRG'.includes(c));
+}
+function rgTapLand(p,t,color){
+  if(!rgTapColors(p,t).includes(color)) return false;
+  const cradle=t.name==="Gaea's Cradle" && !rgMoon(t.data);
+  const n=cradle?rgCradleCount(p):1;
+  t.tapped=true;
+  p['float'+color]=(p['float'+color]||0)+n;
+  log(p.name+' tapper '+t.name+' for '+n+' × {'+color+'}.',casterCls(p));
+  return true;
+}
+function rgPromptLand(p,t){
+  const colors=rgTapColors(p,t);
+  const tap=c=>{
+    saveUndo(p,'tappet '+t.name);
+    rgTapLand(p,t,c);
+    render();
+  };
+  if(t.name==="Gaea's Cradle" && !rgMoon(t.data) && !rgCradleCount(p)){
+    flashHint("Gaea's Cradle gir 0 mana fordi du ikke kontrollerer noen skapninger.");
+    return;
+  }
+  if(colors.length===1) return tap(colors[0]);
+  btButtons(t.name,'Velg mana',colors.map(c=>({label:'Tapp for {'+c+'}',fn:()=>tap(c)})).concat({label:'Avbryt',fn:()=>{}}));
+}
 function rgCradle(p,t,pool){
-  const n=p.battlefield.filter(c=>isCreature(c.data)).length;
+  // Distinct units for payment, one physical tap. Only commit on actual payment.
+  const n=rgCradleCount(p);
   for(let i=0;i<n;i++){
     pool.push({colors:['G'],perm:{uid:t.uid,name:t.name,get tapped(){return !!this.used;},
       set tapped(v){
         if(!v || this.used) return;
         this.used=true;
-        if(!t.tapped){ t.tapped=true; p.floatG=(p.floatG||0)+n; }
+        if(!t.tapped) rgTapLand(p,t,'G');
         p.floatG--;
       }}});
   }
@@ -9823,12 +9868,15 @@ function rgSurvival(p,n){
   ]);
   finish(true);
 }
-function rgJack(p,t,land,green){
+function rgJack(p,t,land,green,tapColor=null){
   if(!rgCan(p,t) || !p.battlefield.includes(land) || !rgType(p,land,'Forest')) return;
+  saveUndo(p,'brukte '+t.name);
+  if(tapColor && !rgTapLand(p,land,tapColor)) return;
   t.tapped=true;
   arSacrifice(p,land,t.name);
   p.floatG=(p.floatG||0)+green;
   if(green<3) snAddRed(p,3-green,t.name);
+  if(green) log(t.name+' gir '+green+' × {G}.',casterCls(p));
   rgFinish();
 }
 function rgSpike(p,t,target){
@@ -9849,8 +9897,18 @@ function rgPrompt(p,t){
     case RG.survival:return pick(rgDiscards(p),n=>rgSurvival(p,n));
     case RG.loyal:return pick(rgLegends(p),n=>{rgRetain(p,t,n);rgFinish();});
     case RG.kiki:return pick(rgCopies(p),c=>{rgCopy(p,t,c);rgFinish();});
-    case RG.jack:return pick(p.battlefield.filter(c=>rgType(p,c,'Forest')),land=>
-      btButtons(t.name,'Velg mana',[0,1,2,3].map(g=>({label:'{G}'.repeat(g)+'{R}'.repeat(3-g),fn:()=>rgJack(p,t,land,g)}))));
+    case RG.jack:{
+      const woods=p.battlefield.filter(c=>rgType(p,c,'Forest'));
+      return promptMultiPick(t.name,'Velg en Forest å ofre.',woods.map(perm=>({perm,name:perm.name,
+        label:perm.name+(perm.tapped?' (tappet)':' (utappet)')})),1,1,idx=>{
+        const land=woods[idx[0]], colors=rgTapColors(p,land);
+        const choose=color=>btButtons(t.name,'Velg tre mana fra Lumberjack'+(color?' i tillegg til {'+color+'} fra '+land.name:'')+'.',
+          [0,1,2,3].map(g=>({label:'{G}'.repeat(g)+'{R}'.repeat(3-g),fn:()=>rgJack(p,t,land,g,color)})));
+        if(!colors.length) return choose(null);
+        btButtons(land.name,'Tappe før du ofrer?',colors.map(c=>({label:'Tapp for {'+c+'} først',fn:()=>choose(c)}))
+          .concat({label:'Ofre uten å tappe',fn:()=>choose(null)},{label:'Avbryt',fn:()=>{}}));
+      });
+    }
     case RG.root:return btButtons(t.name,null,[{label:'{1}{G} → +2/+2',fn:()=>{rgPump(p,t);rgFinish();}},{label:'Avbryt',fn:()=>{}}]);
     case RG.spike:{
       const buttons=[{label:'{1} Forhindre kampskade',fn:()=>rgSpike(p,t)}];
@@ -9874,7 +9932,10 @@ function aiRgPack(p,setup=false){
   const jack=usable(RG.jack);
   if(jack && p.hand.some(n=>isCreature(cardDB[n]||{}) && cardDB[n].cmc>=4 && cardDB[n].cmc<=manaPool(p,cardDB[n]).length+3 && !canAffordAtAll(p,cardDB[n]))){
     const woods=p.battlefield.filter(t=>rgType(p,t,'Forest'));
-    if(woods.length>1) rgJack(p,jack,woods.find(t=>t.tapped)||woods[0],2);
+    if(woods.length>1){
+      const land=woods.find(t=>t.tapped)||woods[0];
+      rgJack(p,jack,land,2,rgTapColors(p,land).includes('G')?'G':null);
+    }
   }
   if(setup) return;
   const k=usable(RG.kiki);
@@ -14009,8 +14070,9 @@ function startTurn(){
   G.turn++;
   const p = G.active();
   G._omniLoops = 0;
+  clearPhaseMana();
   G.players.forEach(pl=>{
-    pl.dragonMana = 0; pl.anyMana = 0; pl.bigMana = 0; pl.floatG = 0; pl.floatR = 0; pl.floatB = 0;
+    pl.dragonMana = 0; pl.anyMana = 0; pl.bigMana = 0;
     pl.battlefield.forEach(q=>{ if(q._animated){ q.data = q._animated.data; q._animated = null; q.damage = 0; } });
   });
   logTurn(`— Runde ${G.turn}: ${p.name} sin tur —`);
@@ -14055,7 +14117,7 @@ function currentPhase(){ return PHASES[G.phaseIdx]; }
 
 function advancePhase(){
   if(checkGameOver()) return;
-  G.players.forEach(p=>{ p.floatB=p.floatG=p.floatR=0; });
+  clearPhaseMana();
   const p = G.active();
   if(currentPhase()==='main1'){
     if(p.floatingC){ log(`${p.floatingC} ubrukt mana fra Mana Drain forsvinner.`, 'l-sys'); p.floatingC = 0; }
@@ -14080,7 +14142,8 @@ function advancePhase(){
 
 function endTurnAndSwitch(){
   const p = G.active();
-  p.floatingC = 0; p.floatR = 0; p.floatB = 0;
+  p.floatingC = 0;
+  clearPhaseMana();
   resolveEndStepTriggers();
   rgCleanup();
   recordTurnSnapshot(p);
@@ -15617,7 +15680,7 @@ function runAITurn(){
       setTimeout(()=>{
         if(G.over) return;
         konaSurvival(ai, ()=>{ if(G.over) return;
-        G.players.forEach(p=>{ p.floatB=p.floatG=p.floatR=0; });
+        clearPhaseMana();
         G.phaseIdx=PHASES.indexOf('main2');
         aiTryCastLoop(ai, ()=>{
           if(G.over) return;
@@ -15644,7 +15707,7 @@ function runAITurn(){
     setTimeout(()=>{
       if(G.over) return;
       aiStation(ai);
-      G.players.forEach(p=>{ p.floatB=p.floatG=p.floatR=0; });
+      clearPhaseMana();
       try{ beginCombatTriggers(ai); }catch(e){}
       const attackerUids = aiChooseAttackers(ai);
       if(attackerUids.length){
@@ -15787,6 +15850,10 @@ function renderCard(perm, opts){
   }
   if(perm.charge){ c.appendChild(el('div','mpt', `⚡${perm.charge}`)); }
   if(perm.name===TY_TALENT) c.appendChild(el('div','mpt','Nivå '+(perm.tyLevel||1)));
+  if(perm.name==="Gaea's Cradle" && !perm.tapped && G){
+    const owner=ownerOfPerm(perm);
+    if(owner) c.appendChild(el('div','mpt',rgMoon(perm.data)?'{R}':rgCradleCount(owner)+' × {G}'));
+  }
   if(perm.hatchlings) c.appendChild(el('div','mpt','🥚 '+perm.hatchlings));
   if(perm.questCounters){ c.appendChild(el('div','mpt', `📜${perm.questCounters}`)); }
   // Show choices made as the card entered: Utopia Sprawl's colour, Frostcliff Siege's mode.
@@ -16429,6 +16496,12 @@ function renderZone(player, isTop){
       head.appendChild(tb);
     }
   }
+  const floating=rgPoolText(player);
+  if(floating){
+    const badge=el('div','mini-stats mana-pool','Mana: '+floating);
+    badge.title='Ubrukt mana forsvinner når fasen er over.';
+    head.appendChild(badge);
+  }
   if(player.floatingC > 0){
     const fl = el('div','mini-stats', `◇ ${player.floatingC} fargeløs mana (Mana Drain) — brukes først`);
     fl.style.cssText = 'background:#3b2a6b; color:#fff; padding:2px 8px; border-radius:999px; font-weight:700;';
@@ -16533,10 +16606,11 @@ function renderZone(player, isTop){
       else if(hasFetchText(perm.data) && bloodSunActive()) flashHint('Blood Sun fjerner evnen til å hente land.');
       else if(canActivateMainLand && isLandDestructionLand(perm.data) && !perm.tapped) { promptLandDestructionTarget(player, otherPlayer(player), perm); }
       else if(canActivateInstant && canUseLandAbility(player, perm)) promptLandAbility(player, perm);
+      else if(canActivateInstant && rgTapColors(player,perm).length) rgPromptLand(player,perm);
       else if(canActivateMainLand && isStationPerm(perm) && stationCandidates(player, perm).length) promptStation(player, perm);
       else showDetail(perm);
     } : null,
-    (perm)=>canFetchNow(player,perm) || (canActivateMainLand && !perm.tapped && isLandDestructionLand(perm.data)) || (canActivateInstant && canUseLandAbility(player, perm)) || (canActivateMainLand && isStationPerm(perm) && stationCandidates(player, perm).length>0)
+    (perm)=>canFetchNow(player,perm) || (canActivateMainLand && !perm.tapped && isLandDestructionLand(perm.data)) || (canActivateInstant && (canUseLandAbility(player, perm) || rgTapColors(player,perm).length>0)) || (canActivateMainLand && isStationPerm(perm) && stationCandidates(player, perm).length>0)
   );
   addCreatureGroup('Kreaturer', creatures,
     canSelectAttackers ? (perm)=>toggleAttacker(perm.uid)
@@ -16935,6 +17009,7 @@ function endTurnDirectly(){
   if(G.over) return;
   const p = G.active();
   if(!isMine(p) || G.combatStep==='awaiting_blocks') return;
+  clearPhaseMana();
   // Kona's Survival still triggers in main phase 2 when the turn is skipped straight to the end.
   if(!G._konaDoneTurn || G._konaDoneTurn!==G.turn){
     if(currentPhase()!=='main2' && currentPhase()!=='end' && p.battlefield.some(x=>x.tapped && /survival — at the beginning of your second main phase/i.test(x.data.oracle_text||''))){
