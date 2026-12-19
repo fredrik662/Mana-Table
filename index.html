@@ -4268,15 +4268,18 @@ function resolveIntoTheRoil(caster, card){
   after();
 }
 // Marang River Regent: "return up to two other target nonland permanents to their owners' hands".
-function resolveBounceUpToTwo(caster, card){
+function resolveBounceUpToTwo(caster, card, source=null, done=()=>{}){
   const opp = otherPlayer(caster);
-  const self = caster.battlefield.slice().reverse().find(p=>p.name===card.name);
+  const self = source || caster.battlefield.slice().reverse().find(p=>p.name===card.name);
   const ok = (owner,p)=>p!==self && !isLand(p.data) && !(owner!==caster && isCreature(p.data) && hasKeywordEffective(owner, p, 'hexproof')) && !(owner!==caster && protectedFromColors(p, ['U']));
   const list = [].concat(...oppsOf(caster).map(o=>o.battlefield.filter(p=>ok(o,p)).map(p=>({owner:o, perm:p})))).concat(caster.battlefield.filter(p=>ok(caster,p)).map(p=>({owner:caster, perm:p})));
-  const back = picks=>{ picks.forEach(x=>{ if(x.owner.battlefield.includes(x.perm)) returnPermanentToHand(x.owner, x.perm); }); syncAuras(); checkGameOver(); render(); };
-  if(!list.length){ log(`${card.name} finner ingen mål.`, 'l-sys'); return; }
-  if(!caster.isAI && isMine(caster) && typeof document!=='undefined'){
-    promptMultiPick(`${card.name}: hva skal tilbake til eierens hånd? (opptil 2)`, 'Motstanderens kort vises først. Tokens forsvinner helt, tellere går tapt.', list.map(x=>({name:x.perm.name, perm:x.perm, label: x.owner===caster ? 'Din' : (isMulti() ? x.owner.name : 'Motstanderens')})), 0, 2, idx=>back((idx||[]).map(i=>list[i])));
+  const back = picks=>{
+    log(card.name+' sender tilbake: '+(picks.map(x=>x.perm.name).join(', ')||'ingen')+'.',casterCls(caster));
+    picks.forEach(x=>{ if(x.owner.battlefield.includes(x.perm)) returnPermanentToHand(x.owner, x.perm); }); syncAuras(); checkGameOver(); render(); done(); };
+  if(!list.length){ log(`${card.name} finner ingen mål.`, 'l-sys'); return done(); }
+  if(tyAsk(caster)){
+    G.htChoosing=true;
+    tyChoose(caster,`${card.name}: hva skal tilbake til eierens hånd? (opptil 2)`, 'Motstanderens kort vises først. Tokens forsvinner helt, tellere går tapt.', list.map(x=>({name:x.perm.name, perm:x.perm, label: x.owner===caster ? 'Din' : (isMulti() ? x.owner.name : 'Motstanderens')})), 0, 2, idx=>{delete G.htChoosing;back((idx||[]).map(i=>list[i]));});
     return;
   }
   if(hasOmniscience(caster)){
@@ -5242,7 +5245,10 @@ function promptEtbDamageTarget(caster, source, enteringPerm, amt, opp, creatureT
 }
 function showNextDmgPrompt(){
   const q = dmgPromptQueue;
-  if(!q.items.length || G.over){ q.active = false; q.done = 0; q.last = null; q.items = []; q.autoFace = false; q.autoKill = false; return; }
+  if(!q.items.length || G.over){ q.active = false; q.done = 0; q.last = null; q.items = []; q.autoFace = false; q.autoKill = false;
+    const resume=q.afterDamage; delete q.afterDamage;
+    if(resume)resume();
+    return; }
   q.active = true;
   const {caster, source, enteringPerm, amt, opp, alwaysAsk} = q.items.shift();
   const total = q.done + 1 + q.items.length;
@@ -10263,7 +10269,10 @@ function htDestroy(p,terra,done){
 function htEtb(p,t,done){
   if(karnStopsEtb(t.data)) return done();
   if(t.name===HT.terra) return htDestroy(p,true,done);
-  if(t.name===HT.portal) return htSacChoices(oppsOf(p),3,t.name,x=>isCreature(x.data),done);
+  if(t.name===HT.portal){
+    log(t.name+' utløses. Hver motstander ofrer tre kreaturer eller alle de har.',casterCls(p));
+    return htSacChoices(oppsOf(p),3,t.name,x=>isCreature(x.data),done);
+  }
   done();
 }
 function htEnter(p,n,o=p,done=()=>{},phyrexian=false){
@@ -10271,7 +10280,7 @@ function htEnter(p,n,o=p,done=()=>{},phyrexian=false){
   const t=putOnBattlefield(p,n,phyrexian?{...d,type_line:d.type_line+' Phyrexian'}:d);
   if(o!==p)t.ownerId=o.id;
   if(!G.htEntries){
-    resolveEtbTrigger(p,t.data);
+    if(n!==HT.portal)resolveEtbTrigger(p,t.data);
     htEtb(p,t,done);
   }
   return t;
@@ -10290,8 +10299,9 @@ function htHyper(p,done){
   G.htEntries=[];
   let i=0,passes=0;
   function choose(){
-    if(passes>=seats.length || G.over){
+    if((i%seats.length===0 && passes>=seats.length) || G.over){
       const entries=G.htEntries;delete G.htEntries;
+      log('Hypergenesis er ferdig. Nå løses utløste evner i tur og orden.', 'l-sys');
       // Resolve nonactive players' triggers first. No choice or trigger interrupts the round.
       const order=seats.slice().reverse().flatMap(q=>{
         const group=entries.filter(e=>e.p===q);
@@ -10301,8 +10311,20 @@ function htHyper(p,done){
       return htSeries(order.map(({p,t,sources})=>next=>{
         t.htSources=sources;
         try{htEntryTriggers(p,t);}finally{delete t.htSources;}
-        if(!isLand(t.data))resolveEtbTrigger(p,t.data);
-        htEtb(p,t,next);
+        // Finish interactive dragon triggers before moving on to the next entry.
+        const resolveEntry=()=>{
+          if(G.over)return done();
+          if(t.name==='Marang River Regent' && !karnStopsEtb(t.data)){
+            const count=1+throneExtra(p,t.data,null);
+            return htSeries(Array.from({length:count},()=>resume=>resolveBounceUpToTwo(p,t.data,t,resume)),next);
+          }
+          if(!isLand(t.data) && t.name!==HT.portal)resolveEtbTrigger(p,t.data);
+          htEtb(p,t,next);
+        };
+        if(dmgPromptQueue.active){
+          const game=G;
+          dmgPromptQueue.afterDamage=()=>{if(G===game)resolveEntry();};
+        }else resolveEntry();
       }),done);
     }
     const q=seats[i++%seats.length];
@@ -10326,7 +10348,7 @@ function htHyper(p,done){
         if(life || /^this land enters tapped\./i.test(entry.data.oracle_text||''))entry.tapped=true;
       }else passes++;
       choose();
-    },'Legg ett kort i spill eller bekreft uten å velge for å passe. Alle må passe på rad.');
+    },'Legg ett kort i spill eller bekreft uten å velge for å passe. En hel runde fra startspilleren må gå uten at noen legger ut kort.');
   }
   choose();
 }
@@ -13399,7 +13421,8 @@ function resolveEtbTrigger(caster, data){
   for(let i=0;i<n && G && !G.over;i++){ log(`${data.name} sin ETB-trigger utløses en gang til (Roaming Throne).`, casterCls(caster)); resolveEtbTriggerOnce(caster, data); }
 }
 function resolveEtbTriggerOnce(caster, data){
-  if([HT.terra,HT.portal,HT.titan,HT.koz,HT.chancellor,HT.agent].includes(data.name))return;
+  if(data.name===HT.portal)return htEtb(caster,data,()=>render());
+  if([HT.terra,HT.titan,HT.koz,HT.chancellor,HT.agent].includes(data.name))return;
   if([RG.sage,RG.bane,RG.hydra,RG.zeal,RG.hoof].includes(data.name)) return; // handled by rgEnter
   const text = data.oracle_text || '';
   if(karnStopsEtb(data)){ if(/\bwhen(ever)?\b[^.]*\benters\b/i.test(text)) log(`Karn, Argent Defender: ${data.name} sin ETB-trigger utløses ikke.`, 'l-sys'); return; }
@@ -14478,7 +14501,7 @@ function doUndo(){
   const snap = undoSnap; undoSnap = null;
   document.querySelectorAll('.overlay-panel').forEach(o=>o.remove());
   _artEnchQueue.length = 0; _artEnchBusy = false;
-  try{ if(typeof dmgPromptQueue!=='undefined'){ dmgPromptQueue.items = []; dmgPromptQueue.active = false; } }catch(e){}
+  try{ if(typeof dmgPromptQueue!=='undefined'){ dmgPromptQueue.items = []; dmgPromptQueue.active = false; delete dmgPromptQueue.afterDamage; } }catch(e){}
   const restored = JSON.parse(snap.json);
   G = attachGMethods(restored);
   log(`↶ Angret: ${snap.label}.`, 'l-sys');
