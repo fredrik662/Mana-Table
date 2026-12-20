@@ -1293,6 +1293,9 @@ const KNOWN_CARD_OVERRIDES = {
   "Echoes of Eternity": {"name": "Echoes of Eternity", "mana_cost": "{3}{C}{C}{C}", "cmc": 6.0, "type_line": "Kindred Enchantment — Eldrazi", "colors": [], "power": null, "toughness": null, "oracle_text": "If a triggered ability of a colorless spell you control or another colorless permanent you control triggers, that ability triggers an additional time.\nWhenever you cast a colorless spell, copy it. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)", "is_land": false, "taps_for": []},
   "Eldrazi Temple": {"name": "Eldrazi Temple", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}: Add {C}.\n{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.", "is_land": true, "taps_for": ["C"]},
   "Island": {"name": "Island", "mana_cost": "", "cmc": 0.0, "type_line": "Basic Land — Island", "colors": [], "power": null, "toughness": null, "oracle_text": "({T}: Add {U}.)", "is_land": true, "taps_for": ["U"]},
+  "Time of Need": {"name": "Time of Need", "mana_cost": "{1}{G}", "cmc": 2.0, "type_line": "Sorcery", "colors": ["G"], "power": null, "toughness": null, "oracle_text": "Search your library for a legendary creature card, reveal it, put it into your hand, then shuffle.", "is_land": false, "taps_for": []},
+  "Glaring Fleshraker": {"name": "Glaring Fleshraker", "mana_cost": "{2}{C}", "cmc": 3.0, "type_line": "Creature — Eldrazi Drone", "colors": [], "power": "2", "toughness": "2", "oracle_text": "Whenever you cast a colorless spell, create a 0/1 colorless Eldrazi Spawn creature token with \"Sacrifice this token: Add {C}.\"\nWhenever another colorless creature you control enters, this creature deals 1 damage to each opponent.", "is_land": false, "taps_for": ["C"]},
+  "Kozilek's Command": {"name": "Kozilek's Command", "mana_cost": "{X}{C}{C}", "cmc": 2.0, "type_line": "Kindred Instant — Eldrazi", "colors": [], "power": null, "toughness": null, "oracle_text": "Choose two —\n• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens with \"Sacrifice this token: Add {C}.\"\n• Target player scries X, then draws a card.\n• Exile target creature with mana value X or less.\n• Exile up to X target cards from graveyards.", "is_land": false, "taps_for": ["C"]},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1793,6 +1796,9 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Kozilek's Command": "cards/card-kozileks-command.jpg",
+  "Glaring Fleshraker": "cards/card-glaring-fleshraker.jpg",
+  "Time of Need": "cards/card-time-of-need.jpg",
   "Eldrazi Temple": "cards/card-eldrazi-temple.jpg",
   "Echoes of Eternity": "cards/card-echoes-of-eternity.jpg",
   "Ulamog, the Ceaseless Hunger": "cards/card-ulamog-the-ceaseless-hunger.jpg",
@@ -5069,6 +5075,7 @@ function resolveCreatureEtbTriggers(player, enteringPerm){
     if(enteringPerm.name===RG.sage) log('Reclamation Sage: en effekt hindrer evnen i å utløses.',casterCls(player));
     return;
   }
+  if(enteringPerm) keFleshEnter(player,enteringPerm);
   if(enteringPerm) rgEnter(player,enteringPerm);
   try{ btOnEnter(player, enteringPerm); }catch(e){ console.error(e); }
   if(enteringPerm && /\bDragon\b/i.test(enteringPerm.data.type_line||'')){
@@ -10469,6 +10476,8 @@ function htSplit(p,back,done){
 }
 function htResolve(p,n,d,done){
   const finish=()=>{tyBury(p,n);checkGameOver();done();};
+  if(n===KE.need)return keNeed(p,finish);
+  if(n===KE.c)return keCommand(p,d,finish);
   if(n===HT.hyper)return htHyper(p,finish);
   if(n===HT.split)return htSplit(p,d.htBack,finish);
   if(n===HT.dust){
@@ -10519,7 +10528,7 @@ function htDepletion(p,t,pool){
 }
 
 // ===== Kinnan / Eldrazi =====
-const KE={k:'Kinnan, Bonder Prodigy',b:'Basalt Monolith',r:'Energy Refractor',s:'Staff of Domination',w:'Wastescape Battlemage',d:'Devourer of Destiny',e:'Endbringer',du:'Duplicant',u:'Ulamog, the Ceaseless Hunger',echo:'Echoes of Eternity'};
+const KE={k:'Kinnan, Bonder Prodigy',b:'Basalt Monolith',r:'Energy Refractor',s:'Staff of Domination',w:'Wastescape Battlemage',d:'Devourer of Destiny',e:'Endbringer',du:'Duplicant',u:'Ulamog, the Ceaseless Hunger',echo:'Echoes of Eternity',f:'Glaring Fleshraker',c:"Kozilek's Command",need:'Time of Need'};
 function keCount(p,n){return p.battlefield.filter(t=>t.name===n).length;}
 function keEcho(p,d,t){return (d.colors||[]).length===0 ? p.battlefield.filter(x=>x.name===KE.echo && x!==t && !(t==null && x.data===d)).length : 0;}
 function keUnits(p,t,pool,colors,n){
@@ -10608,6 +10617,7 @@ function keCastTrigger(p,n,d,done){
     if(isCreature(d)||/Artifact|Enchantment|Planeswalker|Battle/i.test(d.type_line)){
       const t=putOnBattlefield(p,n,{...d});t.isToken=true;resolveEtbTrigger(p,t.data);
     }else if(n===HT.dust)htSacGroup(livePlayers().flatMap(q=>q.battlefield.filter(t=>effectiveColors(q,t).length).map(t=>[q,t])),n);
+    else if(n===KE.c){log(KE.echo+': kopi av '+n+'.',casterCls(p));return keCommand(p,d,next);}
     else resolveSpellEffect(p,{...d});
     log(KE.echo+': kopi av '+n+'.',casterCls(p));next();
   });
@@ -10660,6 +10670,89 @@ function keAi(p){
     if(p.hand.length<5&&p.library.length>1&&kePay(p,'{C}{C}',t)){t.tapped=true;draw(p,1);}
   }
   if(b && b.tapped && !k && keCanPay(p,'{3}') && p.hand.length<4){kePay(p,'{3}');b.tapped=false;}
+}
+
+function keSpawn(p,n){
+  const tokens=[];
+  for(let i=0;i<n*tokenMult(p);i++){
+    const t=makeTokenPerm('',0,1,'Eldrazi Spawn','Sacrifice this token: Add {C}.');
+    t.sfSpawn=true;p.battlefield.push(t);tokens.push(t);
+  }
+  tokens.forEach(t=>{if(!G.over)resolveCreatureEtbTriggers(p,t);});
+}
+function keFleshEnter(p,t){
+  if(!t||!isCreature(t.data)||effectiveColors(p,t).length)return;
+  const sources=p.battlefield.filter(s=>s!==t&&s.name===KE.f);
+  for(const s of sources){
+    const n=1+keEcho(p,s.data,s);
+    for(const q of oppsOf(p)){
+      if(q.lost||sfPreventsDamageTo(q))continue;
+      const dmg=dblDmg(p,q,n);
+      q.life-=dmg;log(KE.f+': '+dmg+' skade på '+q.name+'.',casterCls(p));
+    }
+  }
+  if(sources.length)checkGameOver();
+}
+function keFleshCast(p,d){
+  if((d.colors||[]).length)return;
+  const sources=p.battlefield.filter(t=>t.name===KE.f);
+  const count=sources.reduce((n,t)=>n+1+keEcho(p,t.data,t),0);
+  if(count)keSpawn(p,count);
+}
+function keNeed(p,done){
+  const choices=[...new Set(p.library.filter(n=>isCreature(cardDB[n]||{})&&/\bLegendary\b/i.test(cardDB[n].type_line)))];
+  const ai=choices.slice().sort((a,b)=>{
+    const val=n=>n===KE.k&&!p.hand.includes(n)&&!keCount(p,n)?100:(!p.hand.includes(n)?20:0)+(cardDB[n]?.cmc||0);
+    return val(b)-val(a);
+  });
+  htPick(p,'Time of Need — velg legendarisk skapning',choices,1,1,ai,([n])=>{
+    if(n){p.library.splice(p.library.indexOf(n),1);p.hand.push(n);log('Time of Need: '+p.name+' viser '+n+'.',casterCls(p));}
+    shuffle(p.library);done();
+  });
+}
+const KE_MODES=['Lag X Eldrazi Spawn','Scry X, trekk et kort','Eksiler skapning med mana value ≤ X','Eksiler opptil X kort fra graveyards'];
+function keCommandModes(p,x){
+  const targets=rgTargets(p).filter(({t})=>isCreature(t.data)&&(t.data.cmc||0)<=x);
+  const legal=[0,1,3];if(targets.length)legal.push(2);
+  const pairs=[];for(const a of legal)for(const b of legal)if(a<b)pairs.push([a,b]);
+  return pairs;
+}
+function keAiCommandModes(p,x){
+  const opp=rgTargets(p).some(({q,t})=>q!==p&&isCreature(t.data)&&(t.data.cmc||0)<=x&&aiPermValue(q,t)>=4);
+  if(keCount(p,KE.f)&&x>=2)return opp?[0,2]:[0,1];
+  if(opp)return x>=3?[0,2]:[1,2];
+  return [0,1];
+}
+function keScry(p,x,done){
+  const top=p.library.splice(0,Math.min(x,p.library.length));
+  const rank=n=>n===KE.k&&!p.hand.includes(n)&&!keCount(p,n)?100:n===KE.b&&!p.hand.includes(n)&&!keCount(p,n)?95:isLand(cardDB[n]||{})? (p.battlefield.filter(t=>isLand(t.data)).length<4?70:0):20;
+  const best=top.slice().sort((a,b)=>rank(b)-rank(a));
+  const aiBottom=top.filter(n=>rank(n)<20);
+  // Pick indices, not names, so duplicate cards remain distinct.
+  const indexed=top.map((n,i)=>({name:n,i}));
+  htPick(p,KE.c+' — Scry '+top.length,indexed,0,indexed.length,indexed.filter(o=>aiBottom.includes(o.name)),bottom=>{
+    const removed=new Set(bottom.map(o=>o.i)), keep=indexed.filter(o=>!removed.has(o.i));
+    const finish=order=>{p.library.unshift(...order.map(o=>o.name));p.library.push(...bottom.map(o=>o.name));draw(p,1);done();};
+    if(keep.length>1&&tyAsk(p)){
+      G.htChoosing=true;tyChoose(p,KE.c+' — rekkefølge','Velg første kort øverst.',keep.map(o=>({name:o.name})),keep.length,keep.length,idx=>{delete G.htChoosing;finish(idx.map(i=>keep[i]));});
+    }else finish(keep.sort((a,b)=>best.indexOf(a.name)-best.indexOf(b.name)));
+  });
+}
+function keCommand(p,d,done){
+  const x=d._x||0, modes=d._keModes||keAiCommandModes(p,x);
+  const choosePlayer=(title,fn)=>htPick(p,KE.c+' — '+title,livePlayers().map(q=>({name:q.name,q})),1,1,[{name:p.name,q:p}],([o])=>{if(o)fn(o.q);else done();});
+  const tasks=modes.slice().sort((a,b)=>a-b).map(m=>next=>{
+    if(m===0)return choosePlayer('Spawn',q=>{keSpawn(q,x);next();});
+    if(m===1)return choosePlayer('Scry og trekk',q=>keScry(q,x,next));
+    if(m===2)return kePickTargets(p,KE.c+' — exile',t=>isCreature(t.data)&&(t.data.cmc||0)<=x,1,1,([t])=>{if(t)keExile(p,t);next();});
+    const choices=livePlayers().flatMap(q=>q.graveyard.map((name,i)=>({name,i,q,label:q.name})));
+    const ai=choices.filter(o=>o.q!==p).slice(0,x);
+    htPick(p,KE.c+' — eksiler fra graveyard',choices,0,Math.min(x,choices.length),ai,list=>{
+      list.sort((a,b)=>b.i-a.i).forEach(o=>{if(o.q.graveyard[o.i]===o.name){o.q.graveyard.splice(o.i,1);(o.q.exile??=[]).push(o.name);}});
+      next();
+    });
+  });
+  htSeries(tasks,done);
 }
 
 function landfallReps(player){
@@ -11055,6 +11148,8 @@ function libraryCardMatchesQuery(name, query){
 function resolveSpellEffect(caster, card, finishSpell){
   const opp = otherPlayer(caster);
   let text = card.oracle_text || '';
+  if(card.name===KE.need){keNeed(caster,()=>render());return;}
+  if(card.name===KE.c){keCommand(caster,card,()=>render());return;}
   if(tySpell(caster,card,finishSpell)) return;
   if(hydraSpell(caster, card)) return;
   if(nivSpell(caster, card)) return;
@@ -13639,6 +13734,7 @@ function resolveEtbTriggerOnce(caster, data){
 // Must run BEFORE the currently-cast spell/permanent is put onto the battlefield/graveyard,
 // so a spell doesn't trigger its own ability the turn it's cast.
 function checkCastTriggers(caster, castData){
+  keFleshCast(caster,castData);
   rgCast(caster,castData);
   try{ viviCastHook(caster, castData); }catch(e){}
   try{ snCastHook(caster, castData); }catch(e){}
@@ -14771,7 +14867,22 @@ function castFromHand(player, cardName, onDone, opts){
     xVal = hasOmniscience(player) ? 0 : maxXFor(player, data);
     { const mx = mbChooseX(player, cardName, data, xVal, opts, onDone); if(mx===true) return true; if(typeof mx==='number') xVal = mx; }
     if(xVal < 0){ onDone(false); return false; }
+    if(cardName===KE.c && rkAsk(player) && opts.keX===undefined){
+      const picked=prompt('Kozilek’s Command: velg X (0–'+xVal+')',String(xVal));
+      if(picked===null||!/^\d+$/.test(picked)||Number(picked)>xVal){onDone(false);return false;}
+      return castFromHand(player,cardName,onDone,{...opts,keX:Number(picked)});
+    }
+    if(cardName===KE.c && opts.keX!==undefined)xVal=Math.min(opts.keX,xVal);
     castReq.generic += xVal * xSymbolCount(data);
+  }
+  if(cardName===KE.c){
+    const pairs=keCommandModes(player,xVal);
+    if(rkAsk(player)&&opts.keModes===undefined){
+      btButtons(cardName,'Velg to moduser (X = '+xVal+')',pairs.map(pair=>({label:pair.map(m=>KE_MODES[m]).join(' + '),fn:()=>castFromHand(player,cardName,onDone,{...opts,keModes:pair,keX:xVal})})).concat([{label:'Avbryt',fn:()=>onDone(false)}]));return true;
+    }
+    const modes=opts.keModes||keAiCommandModes(player,xVal);
+    if(!pairs.some(pair=>pair.join()===modes.join())){onDone(false);return false;}
+    data={...data,_x:xVal,_keModes:modes};
   }
   { const bh = btCostHook(player, cardName, data, castReq, opts, onDone); if(bh===true) return true; if(bh===false){ onDone(false); return false; } if(bh) data = bh; }
   // "Velg mana selv": let the human pick which lands/sources to tap.
@@ -14839,7 +14950,7 @@ function castFromHand(player, cardName, onDone, opts){
         return;
       }
       maybeForkFirst(player, cardName, data, ()=>{
-        if([HT.hyper,HT.split,HT.dust,HT.terra,HT.portal].includes(cardName)){
+        if([HT.hyper,HT.split,HT.dust,HT.terra,HT.portal,KE.need,KE.c].includes(cardName)){
           htResolve(player,cardName,data,()=>{render();onDone(true);});return;
         }
         finishCastResolution(player, cardName, data, xVal, {omen: !!omenFace});
@@ -19284,8 +19395,8 @@ const HOSTILE_TAKEOVER = "4 Shardless Agent\n4 Hypergenesis\n3 As Foretold\n4 In
     localStorage.setItem(flag,'1');
   }catch(e){}
 })();
-const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llanowar Elves\n4 Basalt Monolith\n3 Malevolent Rumble\n2 Energy Refractor\n1 Staff of Domination\n1 Sol Ring\n2 Wastescape Battlemage\n2 Reality Smasher\n2 Devourer of Destiny\n2 It That Betrays\n1 Endbringer\n1 Duplicant\n1 Ulamog, the Infinite Gyre\n1 Ulamog, the Ceaseless Hunger\n2 All Is Dust\n2 Rite of Replication\n1 Echoes of Eternity\n4 Tropical Island\n4 Botanical Sanctum\n4 Yavimaya Coast\n2 Breeding Pool\n2 Eldrazi Temple\n3 Forest\n1 Island";
-(function seedKinnanEldrazi(){try{const flag="mana-table:seed:kinnan-eldrazi:v1";if(localStorage.getItem(flag))return;const decks=loadMyDecks();if(!Object.prototype.hasOwnProperty.call(decks,"Kinnan Eldrazi")){decks["Kinnan Eldrazi"]=KINNAN_ELDRAZI_DECK;saveMyDecksMap(decks);}localStorage.setItem(flag,"1");}catch(e){}})();
+const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llanowar Elves\n4 Basalt Monolith\n3 Malevolent Rumble\n2 Time of Need\n2 Energy Refractor\n1 Staff of Domination\n1 Sol Ring\n2 Glaring Fleshraker\n1 Devourer of Destiny\n2 It That Betrays\n1 Ulamog, the Infinite Gyre\n1 Ulamog, the Ceaseless Hunger\n2 All Is Dust\n2 Kozilek's Command\n1 Echoes of Eternity\n4 Tropical Island\n4 Botanical Sanctum\n4 Yavimaya Coast\n2 Breeding Pool\n2 Eldrazi Temple\n5 Forest\n2 Island";
+(function seedKinnanEldrazi(){try{const flag="mana-table:seed:kinnan-eldrazi:v2";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Kinnan Eldrazi"]=KINNAN_ELDRAZI_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SIMIC_FUN_DECK = "4 Noble Hierarch\n4 Nomads en-Kor\n1 Shaman en-Kor\n4 Nadu, Winged Wisdom\n2 Siren Stormtamer\n3 Ruin Crab\n2 Spore Frog\n2 Tatyova, Benthic Druid\n2 Primeval Titan\n4 Malevolent Rumble\n3 Step Through\n1 Retreat to Kazandu\n1 Fastbond\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n3 Adarkar Wastes\n3 Brushland\n3 Yavimaya Coast\n3 Brokers Hideout\n1 Simic Growth Chamber\n1 Glacial Chasm\n2 Island\n2 Forest\n1 Plains";
 (function seedSimicFun(){
   try{
