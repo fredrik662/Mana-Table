@@ -1296,6 +1296,9 @@ const KNOWN_CARD_OVERRIDES = {
   "Time of Need": {"name": "Time of Need", "mana_cost": "{1}{G}", "cmc": 2.0, "type_line": "Sorcery", "colors": ["G"], "power": null, "toughness": null, "oracle_text": "Search your library for a legendary creature card, reveal it, put it into your hand, then shuffle.", "is_land": false, "taps_for": []},
   "Glaring Fleshraker": {"name": "Glaring Fleshraker", "mana_cost": "{2}{C}", "cmc": 3.0, "type_line": "Creature — Eldrazi Drone", "colors": [], "power": "2", "toughness": "2", "oracle_text": "Whenever you cast a colorless spell, create a 0/1 colorless Eldrazi Spawn creature token with \"Sacrifice this token: Add {C}.\"\nWhenever another colorless creature you control enters, this creature deals 1 damage to each opponent.", "is_land": false, "taps_for": ["C"]},
   "Kozilek's Command": {"name": "Kozilek's Command", "mana_cost": "{X}{C}{C}", "cmc": 2.0, "type_line": "Kindred Instant — Eldrazi", "colors": [], "power": null, "toughness": null, "oracle_text": "Choose two —\n• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens with \"Sacrifice this token: Add {C}.\"\n• Target player scries X, then draws a card.\n• Exile target creature with mana value X or less.\n• Exile up to X target cards from graveyards.", "is_land": false, "taps_for": ["C"]},
+  "Atraxa, Grand Unifier": {"name": "Atraxa, Grand Unifier", "mana_cost": "{3}{G}{W}{U}{B}", "cmc": 7.0, "type_line": "Legendary Creature — Phyrexian Angel", "colors": ["B", "G", "U", "W"], "power": "7", "toughness": "7", "oracle_text": "Flying, vigilance, deathtouch, lifelink\nWhen Atraxa enters, reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order. (Artifact, battle, creature, enchantment, instant, land, planeswalker, and sorcery are card types.)", "is_land": false, "taps_for": []},
+  "Prime Speaker Zegana": {"name": "Prime Speaker Zegana", "mana_cost": "{2}{G}{G}{U}{U}", "cmc": 6.0, "type_line": "Legendary Creature — Merfolk Wizard", "colors": ["G", "U"], "power": "1", "toughness": "1", "oracle_text": "Prime Speaker Zegana enters with X +1/+1 counters on it, where X is the greatest power among other creatures you control.\nWhen Prime Speaker Zegana enters, draw cards equal to its power.", "is_land": false, "taps_for": []},
+  "Elesh Norn, Mother of Machines": {"name": "Elesh Norn, Mother of Machines", "mana_cost": "{4}{W}", "cmc": 5.0, "type_line": "Legendary Creature — Phyrexian Praetor", "colors": ["W"], "power": "4", "toughness": "7", "oracle_text": "Vigilance\nIf a permanent entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\nPermanents entering don't cause abilities of permanents your opponents control to trigger.", "is_land": false, "taps_for": []},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1796,6 +1799,9 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Elesh Norn, Mother of Machines": "cards/card-elesh-norn-mother-of-machines.jpg",
+  "Prime Speaker Zegana": "cards/card-prime-speaker-zegana.jpg",
+  "Atraxa, Grand Unifier": "cards/card-atraxa-grand-unifier.jpg",
   "Kozilek's Command": "cards/card-kozileks-command.jpg",
   "Glaring Fleshraker": "cards/card-glaring-fleshraker.jpg",
   "Time of Need": "cards/card-time-of-need.jpg",
@@ -3757,6 +3763,7 @@ function createCopyTokenOf(caster, srcPerm){
   const data = Object.assign({}, srcPerm.data);
   const perm = { uid: uidCounter++, name: srcPerm.name, data, tapped:false, sick:!isLand(data), damage:0, isToken:true };
   if(isPlaneswalker(data)){ perm.loyalty = Number.isFinite(data.loyalty) ? data.loyalty : 3; perm.activatedThisTurn = false; }
+  htZeganaCounters(caster,perm);
   caster.battlefield.push(perm);
   if(isLand(data)) resolveLandfallTriggers(caster, perm);
   if(isCreature(data)){ resolveCreatureEtbTriggers(caster, perm); resolveEtbTrigger(caster, data); }
@@ -4905,6 +4912,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
       return perm;
     }
   }
+  htZeganaCounters(player,perm);
   player.battlefield.push(perm);
   if(cardName===TY_MASTER) tyWatchLife();
   if(['Hickory Woodlot','Saprazzan Skerry'].includes(cardName)){
@@ -4913,6 +4921,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
   if(cardName==='Botanical Sanctum' && player.battlefield.filter(t=>isLand(t.data)).length>3)perm.tapped=true;
   if(G.htEntries){
     // Hypergenesis puts permanents onto the battlefield one at a time.
+    perm.htNornState=htNornState(player,perm);
     G.htEntries.push({p:player,t:perm,sources:player.battlefield.map(x=>x.uid)});
   }
   else htEntryTriggers(player,perm);
@@ -4920,6 +4929,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
 }
 function htEntryTriggers(player,perm){
   const data=perm.data;
+  if(htNornState(player,perm).blocked)return perm;
   if(!isCreature(data)){ try{ btOnEnter(player, perm); }catch(e){} }
   if(data.is_land){ try{ mbLandEnters(player, perm); }catch(e){} try{ sfLandEnter(player, perm); }catch(e){} }
   if(isPlaneswalker(data)) lilianaEnterGain(player, perm);
@@ -5071,6 +5081,7 @@ function aiUseScion(ai){
 // a mandatory infinite loop. A kill outlet (Terror of the Peaks) ends the game mid-loop; without one,
 // real Magic calls it a draw. Mana Table stops after G.ganaxCap dragons per turn (default 40).
 function resolveCreatureEtbTriggers(player, enteringPerm){
+  if(enteringPerm && htNornState(player,enteringPerm).blocked)return;
   if(enteringPerm && karnStopsEtb(enteringPerm.data)){
     if(enteringPerm.name===RG.sage) log('Reclamation Sage: en effekt hindrer evnen i å utløses.',casterCls(player));
     return;
@@ -5147,7 +5158,7 @@ function resolveCreatureEtbTriggersCore(player, enteringPerm){
       if(p < parseInt(threshold,10)) return;
     }
     if(m[6] && !hasKeywordEffective(player, enteringPerm, m[6].toLowerCase())) return;
-    const reps = 1 + throneExtra(player, source.data, source);
+    const reps = 1 + throneExtra(player, source.data, source)+htNornState(player,enteringPerm).extra;
     for(let r=0; r<reps; r++){ if(r) log(`${source.name} sin trigger utløses en gang til (Roaming Throne).`, casterCls(player)); if(!G.over) resolveCreatureEtbEffect(player, source, enteringPerm, m[7]); }
   });
   // Riot (Rhythm of the Wild): a nontoken creature enters with a +1/+1 counter or haste.
@@ -10317,21 +10328,52 @@ function htDestroy(p,terra,done){
     elephants.forEach(q=>htToken(q,false));syncAuras();done();
   },terra?'Velg opptil tre permanenter som ikke er kreaturer. Hver gir kontrolleren en 3/3 Elephant.':'Velg en permanent å ødelegge.');
 }
+// Hostile Takeover: Norn's trigger effects are determined when each permanent enters.
+const HT2={n:'Elesh Norn, Mother of Machines',a:'Atraxa, Grand Unifier',z:'Prime Speaker Zegana'};
+function htNornState(p,t){
+  if(t?.htNornState)return t.htNornState;
+  return {blocked:oppsOf(p).some(q=>q?.battlefield.some(x=>x.name===HT2.n)),extra:p.battlefield.filter(x=>x.name===HT2.n).length};
+}
+function htSpecialEtb(n){return [HT.terra,HT.portal,HT2.a,HT2.z].includes(n);}
+function htZeganaCounters(p,t){
+  if(t.name!==HT2.z)return;
+  const greatest=Math.max(0,...p.battlefield.filter(x=>x!==t&&isCreature(x.data)).map(x=>power(x)+(x.buffP||0)));
+  if(greatest)addCounters(p,t,greatest);
+}
+function htAtraxa(p,done){
+  const revealed=p.library.splice(0,10), remaining=revealed.map((name,i)=>({name,i}));
+  const types=['Artifact','Battle','Enchantment','Instant','Kindred','Land','Planeswalker','Sorcery','Creature'];
+  const matches=(n,kind)=>new RegExp('\\b'+kind+'\\b','i').test((cardDB[n]?.type_line||'').split('—')[0]);
+  const counts=kind=>revealed.filter(n=>matches(n,kind)).length;
+  const order=types.filter(kind=>counts(kind)).sort((a,b)=>counts(a)-counts(b));
+  log(HT2.a+': '+revealed.join(', '),casterCls(p));
+  const value=o=>o.name===HT.hyper||o.name===HT.agent||o.name==='Akroma\'s Memorial'?100:(cardDB[o.name]?.cmc||0);
+  htSeries(order.map(kind=>next=>{
+    const opts=remaining.filter(o=>matches(o.name,kind));
+    htPick(p,HT2.a+' — '+kind,opts,0,1,opts.slice().sort((a,b)=>value(b)-value(a)),([o])=>{
+      if(o){remaining.splice(remaining.indexOf(o),1);p.hand.push(o.name);log(HT2.a+': '+o.name+' til hånden.',casterCls(p));}next();
+    });
+  }),()=>{p.library.push(...shuffle(remaining.map(o=>o.name)));done();});
+}
+
 function htEtb(p,t,done){
-  if(karnStopsEtb(t.data)) return done();
-  if(t.name===HT.terra) return htDestroy(p,true,done);
-  if(t.name===HT.portal){
-    log(t.name+' utløses. Hver motstander ofrer tre kreaturer eller alle de har.',casterCls(p));
-    return htSacChoices(oppsOf(p),3,t.name,x=>isCreature(x.data),done);
-  }
-  done();
+  const state=htNornState(p,t);
+  if(!htSpecialEtb(t.name)||state.blocked||karnStopsEtb(t.data))return done();
+  const reps=1+state.extra+throneExtra(p,t.data,t);
+  htSeries(Array.from({length:reps},()=>next=>{
+    if(t.name===HT.terra)return htDestroy(p,true,next);
+    if(t.name===HT.portal)return htSacChoices(oppsOf(p),3,t.name,x=>isCreature(x.data),next);
+    if(t.name===HT2.a)return htAtraxa(p,next);
+    if(t.name===HT2.z){const n=Math.max(0,power(t)+(t.buffP||0));if(n)draw(p,n);log(t.name+': trekker '+n+' kort.',casterCls(p));checkGameOver();return next();}
+    next();
+  }),done);
 }
 function htEnter(p,n,o=p,done=()=>{},phyrexian=false){
   const d=cardDB[n];
   const t=putOnBattlefield(p,n,phyrexian?{...d,type_line:d.type_line+' Phyrexian'}:d);
   if(o!==p)t.ownerId=o.id;
   if(!G.htEntries){
-    if(n!==HT.portal)resolveEtbTrigger(p,t.data);
+    if(!htSpecialEtb(n))resolveEtbTrigger(p,t.data,t);
     htEtb(p,t,done);
   }
   return t;
@@ -10361,16 +10403,17 @@ function htHyper(p,done){
       });
       return htSeries(order.map(({p,t,sources})=>next=>{
         t.htSources=sources;
+        if(htNornState(p,t).blocked){delete t.htSources;delete t.htNornState;return next();}
         try{htEntryTriggers(p,t);}finally{delete t.htSources;}
         // Finish interactive dragon triggers before moving on to the next entry.
         const resolveEntry=()=>{
           if(G.over)return done();
           if(t.name==='Marang River Regent' && !karnStopsEtb(t.data)){
-            const count=1+throneExtra(p,t.data,null);
-            return htSeries(Array.from({length:count},()=>resume=>resolveBounceUpToTwo(p,t.data,t,resume)),next);
+            const count=1+throneExtra(p,t.data,t)+htNornState(p,t).extra;
+            return htSeries(Array.from({length:count},()=>resume=>resolveBounceUpToTwo(p,t.data,t,resume)),()=>{delete t.htNornState;next();});
           }
-          if(!isLand(t.data) && t.name!==HT.portal)resolveEtbTrigger(p,t.data);
-          htEtb(p,t,next);
+          if(!isLand(t.data) && !htSpecialEtb(t.name))resolveEtbTrigger(p,t.data,t);
+          htEtb(p,t,()=>{delete t.htNornState;next();});
         };
         if(dmgPromptQueue.active){
           const game=G;
@@ -10382,7 +10425,7 @@ function htHyper(p,done){
     const opts=[...new Set(q.hand.filter(n=>/Artifact|Creature|Enchantment|Land/.test(cardDB[n]?.type_line)))];
     const omni=htHas(q,'Omniscience')||opts.includes('Omniscience');
     const ai=opts.filter(n=>!(omni && [HT.koz,HT.titan,HT.agent].includes(n)) &&
-      !(/Legendary/.test(cardDB[n].type_line)&&htHas(q,n)));
+      !(/Legendary/.test(cardDB[n].type_line)&&htHas(q,n))).sort((a,b)=>{const pri=n=>n===HT2.n?-10:n===HT2.z?10:0;return pri(a)-pri(b);});
     htPick(q,HT.hyper+' — '+q.name,opts,0,1,ai,([n])=>{
       if(n){
         q.hand.splice(q.hand.indexOf(n),1);
@@ -10484,7 +10527,7 @@ function htResolve(p,n,d,done){
     const all=livePlayers().flatMap(q=>q.battlefield.filter(t=>effectiveColors(q,t).length).map(t=>[q,t]));
     htSacGroup(all,n);return finish();
   }
-  if(n===HT.portal||n===HT.terra){htEnter(p,n,p,done);return;}
+  if(htSpecialEtb(n)){htEnter(p,n,p,done);return;}
   finishCastResolution(p,n,d,0,{});
   done();
 }
@@ -10759,7 +10802,8 @@ function landfallReps(player){
   return 1 + player.battlefield.filter(p=>/if a land (?:or bird you control )?(?:you control )?entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time/i.test(p.data.oracle_text||'')).length;
 }
 function resolveLandfallTriggers(player, enteringLandPerm){
-  const reps = landfallReps(player);
+  const state=htNornState(player,enteringLandPerm);if(state.blocked)return;
+  const reps = landfallReps(player)+state.extra;
   for(let r=0; r<reps && !(G&&G.over); r++){
     if(r) log(`${(player.battlefield.find(p=>/triggers an additional time/i.test(p.data.oracle_text||''))||{name:'Ancient Greenwarden'}).name}: landfall-triggerne utløses en gang til.`, casterCls(player));
     omnathLandfall(player);
@@ -11976,8 +12020,9 @@ function resolveRiteOfReplication(caster, card){
       const data = target.name===KE.du ? {...cardDB[KE.du]} : Object.assign({}, target.data);
       if(/^legendary\s+/i.test(data.type_line||'')){} // legend rule handled by the normal checks
       const tok = { uid: uidCounter++, name: data.name, data, tapped:false, sick:true, damage:0, isToken:true };
-      caster.battlefield.push(tok); toks.push(tok);
+      htZeganaCounters(caster,tok);toks.push(tok);
     }
+    caster.battlefield.push(...toks);
     log(`${card.name}${card._kicked?' (kicker)':''}: ${n} tokenkopi${n>1?'er':''} av ${target.name}.`, casterCls(caster));
     toks.forEach(t=>{ if(G.over) return; resolveCreatureEtbTriggers(caster, t); resolveEtbTrigger(caster, t.data); });
     render();
@@ -13696,9 +13741,12 @@ function promptPutCreatureChoice(player, perm, cost, creaturesInHand, onDone){
 // Only fires on genuine ETB wording ("when"/"whenever" ... "enters") — NOT on "as ~ enters, choose..."
 // (that's the separate choose-a-creature-type land flow) and not on plain activated/static abilities
 // that happen to appear before the trigger clause in the text.
-function resolveEtbTrigger(caster, data){
+function resolveEtbTrigger(caster, data, enteringPerm){
+  const t=enteringPerm||caster.battlefield.slice().reverse().find(x=>x.data===data)||{name:data.name,data};
+  if(htNornState(caster,t).blocked)return;
+  if(htSpecialEtb(data.name))return htEtb(caster,t,()=>render());
   resolveEtbTriggerOnce(caster, data);
-  const n = throneExtra(caster, data, null);
+  const n = throneExtra(caster, data, t)+htNornState(caster,t).extra;
   for(let i=0;i<n && G && !G.over;i++){ log(`${data.name} sin ETB-trigger utløses en gang til (Roaming Throne).`, casterCls(caster)); resolveEtbTriggerOnce(caster, data); }
 }
 function resolveEtbTriggerOnce(caster, data){
@@ -14950,7 +14998,7 @@ function castFromHand(player, cardName, onDone, opts){
         return;
       }
       maybeForkFirst(player, cardName, data, ()=>{
-        if([HT.hyper,HT.split,HT.dust,HT.terra,HT.portal,KE.need,KE.c].includes(cardName)){
+        if([HT.hyper,HT.split,HT.dust,HT.terra,HT.portal,HT2.a,HT2.z,KE.need,KE.c].includes(cardName)){
           htResolve(player,cardName,data,()=>{render();onDone(true);});return;
         }
         finishCastResolution(player, cardName, data, xVal, {omen: !!omenFace});
@@ -19383,15 +19431,13 @@ const TYRANNY2_DECK = "4 Bloodchief Ascension\n4 Waste Not\n4 Bandit's Talent\n4
     localStorage.setItem(FLAG, '1');
   }catch(e){}
 })();
-const HOSTILE_TAKEOVER = "4 Shardless Agent\n4 Hypergenesis\n3 As Foretold\n4 Incubation // Incongruity\n4 Chancellor of the Tangle\n2 It That Betrays\n2 Worldspine Wurm\n2 Terastodon\n1 Ulamog, the Infinite Gyre\n1 Kozilek, Butcher of Truth\n1 Pathrazer of Ulamog\n1 Archetype of Endurance\n3 Akroma's Memorial\n2 Portal to Phyrexia\n3 Omniscience\n2 All Is Dust\n4 Hickory Woodlot\n3 Saprazzan Skerry\n4 Botanical Sanctum\n4 Yavimaya Coast\n2 Breeding Pool\n2 Island\n2 Forest";
+const HOSTILE_TAKEOVER = "4 Shardless Agent\n4 Hypergenesis\n3 As Foretold\n4 Incubation // Incongruity\n2 Atraxa, Grand Unifier\n2 Prime Speaker Zegana\n2 Elesh Norn, Mother of Machines\n2 It That Betrays\n2 Worldspine Wurm\n2 Terastodon\n1 Ulamog, the Infinite Gyre\n1 Kozilek, Butcher of Truth\n1 Archetype of Endurance\n3 Akroma's Memorial\n2 Portal to Phyrexia\n2 Omniscience\n2 All Is Dust\n4 Hickory Woodlot\n3 Saprazzan Skerry\n4 Botanical Sanctum\n4 Yavimaya Coast\n2 Breeding Pool\n2 Island\n2 Forest";
 (function seedHostileTakeover(){
-  const decks=loadMyDecks(), key='Hostile Takeover', flag='mana-table:seed:hostile-takeover:v1';
+  const decks=loadMyDecks(), key='Hostile Takeover', flag='mana-table:seed:hostile-takeover:v2';
   try{
     if(localStorage.getItem(flag))return;
-    if(!Object.prototype.hasOwnProperty.call(decks,key)){
-      decks[key]=HOSTILE_TAKEOVER;
-      saveMyDecksMap(decks);
-    }
+    decks[key]=HOSTILE_TAKEOVER;
+    saveMyDecksMap(decks);
     localStorage.setItem(flag,'1');
   }catch(e){}
 })();
