@@ -1299,6 +1299,10 @@ const KNOWN_CARD_OVERRIDES = {
   "Atraxa, Grand Unifier": {"name": "Atraxa, Grand Unifier", "mana_cost": "{3}{G}{W}{U}{B}", "cmc": 7.0, "type_line": "Legendary Creature — Phyrexian Angel", "colors": ["B", "G", "U", "W"], "power": "7", "toughness": "7", "oracle_text": "Flying, vigilance, deathtouch, lifelink\nWhen Atraxa enters, reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order. (Artifact, battle, creature, enchantment, instant, land, planeswalker, and sorcery are card types.)", "is_land": false, "taps_for": []},
   "Prime Speaker Zegana": {"name": "Prime Speaker Zegana", "mana_cost": "{2}{G}{G}{U}{U}", "cmc": 6.0, "type_line": "Legendary Creature — Merfolk Wizard", "colors": ["G", "U"], "power": "1", "toughness": "1", "oracle_text": "Prime Speaker Zegana enters with X +1/+1 counters on it, where X is the greatest power among other creatures you control.\nWhen Prime Speaker Zegana enters, draw cards equal to its power.", "is_land": false, "taps_for": []},
   "Elesh Norn, Mother of Machines": {"name": "Elesh Norn, Mother of Machines", "mana_cost": "{4}{W}", "cmc": 5.0, "type_line": "Legendary Creature — Phyrexian Praetor", "colors": ["W"], "power": "4", "toughness": "7", "oracle_text": "Vigilance\nIf a permanent entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\nPermanents entering don't cause abilities of permanents your opponents control to trigger.", "is_land": false, "taps_for": []},
+  "Warstorm Surge": {"name": "Warstorm Surge", "mana_cost": "{5}{R}", "cmc": 6.0, "type_line": "Enchantment", "colors": ["R"], "power": null, "toughness": null, "oracle_text": "Whenever a creature you control enters, it deals damage equal to its power to any target.", "is_land": false, "taps_for": []},
+  "Ashen Rider": {"name": "Ashen Rider", "mana_cost": "{4}{W}{W}{B}{B}", "cmc": 8.0, "type_line": "Creature — Archon", "colors": ["B", "W"], "power": "5", "toughness": "5", "oracle_text": "Flying\nWhen this creature enters or dies, exile target permanent.", "is_land": false, "taps_for": []},
+  "Hullbreaker Horror": {"name": "Hullbreaker Horror", "mana_cost": "{5}{U}{U}", "cmc": 7.0, "type_line": "Creature — Kraken Horror", "colors": ["U"], "power": "7", "toughness": "8", "oracle_text": "Flash\nThis spell can't be countered.\nWhenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand.", "is_land": false, "taps_for": []},
+  "Maelstrom Wanderer": {"name": "Maelstrom Wanderer", "mana_cost": "{5}{G}{U}{R}", "cmc": 8.0, "type_line": "Legendary Creature — Elemental", "colors": ["G", "R", "U"], "power": "7", "toughness": "5", "oracle_text": "Creatures you control have haste.\nCascade, cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order. Then do it again.)", "is_land": false, "taps_for": []},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1799,6 +1803,10 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Warstorm Surge": "cards/card-warstorm-surge.jpg",
+  "Ashen Rider": "cards/card-ashen-rider.jpg",
+  "Hullbreaker Horror": "cards/card-hullbreaker-horror.jpg",
+  "Maelstrom Wanderer": "cards/card-maelstrom-wanderer.jpg",
   "Elesh Norn, Mother of Machines": "cards/card-elesh-norn-mother-of-machines.jpg",
   "Prime Speaker Zegana": "cards/card-prime-speaker-zegana.jpg",
   "Atraxa, Grand Unifier": "cards/card-atraxa-grand-unifier.jpg",
@@ -4922,6 +4930,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
   if(G.htEntries){
     // Hypergenesis puts permanents onto the battlefield one at a time.
     perm.htNornState=htNornState(player,perm);
+    if(isCreature(data))htStormSnapshot(player,perm);
     G.htEntries.push({p:player,t:perm,sources:player.battlefield.map(x=>x.uid)});
   }
   else htEntryTriggers(player,perm);
@@ -5092,6 +5101,7 @@ function resolveCreatureEtbTriggers(player, enteringPerm){
   if(enteringPerm && /\bDragon\b/i.test(enteringPerm.data.type_line||'')){
     player.battlefield.filter(h=>/whenever a dragon you control enters, put a gold counter on this artifact/i.test(h.data.oracle_text||'')).forEach(h=>{ h.goldCounters = (h.goldCounters||0) + 1; });
   }
+  htStormDamage(player,enteringPerm);
   resolveCreatureEtbTriggersCore(player, enteringPerm);
   if(!G || G.over || !enteringPerm || !player.battlefield.includes(enteringPerm)) return;
   if(!/\bDragon\b/.test(enteringPerm.data.type_line||'')) return;
@@ -5123,6 +5133,7 @@ function resolveCreatureEtbTriggersCore(player, enteringPerm){
   player.battlefield.slice().forEach(source=>{
     if(enteringPerm.htSources && !enteringPerm.htSources.includes(source.uid))return;
     if(source._sarkhanSkip!=null && source._sarkhanSkip===enteringPerm.uid) return; // it became the copy in response to this very dragon
+    if(source.name===HT3.surge)return; // Warstorm uses the entering creature as its damage source.
     const text = source.data.oracle_text || '';
     if(/whenever another creature or planeswalker you control enters|whenever another angel you control enters, put a \+1\/\+1 counter on this creature/i.test(text)) return; // resolveAngelEnterTriggers
     // Covers "whenever another creature ... enters" (Terror of the Peaks), "whenever a creature
@@ -5243,6 +5254,7 @@ function dblDmg(srcOwner, victimOwner, amt){
   return n ? amt * Math.pow(2, n) : amt;
 }
 function applyCreatureEtbDamage(caster, source, enteringPerm, amt, opp, targetPerm){
+  const damageSource=source.name===HT3.surge?enteringPerm:source;
   if(opp!==caster && !caster.battlefield.includes(targetPerm) && sfStopDamageAbility(opp,source,targetPerm,amt)) return;
   if(targetPerm && caster.battlefield.includes(targetPerm)) opp = caster; // own Smaug as the target
   if(targetPerm && opp!==caster){
@@ -5253,6 +5265,7 @@ function applyCreatureEtbDamage(caster, source, enteringPerm, amt, opp, targetPe
       caster.life -= n; log(`🛡 Ward: ${caster.name} betaler ${n} liv for å target ${targetPerm.name}.`, casterCls(caster)); checkGameOver();
     }
   }
+  if(source.name===HT3.surge&&targetPerm&&(protectedFromColors(targetPerm,source.data.colors)||protectedFromColors(targetPerm,damageSource.data.colors)))return;
   amt = dblDmg(caster, opp, amt);
   if(targetPerm && opp!==caster && isCreature(targetPerm.data) && (tryRestorationResponse(opp, targetPerm, 'damage', amt) || tryHexproofGiverResponse(opp, targetPerm, 'damage', amt))){
     log(`${source.name} sin skade mister målet (${targetPerm.name} er beskyttet).`, 'l-sys');
@@ -5268,7 +5281,7 @@ function applyCreatureEtbDamage(caster, source, enteringPerm, amt, opp, targetPe
     targetPerm.damage += amt;
     // Deathtouch applies to ALL damage its source deals, not only combat damage: a Terror of the
     // Peaks wearing Basilisk Collar kills any creature it shoots, whatever its size.
-    if(amt>0 && isCreature(targetPerm.data) && hasDeathtouch(caster, source) && !isHornetNestLike(targetPerm)){
+    if(amt>0 && isCreature(targetPerm.data) && hasDeathtouch(caster, damageSource) && !isHornetNestLike(targetPerm)){
       targetPerm.damage = Math.max(targetPerm.damage, toughness(targetPerm)+(targetPerm.buffT||0));
       log(`☠️ Deathtouch: ${targetPerm.name} dør av skaden fra ${source.name}.`, casterCls(caster));
     }
@@ -5283,12 +5296,12 @@ function applyCreatureEtbDamage(caster, source, enteringPerm, amt, opp, targetPe
   // was missing entirely for triggered-ability damage like this one, so a Terror of the Peaks
   // that picked up lifelink (e.g. from Scion of Draco once it's actually all colors — see
   // effectiveColors) never actually gained its controller any life.
-  if(hasKeywordEffective(caster, source, 'lifelink')){
+  if(hasKeywordEffective(caster, damageSource, 'lifelink')){
     gainLife(caster, amt, `lifelink fra ${source.name}`);
   }
   checkGameOver();
   // Curiosity / Ophidian Eye on the damage source (Terror of the Peaks hitting the opponent's face).
-  if(!targetPerm && !G.over && source && source.uid && caster.battlefield.includes(source)) onCreatureDamagedOpponent(caster, source, amt, opp);
+  if(!targetPerm && !G.over && damageSource && damageSource.uid && caster.battlefield.includes(damageSource)) onCreatureDamagedOpponent(caster, damageSource, amt, opp);
 }
 
 // Lets a human controller pick the target of a mandatory "deals damage equal to power" ETB
@@ -5330,6 +5343,10 @@ function showNextDmgPrompt(){
     if(!fast || !q.items.length) render();
     setTimeout(showNextDmgPrompt, !q.items.length ? 0 : fast ? 0 : 900);
   };
+  if(source.name===HT3.surge&&!isMine(caster)&&tyAsk(caster)){
+    const choices=oppList.flatMap(o=>[{name:o.name,o,t:null},...tgtsFor(o).c.concat(tgtsFor(o).w).map(t=>({name:t.name,o,t}))]);
+    G.htChoosing=true;tyChoose(caster,source.name+' — '+amt+' skade','Velg målet.',choices.map(x=>({name:x.name,perm:x.t||undefined,label:x.o.name})),1,1,([i])=>{delete G.htChoosing;const x=choices[i];finishOne(x.t,x.o);});return;
+  }
   const ownSm = caster.battlefield.filter(p=>(isSmaugLike(p) && hasKeywordEffective(caster, p, 'indestructible')) || isHornetNestLike(p));
   // No real choice: no opposing creature/planeswalker and nothing of mine that gains from being
   // shot (Smaug/Hornet Nest) → straight to the face, no window. (Shooting your own ordinary
@@ -5472,6 +5489,7 @@ function showNextDmgPrompt(){
 // trigger). Mirrors destroyPermanent's shape, minus the graveyard/creaturesLost bookkeeping,
 // since this is the card leaving play to the hand, not dying.
 function returnPermanentToHand(player, perm){
+  htStormLastPower(perm);if(perm.name===HT2.z)perm.htLastPower=power(perm)+(perm.buffP||0);
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
   if(perm.isToken){ log(`${perm.name} (token) forsvinner.`, casterCls(player)); return; }
   const owner = G.players.find(pl=>pl.id===perm.ownerId) || player;
@@ -5490,7 +5508,7 @@ function resolveDamageEqualToPowerEffect(caster, source, referencePerm, effectTe
   if(!m) return false;
   const amt = Number.isFinite(amtOverride) ? amtOverride : power(referencePerm) + (referencePerm.buffP||0);
   if(!(amt > 0)) return true; // a 0-power creature (Hornet Nest) entering: nothing to shoot, no prompt
-  const opp = otherPlayer(caster);
+  const opp = source.name===HT3.surge?(oppsOf(caster).slice().sort((a,b)=>a.life-b.life)[0]||otherPlayer(caster)):otherPlayer(caster);
   const kind = m[1].toLowerCase();
   const canHitCreature = !/^target player$/.test(kind);
   // Only real "any target" wording can hit a planeswalker (or a battle) — "target creature",
@@ -5511,7 +5529,7 @@ function resolveDamageEqualToPowerEffect(caster, source, referencePerm, effectTe
   // the face when nothing is killable.
   const ownSmaugs = canHitCreature ? caster.battlefield.filter(p=>isSmaugLike(p) && hasKeywordEffective(caster, p, 'indestructible')) : [];
   const ownNests = canHitCreature ? caster.battlefield.filter(p=>isHornetNestLike(p)) : [];
-  if(isMine(caster) && (ownSmaugs.length || ownNests.length || (canHitCreature && caster.battlefield.some(p=>isCreature(p.data))) || creatureTargets.length || planeswalkerTargets.length || (isMulti() && opponentsOf(caster).length>1 && kind!=='target creature'))){
+  if((source.name===HT3.surge&&tyAsk(caster)&&!isMine(caster)) || (isMine(caster) && (ownSmaugs.length || ownNests.length || (canHitCreature && caster.battlefield.some(p=>isCreature(p.data))) || creatureTargets.length || planeswalkerTargets.length || (isMulti() && opponentsOf(caster).length>1 && kind!=='target creature')))){
     promptEtbDamageTarget(caster, source, referencePerm, amt, opp, creatureTargets, planeswalkerTargets);
     return true;
   }
@@ -10330,11 +10348,55 @@ function htDestroy(p,terra,done){
 }
 // Hostile Takeover: Norn's trigger effects are determined when each permanent enters.
 const HT2={n:'Elesh Norn, Mother of Machines',a:'Atraxa, Grand Unifier',z:'Prime Speaker Zegana'};
+const HT3={surge:'Warstorm Surge',ashen:'Ashen Rider',hull:'Hullbreaker Horror',wander:'Maelstrom Wanderer'};
+function htStormSnapshot(p,t){
+  t.htStormSources=p.battlefield.filter(x=>x.name===HT3.surge);
+  t.htStormPower=power(t)+(t.buffP||0);
+}
+function htStormLastPower(t){
+  if(t?.htStormSources)t.htStormPower=power(t)+(t.buffP||0);
+}
+function htStormDamage(p,t){
+  const sources=t.htStormSources||p.battlefield.filter(x=>x.name===HT3.surge);
+  if(!sources.length){delete t.htStormSources;delete t.htStormPower;return;}
+  const amt=p.battlefield.includes(t)?power(t)+(t.buffP||0):(t.htStormPower??power(t)+(t.buffP||0));
+  delete t.htStormSources;delete t.htStormPower;
+  for(const source of sources)for(let i=0;i<1+htNornState(p,t).extra&&!G.over;i++){
+    resolveDamageEqualToPowerEffect(p,source,t,'it deals damage equal to its power to any target.',amt);
+  }
+}
+function htAshen(p,done){
+  const targets=rgTargets(p).filter(({t})=>!protectedFromColors(t,['W','B'])).map(x=>x.t);
+  const ai=targets.slice().sort((a,b)=>Number(p.battlefield.includes(a))-Number(p.battlefield.includes(b))||aiPermValue(ownerOfPerm(b),b)-aiPermValue(ownerOfPerm(a),a));
+  htPick(p,HT3.ashen+' — exile',targets,Math.min(1,targets.length),1,ai,([t])=>{
+    if(t&&keExile(p,t))log(HT3.ashen+': '+t.name+' eksileres.',casterCls(p));
+    done();
+  });
+}
+function htHullCast(p,n,done){
+  if(G._htHullTurn!==G.turn){G._htHullTurn=G.turn;G._htHullLoops=0;}
+  const sources=p.battlefield.filter(t=>t.name===HT3.hull);
+  htSeries(sources.map(source=>next=>{
+    const targets=rgTargets(p).filter(({t})=>!isLand(t.data)&&!protectedFromColors(t,['U'])).map(x=>x.t);
+    const ai=targets.filter(t=>!p.battlefield.includes(t)).sort((a,b)=>aiPermValue(ownerOfPerm(b),b)-aiPermValue(ownerOfPerm(a),a));
+    // With Omniscience, bounce a different body to recast it and retrigger Surge.
+    if(hasOmniscience(p)&&htHas(p,HT3.surge)&&isCreature(cardDB[n])&&(G._htHullLoops||0)<30){
+      const own=targets.filter(t=>p.battlefield.includes(t)&&t!==source&&isCreature(t.data)&&!t.isToken&&t.name!==HT2.z&&t.name!==HT3.hull)
+        .sort((a,b)=>power(b)-power(a));
+      if(own.length)ai.unshift(own[0]);
+    }
+    htPick(p,HT3.hull+' — returner opptil én permanent',targets,0,1,ai,([t])=>{
+      const q=t&&ownerOfPerm(t);
+      if(q){onBecameTarget(p,t);if(q.battlefield.includes(t)){if(q===p)G._htHullLoops=(G._htHullLoops||0)+1;returnPermanentToHand(q,t);syncAuras();}}
+      next();
+    },'Velg opptil én permanent som ikke er land, eller pass.');
+  }),done);
+}
 function htNornState(p,t){
   if(t?.htNornState)return t.htNornState;
   return {blocked:oppsOf(p).some(q=>q?.battlefield.some(x=>x.name===HT2.n)),extra:p.battlefield.filter(x=>x.name===HT2.n).length};
 }
-function htSpecialEtb(n){return [HT.terra,HT.portal,HT2.a,HT2.z].includes(n);}
+function htSpecialEtb(n){return [HT.terra,HT.portal,HT2.a,HT2.z,HT3.ashen].includes(n);}
 function htZeganaCounters(p,t){
   if(t.name!==HT2.z)return;
   const greatest=Math.max(0,...p.battlefield.filter(x=>x!==t&&isCreature(x.data)).map(x=>power(x)+(x.buffP||0)));
@@ -10362,9 +10424,10 @@ function htEtb(p,t,done){
   const reps=1+state.extra+throneExtra(p,t.data,t);
   htSeries(Array.from({length:reps},()=>next=>{
     if(t.name===HT.terra)return htDestroy(p,true,next);
+    if(t.name===HT3.ashen)return htAshen(p,next);
     if(t.name===HT.portal)return htSacChoices(oppsOf(p),3,t.name,x=>isCreature(x.data),next);
     if(t.name===HT2.a)return htAtraxa(p,next);
-    if(t.name===HT2.z){const n=Math.max(0,power(t)+(t.buffP||0));if(n)draw(p,n);log(t.name+': trekker '+n+' kort.',casterCls(p));checkGameOver();return next();}
+    if(t.name===HT2.z){const n=Math.max(0,p.battlefield.includes(t)?power(t)+(t.buffP||0):(t.htLastPower??power(t)+(t.buffP||0)));if(n)draw(p,n);log(t.name+': trekker '+n+' kort.',casterCls(p));checkGameOver();return next();}
     next();
   }),done);
 }
@@ -10374,7 +10437,8 @@ function htEnter(p,n,o=p,done=()=>{},phyrexian=false){
   if(o!==p)t.ownerId=o.id;
   if(!G.htEntries){
     if(!htSpecialEtb(n))resolveEtbTrigger(p,t.data,t);
-    htEtb(p,t,done);
+    if(dmgPromptQueue.active){dmgPromptQueue.afterDamage=()=>htEtb(p,t,done);}
+    else htEtb(p,t,done);
   }
   return t;
 }
@@ -10425,7 +10489,7 @@ function htHyper(p,done){
     const opts=[...new Set(q.hand.filter(n=>/Artifact|Creature|Enchantment|Land/.test(cardDB[n]?.type_line)))];
     const omni=htHas(q,'Omniscience')||opts.includes('Omniscience');
     const ai=opts.filter(n=>!(omni && [HT.koz,HT.titan,HT.agent].includes(n)) &&
-      !(/Legendary/.test(cardDB[n].type_line)&&htHas(q,n))).sort((a,b)=>{const pri=n=>n===HT2.n?-10:n===HT2.z?10:0;return pri(a)-pri(b);});
+      !(/Legendary/.test(cardDB[n].type_line)&&htHas(q,n))).sort((a,b)=>{const pri=n=>n===HT2.n?-30:n===HT3.surge?-20:n===HT.arch?-10:n===HT2.z?20:0;return pri(a)-pri(b);});
     htPick(q,HT.hyper+' — '+q.name,opts,0,1,ai,([n])=>{
       if(n){
         q.hand.splice(q.hand.indexOf(n),1);
@@ -10453,21 +10517,24 @@ function htFree(p,n,done){
   checkCastTriggers(p,data);resolveAnySpellCastTriggers();rhysticCheck(p);
   function finish(countered){
     if(countered){ if(G._bounceCounter){p.hand.push(n);G._bounceCounter=false;}else tyBury(p,n);return done(); }
-    if(n===HT.hyper)return htHyper(p,()=>{tyBury(p,n);done();});
-    finishCastResolution(p,n,data,0,{});done();
+    htResolve(p,n,data,done);
   }
+  htCastTrigger(p,n,()=>{
+  if(G.over)return done();
+  if(/this spell can.t be countered/i.test(data.oracle_text||''))return finish(false);
   if(chaliceCounters(data,0))return finish(true);
   if(G.mode!=='online')return attemptCounterAll(otherPlayer(p),p,data,false,finish);
   const q=otherPlayer(p), opt=findAvailableCounterspell(q,data);
   if(!opt)return finish(false);
   htPick(q,'Contre '+n+'?',[opt.name],0,1,[opt.name],a=>finish(a.length && performCounter(q,opt)));
+  },data);
 }
-function htCascade(p,done){
+function htCascade(p,done,mv=3){
   const seen=[];
   let hit;
   while(p.library.length){
     const n=p.library.shift(),d=cardDB[n];
-    if(d && !isLand(d) && d.cmc<3){hit=n;break;}
+    if(d && !isLand(d) && d.cmc<mv){hit=n;break;}
     seen.push(n);
   }
   const finish=cast=>{
@@ -10479,8 +10546,12 @@ function htCascade(p,done){
   htPick(p,'Cascade — kast gratis?',[hit],0,1,[hit],a=>finish(a.length));
 }
 function htCastTrigger(p,n,done,d=cardDB[n]){
-  if(n===HT.agent)return htCascade(p,()=>keCastTrigger(p,n,d,done));
-  keCastTrigger(p,n,d,done);
+  htHullCast(p,n,()=>{
+    const finish=()=>keCastTrigger(p,n,d,done);
+    if(n===HT.agent)return htCascade(p,finish,3);
+    if(n===HT3.wander)return htCascade(p,()=>htCascade(p,finish,8),8);
+    finish();
+  });
 }
 function htForetold(p,d){
   return p?.battlefield?.find(t=>t.name===HT.foretold && t.htUsed!==G.turn && (t.htTime||0)>=d.cmc);
@@ -10529,7 +10600,7 @@ function htResolve(p,n,d,done){
   }
   if(htSpecialEtb(n)){htEnter(p,n,p,done);return;}
   finishCastResolution(p,n,d,0,{});
-  done();
+  if(dmgPromptQueue.active)dmgPromptQueue.afterDamage=done;else done();
 }
 function htUpkeep(p,done){
   const tasks=[];
@@ -10620,6 +10691,7 @@ function keKinnan(p,t){
   },cards.join(' · '));return true;
 }
 function keExile(p,t){
+  htStormLastPower(t);if(t.name===HT2.z)t.htLastPower=power(t)+(t.buffP||0);
   const q=ownerOfPerm(t);if(!q)return false;
   onBecameTarget(p,t);
   if(!q.battlefield.includes(t))return false;
@@ -11901,6 +11973,7 @@ function nextArtEnchDestroy(){
   kill(theirs[0] || null);
 }
 function destroyPermanent(player, perm){
+  if(perm){htStormLastPower(perm);if(perm.name===HT2.z)perm.htLastPower=power(perm)+(perm.buffP||0);}
   try{ if(perm && !tyWill(player) && player.battlefield.includes(perm)) rkDeathHook(player, perm); }catch(e){}
   if(!perm) return;
   if(!isCreature(perm.data) && player.battlefield.includes(perm)){ try{ mbDeathHook(player, perm); }catch(e){} }
@@ -11912,6 +11985,7 @@ function destroyPermanent(player, perm){
 }
 function resolvePermanentDeath(player,perm){
   if(perm.name===HT.wurm)htToken(player,true);
+  if(perm.name===HT3.ashen)htAshen(player,()=>render());
   if(perm._earth && !perm.isToken){
     const gi = player.graveyard.lastIndexOf(perm.name);
     if(gi>=0){ player.graveyard.splice(gi,1); setTimeout(()=>{ if(!G || G.over) return; const back = putOnBattlefield(player, perm.name); back.tapped = true; back.sick = false; log(`🌍 ${perm.name} (earthbent) dør og kommer tilbake tappet.`, casterCls(player)); render(); }, 0); }
@@ -14998,7 +15072,7 @@ function castFromHand(player, cardName, onDone, opts){
         return;
       }
       maybeForkFirst(player, cardName, data, ()=>{
-        if([HT.hyper,HT.split,HT.dust,HT.terra,HT.portal,HT2.a,HT2.z,KE.need,KE.c].includes(cardName)){
+        if([HT.hyper,HT.split,HT.dust,HT.terra,HT.portal,HT2.a,HT2.z,HT3.ashen,KE.need,KE.c].includes(cardName)){
           htResolve(player,cardName,data,()=>{render();onDone(true);});return;
         }
         finishCastResolution(player, cardName, data, xVal, {omen: !!omenFace});
@@ -19431,9 +19505,9 @@ const TYRANNY2_DECK = "4 Bloodchief Ascension\n4 Waste Not\n4 Bandit's Talent\n4
     localStorage.setItem(FLAG, '1');
   }catch(e){}
 })();
-const HOSTILE_TAKEOVER = "4 Shardless Agent\n4 Hypergenesis\n3 As Foretold\n4 Incubation // Incongruity\n2 Atraxa, Grand Unifier\n2 Prime Speaker Zegana\n2 Elesh Norn, Mother of Machines\n2 It That Betrays\n2 Worldspine Wurm\n2 Terastodon\n1 Ulamog, the Infinite Gyre\n1 Kozilek, Butcher of Truth\n1 Archetype of Endurance\n3 Akroma's Memorial\n2 Portal to Phyrexia\n2 Omniscience\n2 All Is Dust\n4 Hickory Woodlot\n3 Saprazzan Skerry\n4 Botanical Sanctum\n4 Yavimaya Coast\n2 Breeding Pool\n2 Island\n2 Forest";
+const HOSTILE_TAKEOVER = "4 Shardless Agent\n4 Hypergenesis\n4 As Foretold\n4 Incubation // Incongruity\n4 Warstorm Surge\n3 Omniscience\n2 Prime Speaker Zegana\n2 It That Betrays\n2 Worldspine Wurm\n2 Archetype of Endurance\n2 Ashen Rider\n2 Hullbreaker Horror\n2 Maelstrom Wanderer\n4 Hickory Woodlot\n3 Saprazzan Skerry\n4 Botanical Sanctum\n4 Yavimaya Coast\n2 Breeding Pool\n3 Forest\n3 Island";
 (function seedHostileTakeover(){
-  const decks=loadMyDecks(), key='Hostile Takeover', flag='mana-table:seed:hostile-takeover:v2';
+  const decks=loadMyDecks(), key='Hostile Takeover', flag='mana-table:seed:hostile-takeover:v3';
   try{
     if(localStorage.getItem(flag))return;
     decks[key]=HOSTILE_TAKEOVER;
