@@ -1303,6 +1303,18 @@ const KNOWN_CARD_OVERRIDES = {
   "Ashen Rider": {"name": "Ashen Rider", "mana_cost": "{4}{W}{W}{B}{B}", "cmc": 8.0, "type_line": "Creature — Archon", "colors": ["B", "W"], "power": "5", "toughness": "5", "oracle_text": "Flying\nWhen this creature enters or dies, exile target permanent.", "is_land": false, "taps_for": []},
   "Hullbreaker Horror": {"name": "Hullbreaker Horror", "mana_cost": "{5}{U}{U}", "cmc": 7.0, "type_line": "Creature — Kraken Horror", "colors": ["U"], "power": "7", "toughness": "8", "oracle_text": "Flash\nThis spell can't be countered.\nWhenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand.", "is_land": false, "taps_for": []},
   "Maelstrom Wanderer": {"name": "Maelstrom Wanderer", "mana_cost": "{5}{G}{U}{R}", "cmc": 8.0, "type_line": "Legendary Creature — Elemental", "colors": ["G", "R", "U"], "power": "7", "toughness": "5", "oracle_text": "Creatures you control have haste.\nCascade, cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order. Then do it again.)", "is_land": false, "taps_for": []},
+  "Dauthi Voidwalker": {"name": "Dauthi Voidwalker", "mana_cost": "{B}{B}", "cmc": 2.0, "type_line": "Creature — Dauthi Rogue", "colors": ["B"], "power": "3", "toughness": "2", "oracle_text": "Shadow (This creature can block or be blocked by only creatures with shadow.)\nIf a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.\n{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.", "is_land": false, "taps_for": []},
+  "Notion Thief": {"name": "Notion Thief", "mana_cost": "{2}{U}{B}", "cmc": 4.0, "type_line": "Creature — Human Rogue", "colors": ["B", "U"], "power": "3", "toughness": "1", "oracle_text": "Flash\nIf an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card.", "is_land": false, "taps_for": []},
+  "Narset, Parter of Veils": {"name": "Narset, Parter of Veils", "mana_cost": "{1}{U}{U}", "cmc": 3.0, "type_line": "Legendary Planeswalker — Narset", "colors": ["U"], "power": null, "toughness": null, "oracle_text": "Each opponent can't draw more than one card each turn.\n−2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.", "is_land": false, "taps_for": [], "loyalty": 5, "abilities": ["-2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order."]},
+  "Dark Deal": {"name": "Dark Deal", "mana_cost": "{2}{B}", "cmc": 3.0, "type_line": "Sorcery", "colors": ["B"], "power": null, "toughness": null, "oracle_text": "Each player discards all the cards in their hand, then draws that many cards minus one.", "is_land": false, "taps_for": []},
+  "Whispering Madness": {"name": "Whispering Madness", "mana_cost": "{2}{U}{B}", "cmc": 4.0, "type_line": "Sorcery", "colors": ["B", "U"], "power": null, "toughness": null, "oracle_text": "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way.\nCipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.)", "is_land": false, "taps_for": []},
+  "Vicious Rumors": {"name": "Vicious Rumors", "mana_cost": "{B}", "cmc": 1.0, "type_line": "Sorcery", "colors": ["B"], "power": null, "toughness": null, "oracle_text": "Vicious Rumors deals 1 damage to each opponent. Each opponent discards a card, then mills a card. You gain 1 life.", "is_land": false, "taps_for": []},
+  "Talisman of Dominance": {"name": "Talisman of Dominance", "mana_cost": "{2}", "cmc": 2.0, "type_line": "Artifact", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}: Add {C}.\n{T}: Add {U} or {B}. This artifact deals 1 damage to you.", "is_land": false, "taps_for": ["C", "U", "B"]},
+  "Force of Despair": {"name": "Force of Despair", "mana_cost": "{1}{B}{B}", "cmc": 3.0, "type_line": "Instant", "colors": ["B"], "power": null, "toughness": null, "oracle_text": "If it's not your turn, you may exile a black card from your hand rather than pay this spell's mana cost.\nDestroy all creatures that entered this turn.", "is_land": false, "taps_for": []},
+  "Toxic Deluge": {"name": "Toxic Deluge", "mana_cost": "{2}{B}", "cmc": 3.0, "type_line": "Sorcery", "colors": ["B"], "power": null, "toughness": null, "oracle_text": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.", "is_land": false, "taps_for": []},
+  "Underground River": {"name": "Underground River", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}: Add {C}.\n{T}: Add {U} or {B}. This land deals 1 damage to you.", "is_land": true, "taps_for": ["C", "U", "B"]},
+  "Darkslick Shores": {"name": "Darkslick Shores", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {U} or {B}.", "is_land": true, "taps_for": ["U", "B"], "enters_tapped": false},
+  "Drowned Catacomb": {"name": "Drowned Catacomb", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "This land enters tapped unless you control an Island or a Swamp.\n{T}: Add {U} or {B}.", "is_land": true, "taps_for": ["U", "B"], "enters_tapped": false},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1803,6 +1815,18 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Dauthi Voidwalker": "cards/card-dauthi-voidwalker.jpg",
+  "Notion Thief": "cards/card-notion-thief.jpg",
+  "Narset, Parter of Veils": "cards/card-narset-parter-of-veils.jpg",
+  "Dark Deal": "cards/card-dark-deal.jpg",
+  "Whispering Madness": "cards/card-whispering-madness.jpg",
+  "Vicious Rumors": "cards/card-vicious-rumors.jpg",
+  "Talisman of Dominance": "cards/card-talisman-of-dominance.jpg",
+  "Force of Despair": "cards/card-force-of-despair.jpg",
+  "Toxic Deluge": "cards/card-toxic-deluge.jpg",
+  "Underground River": "cards/card-underground-river.jpg",
+  "Darkslick Shores": "cards/card-darkslick-shores.jpg",
+  "Drowned Catacomb": "cards/card-drowned-catacomb.jpg",
   "Warstorm Surge": "cards/card-warstorm-surge.jpg",
   "Ashen Rider": "cards/card-ashen-rider.jpg",
   "Hullbreaker Horror": "cards/card-hullbreaker-horror.jpg",
@@ -4660,6 +4684,7 @@ function tryPay(player, cost, forData){
 }
 
 function canAffordAtAll(player, card){
+  if(card?.name===GT.force && gtPitchCards(player).length && !castLimitBlocks(player))return true;
   if(card?.name===HT.split && card.htBack===undefined){
     return (G.active()===player && inMainPhase() && canAffordAtAll(player,htFace(player,false))) ||
       (sfTargets(player,['U','G']).length>0 && canAffordAtAll(player,htFace(player,true)));
@@ -4705,19 +4730,8 @@ function createPlayer(id, name, cards, isAI){
 }
 
 function draw(player,n,firstDrawOfStep=false){
-  n = n||1;
-  for(let i=0;i<n;i++){
-    if(G && G.players && !(firstDrawOfStep && i===0)){
-      const thief = oppsOf(player).find(o=>o && !o.lost && o.battlefield.some(p=>p.name==='Hullbreacher'));
-      if(thief){ makeTreasure(thief,'Hullbreacher'); continue; }
-    }
-    if(player.library.length===0){ player.lost = true; player.lossReason='ingen kort igjen å trekke'; continue; }
-    const drawnName = player.library.shift();
-    player.hand.push(drawnName);
-    markSeen(player, drawnName);
-    if(G) resolveDrawTriggers(player);
-    if(player.stats) player.stats.cardsDrawn++;
-  }
+  n = n??1;
+  for(let i=0;i<n;i++) gtDrawOne(player,firstDrawOfStep && i===0);
 }
 
 // Discards N cards from a hand. For the local human player (isMine — same check every other
@@ -4852,7 +4866,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
     data = Object.assign({}, data, {type_line: `${data.type_line} ${throneType}`});
     log(`${cardName}: ${player.name} velger ${throneType} — triggere fra ${throneType}-kreaturer utløses en ekstra gang.`, casterCls(player));
   }
-  const perm = { uid: uidCounter++, name:cardName, data, tapped:false, sick:true, damage:0 };
+  const perm = { uid: uidCounter++, name:cardName, data, tapped:false, sick:true, damage:0, gtEntered:G?.turn };
   if(xVal) perm._x = xVal;
   if(throneType) perm._throneType = throneType;
   if(/enters with x charge counters/i.test(data.oracle_text||'')){ perm.chargeCounters = xVal||0; log(`${cardName} kommer inn med ${perm.chargeCounters} tellere: spells med mana value ${perm.chargeCounters} counteres.`, casterCls(player)); }
@@ -4926,7 +4940,8 @@ function putOnBattlefield(player, cardName, knownData, xVal){
   if(['Hickory Woodlot','Saprazzan Skerry'].includes(cardName)){
     perm.htDepletion=2;perm.tapped=true;
   }
-  if(cardName==='Botanical Sanctum' && player.battlefield.filter(t=>isLand(t.data)).length>3)perm.tapped=true;
+  if(['Botanical Sanctum','Darkslick Shores'].includes(cardName) && player.battlefield.filter(t=>isLand(t.data)).length>3)perm.tapped=true;
+  if(cardName==='Drowned Catacomb' && !player.battlefield.some(t=>t!==perm && (['Island','Swamp'].includes(t.name)||/\b(Island|Swamp)\b/.test(t.data.type_line||''))))perm.tapped=true;
   if(G.htEntries){
     // Hypergenesis puts permanents onto the battlefield one at a time.
     perm.htNornState=htNornState(player,perm);
@@ -6082,6 +6097,7 @@ function sigilBounce(controller, defender){
 }
 function onCreatureDamagedOpponent(owner, srcPerm, amount, defender){
   if(!srcPerm || !srcPerm.uid || !(amount>0) || G.over) return;
+  if(G._inCombatDmg && srcPerm.gtCipher)gtCipherHit(owner,srcPerm,srcPerm.gtCipher);
   // Ancient Copper Dragon: "roll a d20. You create a number of Treasure tokens equal to the result."
   // Old Gnawbone: "Whenever a creature you control deals combat damage to a player, create that many Treasure tokens."
   if(G._inCombatDmg && isCreature(srcPerm.data)){
@@ -8664,6 +8680,7 @@ function btManaUnit(player, p){
 function btCanUse(player, perm){
   if(rgCan(player,perm)) return true;
   if(!perm || !G) return false;
+  if(gtCanUse(player,perm))return true;
   if(tyCanLevel(player,perm)) return true;
   if(knCanUse(player, perm)) return true;
   if(mbCanUse(player, perm)) return true;
@@ -8674,6 +8691,7 @@ function btCanUse(player, perm){
   return false;
 }
 function btPrompt(player, perm){
+  if(gtCanUse(player,perm))return gtActivate(player,perm);
   if(rgCan(player,perm)) return rgPrompt(player,perm);
   if(tyCanLevel(player,perm)){
     btButtons(perm.name,null,[{label:'Nivå '+((perm.tyLevel||1)+1)+' '+tyLevelCost(perm),fn:()=>{tyLevel(player,perm);render();}},{label:'Avbryt',fn:()=>{}}]);
@@ -9591,6 +9609,7 @@ function tyFlush(){
 }
 // Track actual entries, even if another card left the graveyard in the same action.
 function tyBury(p,...names){
+  if(gtVoidSource(p)){ (p.gtVoid??=[]).push(...names); (p.exile??=[]).push(...names); return p.exile.length; }
   if(tyWill(p)){
     p.exile=p.exile||[];
     return p.exile.push(...names);
@@ -10510,14 +10529,14 @@ function htHyper(p,done){
   }
   choose();
 }
-function htFree(p,n,done){
+function htFree(p,n,done,o=p,copy=false){
   const data=cardDB[n];
-  if(castLimitBlocks(p) || G.spellLockTurn===G.turn){ (p.exile??=[]).push(n); return done(); }
+  if(castLimitBlocks(p) || G.spellLockTurn===G.turn){ if(!copy)(o.exile??=[]).push(n); return done(); }
   p.stats.spellsCast++;markPlayed(p,n);log(p.name+' kaster '+n+' gratis.',casterCls(p));
   checkCastTriggers(p,data);resolveAnySpellCastTriggers();rhysticCheck(p);
   function finish(countered){
-    if(countered){ if(G._bounceCounter){p.hand.push(n);G._bounceCounter=false;}else tyBury(p,n);return done(); }
-    htResolve(p,n,data,done);
+    if(countered){ if(G._bounceCounter){if(!copy)o.hand.push(n);G._bounceCounter=false;}else if(!copy)tyBury(o,n);return done(); }
+    htResolve(p,n,data,done,o,copy);
   }
   htCastTrigger(p,n,()=>{
   if(G.over)return done();
@@ -10588,8 +10607,8 @@ function htSplit(p,back,done){
     done();
   });
 }
-function htResolve(p,n,d,done){
-  const finish=()=>{tyBury(p,n);checkGameOver();done();};
+function htResolve(p,n,d,done,o=p,copy=false){
+  const finish=()=>{if(!copy)tyBury(o,n);checkGameOver();done();};
   if(n===KE.need)return keNeed(p,finish);
   if(n===KE.c)return keCommand(p,d,finish);
   if(n===HT.hyper)return htHyper(p,finish);
@@ -10598,8 +10617,8 @@ function htResolve(p,n,d,done){
     const all=livePlayers().flatMap(q=>q.battlefield.filter(t=>effectiveColors(q,t).length).map(t=>[q,t]));
     htSacGroup(all,n);return finish();
   }
-  if(htSpecialEtb(n)){htEnter(p,n,p,done);return;}
-  finishCastResolution(p,n,d,0,{});
+  if(htSpecialEtb(n)){htEnter(p,n,o,done);return;}
+  finishCastResolution(p,n,d,0,{owner:o,copy});
   if(dmgPromptQueue.active)dmgPromptQueue.afterDamage=done;else done();
 }
 function htUpkeep(p,done){
@@ -10870,6 +10889,159 @@ function keCommand(p,d,done){
   htSeries(tasks,done);
 }
 
+// Grand Theft Magic — draw replacements, wheels, cipher and void counters.
+const GT={thief:'Notion Thief',hull:'Hullbreacher',narset:'Narset, Parter of Veils',box:"Teferi's Puzzle Box",crawler:'Psychosis Crawler',void:'Dauthi Voidwalker',deal:'Dark Deal',madness:'Whispering Madness',rumors:'Vicious Rumors',force:'Force of Despair',deluge:'Toxic Deluge'};
+function gtEngine(p){return p.battlefield.some(t=>[GT.thief,GT.hull,GT.narset].includes(t.name));}
+function gtDrawOne(p,first=false,applied=new Set()){
+  if(G?.players){
+    if(p.gtDrawTurn!==G.turn){p.gtDrawTurn=G.turn;p.gtDrawn=0;}
+    if(p.gtDrawn>=1 && oppsOf(p).some(q=>q.battlefield.some(t=>t.name===GT.narset)))return;
+    if(!first){
+      const replacements=oppsOf(p).filter(q=>!q.lost).flatMap(q=>q.battlefield.filter(t=>[GT.thief,GT.hull].includes(t.name)&&!applied.has(t.uid)).map(t=>({q,t})));
+      // Deterministic affected-player choice: deny a Crawler's draw damage when possible.
+      replacements.sort((a,b)=>Number(b.t.name===GT.hull)-Number(a.t.name===GT.hull));
+      if(replacements.length){
+        const {q,t}=replacements[0];applied.add(t.uid);
+        if(t.name===GT.hull)makeTreasure(q,GT.hull);else gtDrawOne(q,false,applied);
+        return;
+      }
+    }
+  }
+  if(!p.library.length){p.lost=true;p.lossReason='ingen kort igjen å trekke';return;}
+  const name=p.library.shift();p.hand.push(name);markSeen(p,name);
+  if(G){p.gtDrawn=(p.gtDrawn||0)+1;resolveDrawTriggers(p);}
+  if(p.stats)p.stats.cardsDrawn++;
+}
+function gtVoidSource(p){return G?.players?.some(q=>q!==p&&!q.lost&&q.battlefield.some(t=>t.name===GT.void));}
+function gtVoids(p){
+  return oppsOf(p).flatMap(q=>[...new Set(q.gtVoid||[])].filter(name=>q.exile?.includes(name)&&cardDB[name]).map(name=>({name,ownerId:q.id,label:name+' ('+q.name+')'})));
+}
+function gtCanUse(p,t){return t?.name===GT.void&&!clarionLock()&&!t.tapped&&(!t.sick||hasHaste(p,t))&&gtVoids(p).length>0;}
+function gtCanPlay(p,a){
+  if(a.turn!==G.turn||G.over||castLimitBlocks(p)||G.spellLockTurn===G.turn)return false;
+  const q=G.players.find(q=>q.id===a.ownerId),d=cardDB[a.name];
+  if(!d||!q?.exile?.includes(a.name))return false;
+  const main=G.active()===p&&inMainPhase();
+  return isLand(d)?main&&p.landsPlayedThisTurn<maxLandDrops(p):main||isInstantSpeed(d,p);
+}
+function gtPlay(p,a){
+  if(!gtCanPlay(p,a))return;
+  const q=G.players.find(q=>q.id===a.ownerId);q.exile.splice(q.exile.indexOf(a.name),1);
+  const vi=(q.gtVoid||[]).indexOf(a.name);if(vi>=0)q.gtVoid.splice(vi,1);
+  p.gtAccess=p.gtAccess.filter(x=>x!==a);
+  if(isLand(cardDB[a.name])){
+    p.hand.push(a.name);
+    if(playLand(p,a.name)){const t=p.battlefield.findLast(t=>t.name===a.name);if(t)t.ownerId=q.id;}
+    else{p.hand.splice(p.hand.lastIndexOf(a.name),1);q.exile.push(a.name);}
+    render();return;
+  }
+  htFree(p,a.name,()=>render(),q);
+}
+function gtActivate(p,t){
+  if(!gtCanUse(p,t))return;
+  const options=gtVoids(p), sorted=options.slice().sort((a,b)=>rkCardValue(b.name)-rkCardValue(a.name));
+  htPick(p,GT.void+' — velg kort med void counter',options,1,1,sorted,([a])=>{
+    if(!a||!gtCanUse(p,t))return;
+    const q=G.players.find(q=>q.id===a.ownerId),i=q.gtVoid.indexOf(a.name);
+    if(i<0)return;
+    arSacrifice(p,t,GT.void);
+    // The selected card keeps its void counter until it leaves exile.
+    const grant={...a,turn:G.turn};
+    (p.gtAccess??=[]).push(grant);
+    log(GT.void+': '+p.name+' kan spille '+a.name+' gratis denne turen.',casterCls(p));
+    if(p.isAI&&gtCanPlay(p,grant))gtPlay(p,grant);
+    render();
+  });
+}
+function gtAi(p){
+  for(const a of (p.gtAccess||[]).slice())if(gtCanPlay(p,a))gtPlay(p,a);
+  for(const t of p.battlefield.slice())if(gtCanUse(p,t)&&gtVoids(p).some(a=>cardDB[a.name].cmc>=4))gtActivate(p,t);
+}
+function gtWheel(p,deal){
+  const seats=[p,...oppsOf(p)], counts=seats.map(q=>q.hand.length),max=Math.max(...counts);
+  seats.forEach(q=>{const names=q.hand.splice(0);tyDiscard(q,...names);});
+  seats.forEach((q,i)=>draw(q,deal?Math.max(0,counts[i]-1):max));
+  log((deal?GT.deal:GT.madness)+': alle forkaster hånden og trekker nye kort.',casterCls(p));
+  G.players.forEach(checkDeaths);checkGameOver();
+}
+function gtCipherHit(p,t,count=1){
+  if(count<=0||G.over)return;
+  const next=()=>{render();gtCipherHit(p,t,count-1);};
+  const go=()=>htFree(p,GT.madness,next,p,true);
+  if(rkAsk(p))btButtons(GT.madness,'Cipher: kast en gratis kopi?',[{label:'Kast kopi',fn:go},{label:'Pass',fn:next}]);
+  else if(gtEngine(p)||p.hand.length<=2)go();
+}
+function gtBeforeCombat(attacker,done){
+  if(!attacker.battlefield.some(t=>isCreature(t.data)&&t.gtEntered===G.turn))return done();
+  const defenders=oppsOf(attacker).filter(p=>p.hand.includes(GT.force)&&canAffordAtAll(p,cardDB[GT.force]));
+  htSeries(defenders.map(p=>next=>{
+    if(!attacker.battlefield.some(t=>isCreature(t.data)&&t.gtEntered===G.turn))return next();
+    if(rkAsk(p))btButtons('Før kamp — '+attacker.name,'Vil du kaste Force of Despair før angripere erklæres?',[
+      {label:'Kast Force of Despair',fn:()=>castFromHand(p,GT.force,()=>{render();next();})},
+      {label:'Pass',fn:next}
+    ]);
+    else if(p.isAI&&gtCastMakesSense(p,cardDB[GT.force]))castFromHand(p,GT.force,()=>next());
+    else next();
+  }),done);
+}
+function gtPitchCards(p){return G&&G.active()!==p?p.hand.filter(n=>n!==GT.force&&(cardDB[n]?.colors||[]).includes('B')).concat(p.hand.filter(n=>n===GT.force).slice(1)):[];}
+function gtDelugeX(p){
+  let best=0,score=0;
+  for(let x=1;x<p.life;x++){
+    let val=-x*.75;
+    for(const q of G.players)for(const t of q.battlefield)if(isCreature(t.data)&&toughness(t)+(t.buffT||0)<=x)val+=(q===p?-1:1)*aiPermValue(q,t);
+    if(val>score){best=x;score=val;}
+  }
+  return best;
+}
+function gtCastMakesSense(p,d){
+  if([GT.deal,GT.madness].includes(d.name))return gtEngine(p)||p.hand.length<=2||p.battlefield.some(t=>t.name===GT.void)&&oppsOf(p).some(q=>q.hand.length>=4);
+  if(d.name===GT.box)return gtEngine(p)||p.battlefield.some(t=>t.name===GT.crawler);
+  if(d.name===GT.force)return oppsOf(p).some(q=>q.battlefield.some(t=>isCreature(t.data)&&t.gtEntered===G.turn&&aiPermValue(q,t)>=6));
+  if(d.name===GT.deluge)return gtDelugeX(p)>0;
+  if(d.name===GT.crawler)return p.hand.length>1;
+  return null;
+}
+function gtSpell(p,d){
+  if(d.name===GT.deal||d.name===GT.madness){
+    gtWheel(p,d.name===GT.deal);
+    if(d.name===GT.madness&&!d._gtCopy){
+      const owner=G.players.find(q=>q.id===d._gtOwnerId)||p;
+      const creatures=p.battlefield.filter(t=>isCreature(t.data));
+      const ai=creatures.slice().sort((a,b)=>Number(b.name===GT.void)-Number(a.name===GT.void));
+      htPick(p,GT.madness+' — encode på en skapning?',creatures,0,1,ai,([t])=>{
+        if(t){(owner.exile??=[]).push(d.name);t.gtCipher=(t.gtCipher||0)+1;log(GT.madness+' kodet på '+t.name,casterCls(p));}
+        else tyBury(owner,d.name);
+      });
+    }return true;
+  }
+  if(d.name===GT.rumors){
+    const others=oppsOf(p);
+    G.tyResolving=true;
+    htSeries(others.map(q=>next=>tyPickDiscard(q,1,false,d.name,idx=>{
+      q.life--;if(idx.length)tyDiscard(q,q.hand.splice(idx[0],1)[0]);tyBury(q,...q.library.splice(0,1));next();
+    })),()=>{gainLife(p,1,d.name);G.tyResolving=false;checkGameOver();render();const resume=G.tyResume;delete G.tyResume;if(resume)resume();});
+    return true;
+  }
+  if(d.name===GT.narset){
+    if(!/look at the top four/i.test(d.oracle_text||''))return false;
+    const top=p.library.splice(0,4),items=top.filter(n=>!isCreature(cardDB[n]||{})&&!isLand(cardDB[n]||{}));
+    htPick(p,GT.narset+' — velg ett kort',items,0,1,items.slice().sort((a,b)=>rkCardValue(b)-rkCardValue(a)),([name])=>{
+      if(name){p.hand.push(name);top.splice(top.indexOf(name),1);log(GT.narset+': '+name+' til hånden.',casterCls(p));}p.library.push(...top);render();
+    });return true;
+  }
+  if(d.name===GT.force){
+    const targets=G.players.flatMap(q=>q.battlefield.filter(t=>isCreature(t.data)&&t.gtEntered===G.turn&&!hasKeywordEffective(q,t,'indestructible')).map(t=>[q,t]));
+    targets.forEach(([q,t])=>{if(q.battlefield.includes(t))destroyPermanent(q,t);});
+    log(GT.force+': '+targets.length+' nye skapninger ødelegges.',casterCls(p));checkGameOver();return true;
+  }
+  if(d.name===GT.deluge){
+    const x=d._gtX||0;G.players.forEach(q=>q.battlefield.filter(t=>isCreature(t.data)).forEach(t=>t.gtDeluge=(t.gtDeluge||0)+x));
+    G.players.forEach(checkDeaths);log(GT.deluge+': alle skapninger får -'+x+'/-'+x+'.',casterCls(p));return true;
+  }
+  return false;
+}
+
 function landfallReps(player){
   return 1 + player.battlefield.filter(p=>/if a land (?:or bird you control )?(?:you control )?entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time/i.test(p.data.oracle_text||'')).length;
 }
@@ -11129,7 +11301,7 @@ function checkBattleDefeats(player){
 // the many `power(perm)+(perm.buffP||0)` call sites — every one of those already adds this in
 // automatically as a result, with no other code needing to know counters exist.
 function power(perm){ const p = parseInt(perm.data.power,10); return (Number.isFinite(p) ? p : 0) + (perm.counters||0) + staticPTBonus(perm).p; }
-function toughness(perm){ const t = parseInt(perm.data.toughness,10); return (Number.isFinite(t) ? t : 0) + (perm.counters||0) - (perm.minusT||0) + staticPTBonus(perm).t; }
+function toughness(perm){ const t = parseInt(perm.data.toughness,10); return (Number.isFinite(t) ? t : 0) + (perm.counters||0) - (perm.minusT||0) - (perm.gtDeluge||0) + staticPTBonus(perm).t; }
 
 function otherPlayer(p){
   if(!G || G.players.length<=2) return p===G.players[0] ? G.players[1] : G.players[0];
@@ -11266,6 +11438,7 @@ function resolveSpellEffect(caster, card, finishSpell){
   let text = card.oracle_text || '';
   if(card.name===KE.need){keNeed(caster,()=>render());return;}
   if(card.name===KE.c){keCommand(caster,card,()=>render());return;}
+  if(gtSpell(caster,card)) return;
   if(tySpell(caster,card,finishSpell)) return;
   if(hydraSpell(caster, card)) return;
   if(nivSpell(caster, card)) return;
@@ -11874,7 +12047,7 @@ function resolveWrathfulTriggers(player){
 function checkDeaths(player){
   smaugDamageCheck(player);
   resolveWrathfulTriggers(player);
-  const dead = player.battlefield.filter(p=>isCreature(p.data) && (p.damage >= (toughness(p)+(p.buffT||0))) && !hasKeywordEffective(player, p, 'indestructible'));
+  const dead = player.battlefield.filter(p=>isCreature(p.data) && ((toughness(p)+(p.buffT||0)<=0 || (p.damage >= (toughness(p)+(p.buffT||0)) && !hasKeywordEffective(player,p,'indestructible')))));
   // Explicit death line — otherwise a creature that dies to first-strike damage (and so never
   // gets to swing back in the regular step) just silently vanishes from the log with nothing
   // explaining why, which read as a bug rather than the correct first-strike/gang-block rule.
@@ -11973,13 +12146,14 @@ function nextArtEnchDestroy(){
   kill(theirs[0] || null);
 }
 function destroyPermanent(player, perm){
+  const gtExiled=perm && !perm.isToken && gtVoidSource(htOwner(player,perm));
   if(perm){htStormLastPower(perm);if(perm.name===HT2.z)perm.htLastPower=power(perm)+(perm.buffP||0);}
-  try{ if(perm && !tyWill(player) && player.battlefield.includes(perm)) rkDeathHook(player, perm); }catch(e){}
+  try{ if(perm && !gtExiled && !tyWill(player) && player.battlefield.includes(perm)) rkDeathHook(player, perm); }catch(e){}
   if(!perm) return;
   if(!isCreature(perm.data) && player.battlefield.includes(perm)){ try{ mbDeathHook(player, perm); }catch(e){} }
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
   if(!perm.isToken) tyBury(htOwner(player,perm),perm.cardName || perm.name);
-  if(tyWill(htOwner(player,perm))) return;
+  if(gtExiled || tyWill(htOwner(player,perm))) return;
   tyDeath(player,perm);
   resolvePermanentDeath(player,perm);
 }
@@ -13336,6 +13510,7 @@ function aiInstantRemovalVsAttack(ai, attacker){
   if(aiLevel(ai) < 2) return null;
   const atts = G.attackers.map(uid=>attacker.battlefield.find(x=>x.uid===uid)).filter(Boolean);
   if(!atts.length) return null;
+  if(ai.hand.includes(GT.force)&&canAffordAtAll(ai,cardDB[GT.force])&&atts.some(t=>t.gtEntered===G.turn&&aiPermValue(attacker,t)>=7))return GT.force;
   const threat = Math.max(...atts.map(a=>aiPermValue(attacker,a)));
   const incoming = atts.reduce((s,a)=>s+Math.max(0,power(a)+(a.buffP||0)),0);
   // Aetherize: every attacker back to hand (no target, so Mistcutter's protection doesn't help).
@@ -14590,6 +14765,7 @@ function resolveCopyArtifact(player, perm){
 function finishCastResolution(player, cardName, data, xVal, fopts){
   if(isCreature(data) || /Artifact|Enchantment|Planeswalker|Battle/i.test(data.type_line)){
     const newPerm = putOnBattlefield(player, cardName, data, xVal);
+    if(fopts?.owner && fopts.owner!==player)newPerm.ownerId=fopts.owner.id;
     if(data._warp){ newPerm.warped = true; newPerm.cardName = cardName; }
     if(data._impending){ newPerm.timeCounters = data._impending; newPerm.fullData = cardDB[cardName]; }
     if(/^\s*enchant creature/i.test(data.oracle_text||'')) attachAuraAndExile(player, newPerm);
@@ -14613,10 +14789,12 @@ function finishCastResolution(player, cardName, data, xVal, fopts){
       log(`${cardName} stokkes tilbake i biblioteket (omen).`, 'l-sys');
     } else {
       if(cardName==="Yawgmoth's Will") player.willTurn=G.turn;
-      if(cardName==='Smallpox' || cardName==='Delirium Skeins'){
+      if(cardName===GT.madness || fopts?.copy){ /* cipher handles its own zone; copies cease to exist */ }
+      else if(cardName==='Smallpox' || cardName==='Delirium Skeins'){
         finishSpell=()=>tyBury(player,cardName);
-      } else tyBury(player,cardName);
+      } else tyBury(fopts?.owner||player,cardName);
     }
+    if(cardName===GT.madness)data={...data,_gtCopy:!!fopts?.copy,_gtOwnerId:fopts?.owner?.id};
     G._currentSpellColors = data.colors || [];
     try{ resolveSpellEffect(player, xVal ? Object.assign({}, data, {_x: xVal}) : data, finishSpell); } finally { G._currentSpellColors = null; }
     if(!/^\s*copy target instant or sorcery spell/i.test(data.oracle_text||'')) G.lastInstSorc = {data, turn: G.turn};
@@ -14951,7 +15129,24 @@ function castFromHand(player, cardName, onDone, opts){
     }
     data=htFace(player,opts.htBack);
   }
-  const castReq = effectiveManaReq(player, data);
+  if(cardName===GT.force && opts.gtPitch===undefined && gtPitchCards(player).length){
+    const normal=tryPayReq(player,effectiveManaReq(player,data),data)!==null;
+    if(rkAsk(player)){
+      const choices=gtPitchCards(player).map(name=>({label:'Eksiler '+name+' (gratis)',fn:()=>castFromHand(player,cardName,onDone,{...opts,gtPitch:name})}));
+      if(normal)choices.unshift({label:'Betal {1}{B}{B}',fn:()=>castFromHand(player,cardName,onDone,{...opts,gtPitch:false})});
+      choices.push({label:'Avbryt',fn:()=>onDone(false)});btButtons(cardName,'Velg betalingsmåte',choices);return true;
+    }
+    opts.gtPitch=normal?false:gtPitchCards(player).sort((a,b)=>rkCardValue(a)-rkCardValue(b))[0];
+  }
+  if(cardName===GT.deluge && opts.gtX===undefined){
+    if(rkAsk(player)){
+      const max=Math.max(0,player.life-1), input=window.prompt('Toxic Deluge: Hvor mange liv vil du betale? (0–'+max+')','3'), x=Number(input);
+      if(input===null||!Number.isInteger(x)||x<0||x>max){onDone(false);return false;}
+      opts.gtX=x;
+    }else opts.gtX=gtDelugeX(player);
+  }
+  if(cardName===GT.deluge)data={...data,_gtX:opts.gtX||0};
+  const castReq = effectiveManaReq(player, opts.gtPitch?{...data,mana_cost:'{0}',cmc:0}:data);
   // Spree cast from hand (not as a counter): pay for the chosen extra modes; the spell then
   // resolves as just those modes' text.
   if(spreeModes(data).length){
@@ -15023,7 +15218,11 @@ function castFromHand(player, cardName, onDone, opts){
   const source=opts.fromWill?player.graveyard:player.hand;
   const idx=source.indexOf(cardName);
   if(idx<0){ onDone(false); return false; }
+  if(opts.gtPitch && !gtPitchCards(player).includes(opts.gtPitch)){onDone(false);return false;}
+  if(cardName===GT.deluge && (player.life<=data._gtX)){onDone(false);return false;}
   source.splice(idx,1);
+  if(opts.gtPitch){player.hand.splice(player.hand.indexOf(opts.gtPitch),1);(player.exile??=[]).push(opts.gtPitch);log(GT.force+': eksilerer '+opts.gtPitch,casterCls(player));}
+  if(cardName===GT.deluge)player.life-=data._gtX;
   if(!opts.fromWill) consumeTax(player, cardName);
   const foretold=htForetold(player,data);
   if(foretold && !hasOmniscience(player) && !firesFree(player,data))foretold.htUsed=G.turn;
@@ -15099,6 +15298,7 @@ function untapAll(player){
 
 function startTurn(){
   G.turn++;
+  G.players.forEach(q=>q.battlefield.forEach(t=>{delete t.gtDeluge;}));
   const p = G.active();
   G._omniLoops = 0;
   clearPhaseMana();
@@ -15126,7 +15326,7 @@ function startTurn(){
       tyTalentStep(p,true);
       if(G.over) return;
       log(`${p.name} trekker et kort.`, casterCls(p));
-      if(G.players.some(pl=>pl.battlefield.some(x=>/at the beginning of each player's draw step, that player puts the cards in their hand on the bottom/i.test(x.data.oracle_text||'')))){
+      for(const box of G.players.flatMap(pl=>pl.battlefield.filter(x=>x.name===GT.box))){
         const n = p.hand.length;
         p.library.push(...p.hand.splice(0));
         log(`Teferi's Puzzle Box: ${p.name} legger ${n} kort under biblioteket og trekker ${n} nye.`, casterCls(p));
@@ -15363,7 +15563,7 @@ function makeTokenPerm(colorWord, p, t, subtype, keywordsStr){
     colors: colorLetters,
     power:String(p), toughness:String(t), oracle_text: keywords.join(', '), is_land:false, taps_for:[]
   };
-  return { uid: uidCounter++, name: tokenName, data: tokenData, tapped:false, sick:true, damage:0, isToken:true };
+  return { uid: uidCounter++, name: tokenName, data: tokenData, tapped:false, sick:true, damage:0, isToken:true, gtEntered:G?.turn };
 }
 
 // "At the beginning of each upkeep, create a 1/1 red and green Dragon creature token with flying
@@ -15687,6 +15887,7 @@ function aiLevel(player){
 function canBlockAttacker(defender, blocker, attackerOwner, attacker){
   if(!blocker || !isCreature(blocker.data) || blocker.tapped || blocker.keNoCombat===G.turn) return false;
   if(attacker.unblockableTurn===G.turn) return false;
+  if(hasKeywordEffective(attackerOwner,attacker,'shadow')!==hasKeywordEffective(defender,blocker,'shadow')) return false;
   { const pm = (attacker.data.oracle_text||'').match(/can'?t be blocked by creatures with power (\d+) or less/i); if(pm && (power(blocker)+(blocker.buffP||0)) <= parseInt(pm[1],10)) return false; }
   if(/(?:^|\n)intimidate\b/i.test(attacker.data.oracle_text||'')){
     const ac = attacker.data.colors||[]; const bc = (typeof effectiveColors==='function' ? effectiveColors(defender, blocker) : blocker.data.colors) || [];
@@ -16080,7 +16281,7 @@ function aiSweeperIsGood(player, data){
   }
   return theirLoss - myLoss >= (aiLevel(player)>=2 ? 3 : 1);
 }
-function isSweeperData(data){ return /deals? \d+ damage to each (?:non-dragon )?creature|destroy all creatures|destroy all (?:non-)?dragon creatures/i.test((data&&data.oracle_text)||''); }
+function isSweeperData(data){ if(data?.name===GT.force)return false; return /deals? \d+ damage to each (?:non-dragon )?creature|destroy all creatures|destroy all (?:non-)?dragon creatures/i.test((data&&data.oracle_text)||''); }
 
 // Maze of Ith & co. for the AI defender (Vanskelig+): take the most dangerous attacker that the
 // planned blocks don't already stop out of combat.
@@ -16460,6 +16661,7 @@ function rkCastMakesSense(player, data){
   return null;
 }
 function aiCastMakesSense(player, data){
+  const gt=gtCastMakesSense(player,data);if(gt!==null)return gt;
   if(data.name===HT.hyper || data.name===HT.split)return true;
   if(data.name===HT.dust)return oppsOf(player).some(q=>q.battlefield.some(t=>effectiveColors(q,t).length)) &&
     (htHas(player,HT.thief) || !player.battlefield.some(t=>isCreature(t.data)&&effectiveColors(player,t).length));
@@ -16572,6 +16774,14 @@ function aiPickCastable(player){
     if(canAffordAtAll(player, d) && aiCastMakesSense(player, d)) candidates.push({name: n+'@@adv', data: d});
   });
   if(!candidates.length) return null;
+  if(player.hand.some(n=>[GT.deal,GT.madness,GT.box].includes(n))){
+    const engine=candidates.find(c=>[GT.thief,GT.hull,GT.narset].includes(c.name) && !gtEngine(player));
+    if(engine)return engine.name;
+  }
+  if(gtEngine(player)){
+    const wheel=candidates.find(c=>[GT.deal,GT.madness,GT.box].includes(c.name)&&gtCastMakesSense(player,c.data));
+    if(wheel)return wheel.name;
+  }
   const lvl = aiLevel(player);
   // Ramp first while short on lands: land-fetching spells (and omen ramp) also trigger landfall.
   if(lvl>=1){
@@ -16746,6 +16956,7 @@ function runAITurn(){
     try{ aiKnPack(ai); }catch(e){}
     try{ aiMbPack(ai); }catch(e){}
     if(!G.over) aiTyPack(ai);
+    if(!G.over) gtAi(ai);
     if(!G.over) aiRgPack(ai);
     try{ aiSfPack(ai); }catch(e){}
     try{ keAi(ai); }catch(e){console.error(e);}
@@ -16787,6 +16998,8 @@ function runAITurn(){
       if(G.over) return;
       aiStation(ai);
       clearPhaseMana();
+      gtBeforeCombat(ai,()=>{
+      if(G.over)return;
       try{ beginCombatTriggers(ai); }catch(e){}
       const attackerUids = aiChooseAttackers(ai);
       if(attackerUids.length){
@@ -16801,6 +17014,7 @@ function runAITurn(){
         }
       }
       finishTurn();
+      });
     }, 500);
   });
 }
@@ -17892,6 +18106,17 @@ function renderZone(player, isTop){
       topWrap.appendChild(card);
       zone.appendChild(el('div','field-label', isL ? 'Øverste kort i biblioteket — klikk for å spille landet' : isBird ? 'Øverste kort i biblioteket — klikk for å kaste fuglen' : 'Øverste kort i biblioteket (vist)'));
       zone.appendChild(topWrap);
+    }
+    const gtPlayable=(player.gtAccess||[]).filter(a=>a.turn===G.turn);
+    if(gtPlayable.length){
+      const wrap=el('div','hand');
+      for(const a of gtPlayable){
+        const fake={uid:'gt'+Math.random(),name:a.name,data:cardDB[a.name]||unknownCardData(a.name)};
+        const ok=gtCanPlay(player,a);
+        const card=renderCard(fake,{onClick:()=>ok?gtPlay(player,a):showDetail(fake)});
+        if(!ok)card.classList.add('unplayable');wrap.appendChild(card);
+      }
+      zone.appendChild(el('div','field-label','Dauthi Voidwalker — spill fra eksil denne turen'));zone.appendChild(wrap);
     }
     if(myTurn && tyWill(player)){
       const spells=player.graveyard.filter(n=>!isLand(cardDB[n]||{}));
@@ -19517,6 +19742,8 @@ const HOSTILE_TAKEOVER = "4 Shardless Agent\n4 Hypergenesis\n4 As Foretold\n4 In
 })();
 const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llanowar Elves\n4 Basalt Monolith\n3 Malevolent Rumble\n2 Time of Need\n2 Energy Refractor\n1 Staff of Domination\n1 Sol Ring\n2 Glaring Fleshraker\n1 Devourer of Destiny\n2 It That Betrays\n1 Ulamog, the Infinite Gyre\n1 Ulamog, the Ceaseless Hunger\n2 All Is Dust\n2 Kozilek's Command\n1 Echoes of Eternity\n4 Tropical Island\n4 Botanical Sanctum\n4 Yavimaya Coast\n2 Breeding Pool\n2 Eldrazi Temple\n5 Forest\n2 Island";
 (function seedKinnanEldrazi(){try{const flag="mana-table:seed:kinnan-eldrazi:v2";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Kinnan Eldrazi"]=KINNAN_ELDRAZI_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
+const GRAND_THEFT_DECK = "4 Dauthi Voidwalker\n4 Notion Thief\n3 Hullbreacher\n2 Psychosis Crawler\n1 Narset, Parter of Veils\n4 Dark Deal\n3 Teferi's Puzzle Box\n2 Whispering Madness\n1 Vicious Rumors\n4 Dark Ritual\n2 Talisman of Dominance\n1 Sol Ring\n4 Sheoldred's Edict\n2 Force of Despair\n1 Toxic Deluge\n4 Underground River\n4 Darkslick Shores\n4 Drowned Catacomb\n7 Swamp\n3 Island";
+(function seedGrandTheft(){try{const flag="mana-table:seed:grand-theft:v1";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Grand Theft Magic"]=GRAND_THEFT_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SIMIC_FUN_DECK = "4 Noble Hierarch\n4 Nomads en-Kor\n1 Shaman en-Kor\n4 Nadu, Winged Wisdom\n2 Siren Stormtamer\n3 Ruin Crab\n2 Spore Frog\n2 Tatyova, Benthic Druid\n2 Primeval Titan\n4 Malevolent Rumble\n3 Step Through\n1 Retreat to Kazandu\n1 Fastbond\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n3 Adarkar Wastes\n3 Brushland\n3 Yavimaya Coast\n3 Brokers Hideout\n1 Simic Growth Chamber\n1 Glacial Chasm\n2 Island\n2 Forest\n1 Plains";
 (function seedSimicFun(){
   try{
@@ -19813,6 +20040,7 @@ document.getElementById('btnDeckBuilder').addEventListener('click', openDeckBuil
     'p:angels': {label:'Angels (Fredrik)', text: "3 Liliana the Faultless\n20 Plains\n2 Ajani Resolute\n3 Lyra, Archangel of Dawn\n4 Giada, Font of Hope\n3 Lightstall Inquisitor\n4 Youthful Valkyrie\n3 Inspiring Overseer\n4 Resplendent Angel\n2 Bilbo's Gambit\n2 Exemplar of Light\n3 Sheltered by Ghosts\n3 Restoration Magic\n4 Cavern of Souls"},
     'p:kona': {label:'Kona Dragon (Fredrik)', text: "Deck\n4 Kona, Rescue Beastie\n4 Omniscience\n3 Marang River Regent\n3 North Wind Avatar\n4 Formidable Speaker\n4 Ashling, Rekindled\n4 Winternight Stories\n4 Stock Up\n4 Ill-Timed Explosion\n2 Pyroclasm\n4 Kavaron, Memorial World\n4 Uthros, Titanic Godcore\n4 Cavern of Souls\n4 Starting Town\n2 Breeding Pool\n2 Stomping Ground\n1 Steam Vents\n1 Willowrush Verge\n1 Island\n1 Forest\n\nSideboard\n1 Marang River Regent\n2 Terror of the Peaks\n1 Rest in Peace\n1 Wistfulness\n1 Soul-Guide Lantern\n1 North Wind Avatar\n1 Origin of Metalbending\n1 Extinguisher Battleship\n1 Omni-Changeling\n1 Voice of Victory\n1 Ghost Vacuum\n1 Lost in the Maze"},
     'p:kaalia': {label:'Kaalia Mardu', text: "4 Kaalia of the Vast\n2 Kaalia, Zenith Seeker\n2 Lyra Dawnbringer\n2 Baneslayer Angel\n1 Rune-Scarred Demon\n2 Glorybringer\n1 Goldspan Dragon\n2 Terror of the Peaks\n2 Giada, Font of Hope\n2 Youthful Valkyrie\n1 Griselbrand\n4 Swords to Plowshares\n2 Flawless Maneuver\n3 Terminate\n3 Lightning Greaves\n1 Sol Ring\n1 Mana Crypt\n2 Talisman of Hierarchy\n4 Badlands\n4 Plateau\n4 Scrubland\n2 Bloodstained Mire\n2 Marsh Flats\n2 Arid Mesa\n2 Plains\n2 Mountain\n1 Swamp"},
+    'p:grandtheft': {label:'Grand Theft Magic (Henrik)', text: GRAND_THEFT_DECK},
     'p:hostile': {label:'Hostile Takeover', text: HOSTILE_TAKEOVER},
     'p:kinnaneldrazi': {label:'Kinnan Eldrazi', text:KINNAN_ELDRAZI_DECK},
     'p:simicfun': {label:'Simic fun', text: SIMIC_FUN_DECK},
