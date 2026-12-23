@@ -19213,9 +19213,11 @@ function handlePeerMessage(msg){
   if(msg.type==='join'){
     // Only the host acts on this, and only once — a stray repeat (e.g. a reconnect) is ignored.
     if(onlineRole!=='host' || hostInitTriggered) return;
+    installCardPayload(msg.guestCardData);
     hostInitializeGame(msg.guestName || 'Gjest', msg.guestCards || []);
     return;
   }
+  if(msg.type==='start') installCardPayload(msg.hostCardData);
   if(msg.type==='start' && Array.isArray(msg.hostCards)){
     // The host's cards: look them up here too, so they show picture and rules on this browser.
     resolveDeck(msg.hostCards, ()=>{}).then(()=>{ try{ if(G) renderBoard(); }catch(e){} }).catch(()=>{});
@@ -19230,6 +19232,13 @@ function handlePeerMessage(msg){
     if(onlineRole==='host') rematchOnline();
     return;
   }
+}
+
+// The guest reached the broker and asked for the host, but the direct link never opened: that is
+// almost always a network (firewall/NAT/VPN) blocking the peer-to-peer connection. Say so, instead of
+// spinning on «Kobler til verten …» forever.
+function watchGuestConnect(conn){
+  setTimeout(()=>{ if(conn && !conn.open && peerConn===conn && !(G && G.mode==='online')) setOnlineStatus('Fant verten, men den direkte forbindelsen åpnet seg ikke (20 s). Det er nesten alltid nettverket: prøv uten VPN, begge på vanlig wifi, eller bytt hvem som er vert.', 'err'); }, 20000);
 }
 
 // Shared wiring for the DataConnection, on both the host's and the guest's side.
@@ -19302,8 +19311,8 @@ async function connectFixedRoom(){
       peer = new Peer();
       peer.on('open', ()=>{
         const conn = peer.connect(id, { reliable:true });
-        peerConn = conn; wireConnection(conn);
-        conn.on('open', ()=>{ conn.send({ type:'join', guestName: myUserName, guestCards: myDeckCards }); setOnlineStatus('Tilkoblet. Venter på at verten starter kampen …', 'ok', true); });
+        peerConn = conn; wireConnection(conn); watchGuestConnect(conn);
+        conn.on('open', ()=>{ conn.send({ type:'join', guestName: myUserName, guestCards: myDeckCards, guestCardData: deckCardPayload(myDeckCards) }); setOnlineStatus('Tilkoblet. Venter på at verten starter kampen …', 'ok', true); });
       });
       peer.on('error', e2=>setOnlineStatus('Klarte ikke å koble til: '+(e2 && e2.type ? e2.type : 'ukjent')+'. Prøv igjen.', 'err'));
     } else {
@@ -19456,8 +19465,9 @@ async function joinRoom(){
     const conn = peer.connect(code, { reliable:true });
     peerConn = conn;
     wireConnection(conn);
+    watchGuestConnect(conn);
     conn.on('open', ()=>{
-      conn.send({ type:'join', guestName: myUserName, guestCards: myDeckCards });
+      conn.send({ type:'join', guestName: myUserName, guestCards: myDeckCards, guestCardData: deckCardPayload(myDeckCards) });
       setOnlineStatus('Tilkoblet. Venter på at verten starter kampen …', 'ok', true);
     });
   });
@@ -19470,12 +19480,34 @@ async function joinRoom(){
 // connection. Builds the entire initial game state once (shuffles, opening hands, who goes
 // first) so both libraries are only ever shuffled in one place — the guest's browser just
 // adopts this state wholesale via applyIncomingState(), never builds its own copy.
+// Card data for a deck, sent along with it over the peer connection, so the other browser doesn't
+// have to look every card up itself (a lookup that can hang on a slow or blocked network and left
+// the host spinning on «Henter kortdata for vennens deck …»).
+function deckCardPayload(cards){
+  const out = {};
+  Array.from(new Set((cards||[]).map(c=>c && c.name).filter(Boolean))).forEach(n=>{
+    if(BASIC_LANDS[n] || !cardDB[n]) return;
+    out[n] = { data: cardDB[n], img: CARD_IMAGES[n] && /^https?:/.test(CARD_IMAGES[n]) ? CARD_IMAGES[n] : null };
+  });
+  return out;
+}
+function installCardPayload(payload){
+  if(!payload || typeof payload!=='object') return;
+  Object.keys(payload).forEach(n=>{
+    const e = payload[n]; if(!e) return;
+    if(!cardDB[n] && e.data) cardDB[n] = e.data;
+    if(e.img && !cardImageFor(n)){ CARD_IMAGES[n] = e.img; try{ CARD_IMAGES_BY_NORM[normalizeCardNameKey(n)] = e.img; }catch(x){} }
+  });
+}
+function withTimeout(promise, ms){ return Promise.race([promise, new Promise(r=>setTimeout(r, ms))]); }
+
 async function hostInitializeGame(guestName, guestCards){
   hostInitTriggered = true;
   lastGuestName = guestName;
   lastGuestCards = guestCards;
   // Look up the friend's cards on this browser too, so their cards show picture and rules here.
-  try{ setOnlineStatus('Henter kortdata for vennens deck …', null, true); await resolveDeck(guestCards||[], ()=>{}); }catch(e){}
+  try{ setOnlineStatus('Henter kortdata for vennens deck …', null, true); await withTimeout(resolveDeck(guestCards||[], ()=>{}), 12000); }catch(e){}
+  (guestCards||[]).forEach(c=>{ if(c && c.name && !cardDB[c.name]) cardDB[c.name] = BASIC_LANDS[c.name] ? basicCardData(c.name) : unknownCardData(c.name); });
   buildOnlineMatch(guestName, guestCards);
 }
 
@@ -19513,7 +19545,7 @@ function buildOnlineMatch(guestName, guestCards){
   mySeat = 0;
   myMatchMeta = { ...statsDeckKey(statsBaseCards||hostCards), opponentLabel: guestP.name };
   enterOnlineBoard();
-  if(peerConn && peerConn.open) peerConn.send({ type:'start', state: serializeMatchState(G), hostCards: hostCards });
+  if(peerConn && peerConn.open) peerConn.send({ type:'start', state: serializeMatchState(G), hostCards: hostCards, hostCardData: deckCardPayload(hostCards) });
   startTurn(); // calls render() internally, which also pushes state via pushOnlineState()
 }
 
