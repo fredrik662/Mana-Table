@@ -1316,6 +1316,7 @@ const KNOWN_CARD_OVERRIDES = {
   "Darkslick Shores": {"name": "Darkslick Shores", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {U} or {B}.", "is_land": true, "taps_for": ["U", "B"], "enters_tapped": false},
   "Drowned Catacomb": {"name": "Drowned Catacomb", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "This land enters tapped unless you control an Island or a Swamp.\n{T}: Add {U} or {B}.", "is_land": true, "taps_for": ["U", "B"], "enters_tapped": false},
   "Psychic Corrosion": {"name": "Psychic Corrosion", "mana_cost": "{2}{U}", "cmc": 3.0, "type_line": "Enchantment", "colors": ["U"], "power": null, "toughness": null, "oracle_text": "Whenever you draw a card, each opponent mills two cards.", "is_land": false, "taps_for": []},
+  "Wheel and Deal": {"name": "Wheel and Deal", "mana_cost": "{3}{U}", "cmc": 4.0, "type_line": "Instant", "colors": ["U"], "power": null, "toughness": null, "oracle_text": "Any number of target opponents each discard their hands, then draw seven cards.\nDraw a card.", "is_land": false, "taps_for": []},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1816,6 +1817,7 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Wheel and Deal": "cards/card-wheel-and-deal.jpg",
   "Psychic Corrosion": "cards/card-psychic-corrosion.jpg",
   "Dauthi Voidwalker": "cards/card-dauthi-voidwalker.jpg",
   "Notion Thief": "cards/card-notion-thief.jpg",
@@ -10900,7 +10902,7 @@ function keCommand(p,d,done){
 }
 
 // Grand Theft Magic — draw replacements, wheels, cipher and void counters.
-const GT={thief:'Notion Thief',hull:'Hullbreacher',narset:'Narset, Parter of Veils',box:"Teferi's Puzzle Box",crawler:'Psychosis Crawler',void:'Dauthi Voidwalker',deal:'Dark Deal',madness:'Whispering Madness',rumors:'Vicious Rumors',force:'Force of Despair',deluge:'Toxic Deluge'};
+const GT={thief:'Notion Thief',hull:'Hullbreacher',narset:'Narset, Parter of Veils',box:"Teferi's Puzzle Box",crawler:'Psychosis Crawler',void:'Dauthi Voidwalker',deal:'Dark Deal',madness:'Whispering Madness',wheel:'Wheel and Deal',rumors:'Vicious Rumors',force:'Force of Despair',deluge:'Toxic Deluge'};
 function gtEngine(p){return p.battlefield.some(t=>[GT.thief,GT.hull,GT.narset].includes(t.name));}
 function gtDrawOne(p,first=false,applied=new Set()){
   if(G?.players){
@@ -11005,6 +11007,7 @@ function gtDelugeX(p){
   return best;
 }
 function gtCastMakesSense(p,d){
+  if(d.name===GT.wheel)return gtEngine(p);
   if([GT.deal,GT.madness].includes(d.name))return gtEngine(p)||p.hand.length<=2||p.battlefield.some(t=>t.name===GT.void)&&oppsOf(p).some(q=>q.hand.length>=4);
   if(d.name===GT.box)return gtEngine(p)||p.battlefield.some(t=>t.name===GT.crawler);
   if(d.name===GT.force)return oppsOf(p).some(q=>q.battlefield.some(t=>isCreature(t.data)&&t.gtEntered===G.turn&&aiPermValue(q,t)>=6));
@@ -11013,6 +11016,23 @@ function gtCastMakesSense(p,d){
   return null;
 }
 function gtSpell(p,d){
+  if(d.name===GT.wheel){
+    const opponents=oppsOf(p).filter(q=>!q.lost);
+    G.tyResolving=true;
+    htPick(p,GT.wheel+' — velg motspillere',opponents,0,opponents.length,gtEngine(p)?opponents:[],targets=>{
+      // Discard all selected hands before anyone draws; the caster keeps their hand.
+      targets.forEach(q=>{const names=q.hand.splice(0);if(names.length)tyDiscard(q,...names);});
+      // Multiple players draw in active-player order.
+      const order=G.players.slice(G.activeIdx).concat(G.players.slice(0,G.activeIdx));
+      order.filter(q=>targets.includes(q)).forEach(q=>draw(q,7));
+      draw(p,1);
+      log(GT.wheel+': '+targets.length+' motspillere forkaster hånden og trekker sju; '+p.name+' trekker ett.',casterCls(p));
+      G.tyResolving=false;
+      G.players.forEach(checkDeaths);checkGameOver();render();
+      const resume=G.tyResume;delete G.tyResume;if(resume)resume();
+    },'Velg null, én eller flere motspillere. Du beholder hånden din.');
+    return true;
+  }
   if(d.name===GT.deal||d.name===GT.madness){
     gtWheel(p,d.name===GT.deal);
     if(d.name===GT.madness&&!d._gtCopy){
@@ -16784,12 +16804,12 @@ function aiPickCastable(player){
     if(canAffordAtAll(player, d) && aiCastMakesSense(player, d)) candidates.push({name: n+'@@adv', data: d});
   });
   if(!candidates.length) return null;
-  if(player.hand.some(n=>[GT.deal,GT.madness,GT.box].includes(n))){
+  if(player.hand.some(n=>[GT.deal,GT.madness,GT.wheel,GT.box].includes(n))){
     const engine=candidates.find(c=>[GT.thief,GT.hull,GT.narset].includes(c.name) && !gtEngine(player));
     if(engine)return engine.name;
   }
   if(gtEngine(player)){
-    const wheel=candidates.find(c=>[GT.deal,GT.madness,GT.box].includes(c.name)&&gtCastMakesSense(player,c.data));
+    const wheel=candidates.find(c=>[GT.deal,GT.madness,GT.wheel,GT.box].includes(c.name)&&gtCastMakesSense(player,c.data));
     if(wheel)return wheel.name;
   }
   const lvl = aiLevel(player);
@@ -19784,8 +19804,8 @@ const HOSTILE_TAKEOVER = "4 Shardless Agent\n4 Hypergenesis\n4 As Foretold\n4 In
 })();
 const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llanowar Elves\n4 Basalt Monolith\n3 Malevolent Rumble\n2 Time of Need\n2 Energy Refractor\n1 Staff of Domination\n1 Sol Ring\n2 Glaring Fleshraker\n1 Devourer of Destiny\n2 It That Betrays\n1 Ulamog, the Infinite Gyre\n1 Ulamog, the Ceaseless Hunger\n2 All Is Dust\n2 Kozilek's Command\n1 Echoes of Eternity\n4 Tropical Island\n4 Botanical Sanctum\n4 Yavimaya Coast\n2 Breeding Pool\n2 Eldrazi Temple\n5 Forest\n2 Island";
 (function seedKinnanEldrazi(){try{const flag="mana-table:seed:kinnan-eldrazi:v2";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Kinnan Eldrazi"]=KINNAN_ELDRAZI_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
-const GRAND_THEFT_DECK = "4 Dauthi Voidwalker\n4 Notion Thief\n3 Hullbreacher\n2 Psychosis Crawler\n3 Psychic Corrosion\n4 Teferi's Puzzle Box\n3 Whispering Madness\n4 Dark Ritual\n2 Talisman of Dominance\n1 Sol Ring\n4 Sheoldred's Edict\n2 Force of Despair\n2 Toxic Deluge\n4 Underground River\n4 Darkslick Shores\n4 Drowned Catacomb\n7 Swamp\n3 Island";
-(function seedGrandTheft(){try{const flag="mana-table:seed:grand-theft:v2";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Grand Theft Magic"]=GRAND_THEFT_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
+const GRAND_THEFT_DECK = "4 Dauthi Voidwalker\n4 Notion Thief\n3 Hullbreacher\n2 Psychosis Crawler\n4 Teferi's Puzzle Box\n3 Whispering Madness\n2 Wheel and Deal\n4 Dark Ritual\n2 Talisman of Dominance\n1 Sol Ring\n4 Sheoldred's Edict\n1 Force of Despair\n2 Toxic Deluge\n2 Aetherize\n4 Underground River\n4 Darkslick Shores\n4 Drowned Catacomb\n7 Swamp\n3 Island";
+(function seedGrandTheft(){try{const flag="mana-table:seed:grand-theft:v3";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Grand Theft Magic"]=GRAND_THEFT_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SIMIC_FUN_DECK = "4 Noble Hierarch\n4 Nomads en-Kor\n1 Shaman en-Kor\n4 Nadu, Winged Wisdom\n2 Siren Stormtamer\n3 Ruin Crab\n2 Spore Frog\n2 Tatyova, Benthic Druid\n2 Primeval Titan\n4 Malevolent Rumble\n3 Step Through\n1 Retreat to Kazandu\n1 Fastbond\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n3 Adarkar Wastes\n3 Brushland\n3 Yavimaya Coast\n3 Brokers Hideout\n1 Simic Growth Chamber\n1 Glacial Chasm\n2 Island\n2 Forest\n1 Plains";
 (function seedSimicFun(){
   try{
