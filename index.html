@@ -1317,6 +1317,15 @@ const KNOWN_CARD_OVERRIDES = {
   "Drowned Catacomb": {"name": "Drowned Catacomb", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "This land enters tapped unless you control an Island or a Swamp.\n{T}: Add {U} or {B}.", "is_land": true, "taps_for": ["U", "B"], "enters_tapped": false},
   "Psychic Corrosion": {"name": "Psychic Corrosion", "mana_cost": "{2}{U}", "cmc": 3.0, "type_line": "Enchantment", "colors": ["U"], "power": null, "toughness": null, "oracle_text": "Whenever you draw a card, each opponent mills two cards.", "is_land": false, "taps_for": []},
   "Wheel and Deal": {"name": "Wheel and Deal", "mana_cost": "{3}{U}", "cmc": 4.0, "type_line": "Instant", "colors": ["U"], "power": null, "toughness": null, "oracle_text": "Any number of target opponents each discard their hands, then draw seven cards.\nDraw a card.", "is_land": false, "taps_for": []},
+  "Wood Elves": {"name": "Wood Elves", "mana_cost": "{2}{G}", "cmc": 3.0, "type_line": "Creature — Elf Scout", "colors": ["G"], "power": "1", "toughness": "1", "oracle_text": "When this creature enters, search your library for a Forest card, put that card onto the battlefield, then shuffle.", "is_land": false, "taps_for": []},
+  "Ephemerate": {"name": "Ephemerate", "mana_cost": "{W}", "cmc": 1.0, "type_line": "Instant", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Exile target creature you control, then return it to the battlefield under its owner's control.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)", "is_land": false, "taps_for": []},
+  "Touch the Spirit Realm": {"name": "Touch the Spirit Realm", "mana_cost": "{2}{W}", "cmc": 3.0, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "When this enchantment enters, exile up to one target artifact or creature until this enchantment leaves the battlefield.\nChannel — {1}{W}, Discard this card: Exile target artifact or creature. Return it to the battlefield under its owner's control at the beginning of the next end step.", "is_land": false, "taps_for": []},
+  "Kiora, Behemoth Beckoner": {"name": "Kiora, Behemoth Beckoner", "mana_cost": "{2}{G/U}", "cmc": 3.0, "type_line": "Legendary Planeswalker — Kiora", "colors": ["G", "U"], "power": null, "toughness": null, "oracle_text": "Whenever a creature you control with power 4 or greater enters, draw a card.\n−1: Untap target permanent.", "is_land": false, "taps_for": [], "loyalty": 7, "abilities": ["-1: Untap target permanent."]},
+  "Sun Titan": {"name": "Sun Titan", "mana_cost": "{4}{W}{W}", "cmc": 6.0, "type_line": "Creature — Giant", "colors": ["W"], "power": "6", "toughness": "6", "oracle_text": "Vigilance\nWhenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield.", "is_land": false, "taps_for": []},
+  "Flickerwisp": {"name": "Flickerwisp", "mana_cost": "{1}{W}{W}", "cmc": 3.0, "type_line": "Creature — Elemental", "colors": ["W"], "power": "3", "toughness": "1", "oracle_text": "Flying\nWhen this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.", "is_land": false, "taps_for": []},
+  "Titan of Industry": {"name": "Titan of Industry", "mana_cost": "{4}{G}{G}{G}", "cmc": 7.0, "type_line": "Creature — Elemental", "colors": ["G"], "power": "7", "toughness": "7", "oracle_text": "Reach, trample\nWhen this creature enters, choose two —\n• Destroy target artifact or enchantment.\n• Target player gains 5 life.\n• Create a 4/4 green Rhino Warrior creature token.\n• Put a shield counter on a creature you control.", "is_land": false, "taps_for": []},
+  "Grasp of Fate": {"name": "Grasp of Fate", "mana_cost": "{1}{W}{W}", "cmc": 3.0, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield. (Those permanents return under their owners' control.)", "is_land": false, "taps_for": []},
+  "Remote Farm": {"name": "Remote Farm", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "This land enters tapped with two depletion counters on it.\n{T}, Remove a depletion counter from this land: Add {W}{W}. If there are no depletion counters on this land, sacrifice it.", "is_land": true, "taps_for": ["W"]},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1817,6 +1826,15 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Wood Elves": "cards/card-wood-elves.jpg",
+  "Ephemerate": "cards/card-ephemerate.jpg",
+  "Touch the Spirit Realm": "cards/card-touch-the-spirit-realm.jpg",
+  "Kiora, Behemoth Beckoner": "cards/card-kiora-behemoth-beckoner.jpg",
+  "Sun Titan": "cards/card-sun-titan.jpg",
+  "Flickerwisp": "cards/card-flickerwisp.jpg",
+  "Titan of Industry": "cards/card-titan-of-industry.jpg",
+  "Grasp of Fate": "cards/card-grasp-of-fate.jpg",
+  "Remote Farm": "cards/card-remote-farm.jpg",
   "Wheel and Deal": "cards/card-wheel-and-deal.jpg",
   "Psychic Corrosion": "cards/card-psychic-corrosion.jpg",
   "Dauthi Voidwalker": "cards/card-dauthi-voidwalker.jpg",
@@ -3831,7 +3849,7 @@ function resolveFling(caster, card){
   const fire = (sac, forcedTarget, face)=>{
     const amt = Math.max(0, power(sac)+(sac.buffP||0));
     const snapshot = Object.assign({}, sac);
-    destroyPermanent(caster, sac);
+    destroyPermanent(caster, sac,true);
     log(`${caster.name} ofrer ${sac.name} (kraft ${amt}) til ${card.name}.`, casterCls(caster));
     checkDeaths(caster);
     if(amt<=0){ log(`${card.name} gjør 0 skade.`, 'l-sys'); return; }
@@ -4941,7 +4959,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
   htZeganaCounters(player,perm);
   player.battlefield.push(perm);
   if(cardName===TY_MASTER) tyWatchLife();
-  if(['Hickory Woodlot','Saprazzan Skerry'].includes(cardName)){
+  if(['Hickory Woodlot','Saprazzan Skerry','Remote Farm'].includes(cardName)){
     perm.htDepletion=2;perm.tapped=true;
   }
   if(['Botanical Sanctum','Darkslick Shores'].includes(cardName) && player.battlefield.filter(t=>isLand(t.data)).length>3)perm.tapped=true;
@@ -5113,6 +5131,10 @@ function resolveCreatureEtbTriggers(player, enteringPerm){
   if(enteringPerm && karnStopsEtb(enteringPerm.data)){
     if(enteringPerm.name===RG.sage) log('Reclamation Sage: en effekt hindrer evnen i å utløses.',casterCls(player));
     return;
+  }
+  if(enteringPerm && power(enteringPerm)+(enteringPerm.buffP||0)>=4){
+    const n=player.battlefield.filter(t=>t.name===EA.kiora).length*(1+htNornState(player,enteringPerm).extra);
+    if(n){draw(player,n);log(EA.kiora+": trekker "+n+" kort.",casterCls(player));}
   }
   if(enteringPerm) keFleshEnter(player,enteringPerm);
   if(enteringPerm) rgEnter(player,enteringPerm);
@@ -7709,7 +7731,7 @@ function arSacrifice(player, perm, srcName){
   log(`${player.name} ofrer ${perm.name}${srcName?` (${srcName})`:''}.`, casterCls(player));
   const sacInfo = btSacInfo(perm);
   const thief=oppsOf(player).find(q=>htHas(q,HT.thief));
-  destroyPermanent(player, perm);
+  destroyPermanent(player, perm,true);
   htSteal(player,perm,thief);
   syncAuras();
   arOnSacrifice(player, 1, sacInfo);
@@ -9183,6 +9205,8 @@ function sfWrapDamage(perm){
       let d = v - cur;
       if(d > 0 && G && G.players){
         const owner = G.players.find(pl=>pl.battlefield.includes(perm));
+        if(perm.eaShield>0){perm.eaShield--;if(!G.players.some(q=>q.battlefield.some(t=>/damage can.t be prevented/i.test(t.data.oracle_text||'')))){perm.eaPrevented=true;log(perm.name+": shield counter forhindrer "+d+" skade.",'l-sys');return;}}
+        perm.eaPrevented=false;
         // Shaman en-Kor's {1}{W}: the next damage to this creature goes to the Shaman instead.
         if(perm._sfProtectBy && perm._sfProtectTurn===G.turn){
           const sh = owner && owner.battlefield.find(p=>p.uid===perm._sfProtectBy);
@@ -10341,7 +10365,7 @@ function htSacGroup(entries,source){
     if(!p.battlefield.includes(t)) continue;
     log(p.name+' ofrer '+t.name+' ('+source+').',casterCls(p));
     const info=btSacInfo(t);
-    destroyPermanent(p,t);
+    destroyPermanent(p,t,true);
     arOnSacrifice(p,1,info);
   }
   for(const {p,t,thief} of group) htSteal(p,t,thief);
@@ -10467,6 +10491,7 @@ function htEnter(p,n,o=p,done=()=>{},phyrexian=false){
   const t=putOnBattlefield(p,n,phyrexian?{...d,type_line:d.type_line+' Phyrexian'}:d);
   if(o!==p)t.ownerId=o.id;
   if(!G.htEntries){
+    if(eaEtbNames.includes(n)) {eaOwnEtb(p,t,done);return t;}
     if(!htSpecialEtb(n))resolveEtbTrigger(p,t.data,t);
     if(dmgPromptQueue.active){dmgPromptQueue.afterDamage=()=>htEtb(p,t,done);}
     else htEtb(p,t,done);
@@ -10629,7 +10654,8 @@ function htResolve(p,n,d,done,o=p,copy=false){
     const all=livePlayers().flatMap(q=>q.battlefield.filter(t=>effectiveColors(q,t).length).map(t=>[q,t]));
     htSacGroup(all,n);return finish();
   }
-  if(htSpecialEtb(n)){htEnter(p,n,o,done);return;}
+  if(n===EA.eph)return eaEphemerate(p,false,done,o,copy);
+  if(htSpecialEtb(n)||eaEtbNames.includes(n)){htEnter(p,n,o,done);return;}
   finishCastResolution(p,n,d,0,{owner:o,copy});
   if(dmgPromptQueue.active)dmgPromptQueue.afterDamage=done;else done();
 }
@@ -10657,7 +10683,7 @@ function htUpkeep(p,done){
   htSeries(tasks,done);
 }
 function htDepletion(p,t,pool){
-  const color=t.name==='Hickory Woodlot'?'G':'U',key='float'+color;
+  const color=t.name==='Hickory Woodlot'?'G':t.name===EA.farm?'W':'U',key='float'+color;
   for(let i=0;i<2;i++)pool.push({colors:[color],perm:{uid:t.uid,name:t.name,
     get tapped(){return !!this.used;},
     set tapped(v){
@@ -11072,6 +11098,184 @@ function gtSpell(p,d){
   return false;
 }
 
+// ===== Eternal Ascension (Henrik) =====
+const EA={wood:'Wood Elves',eph:'Ephemerate',touch:'Touch the Spirit Realm',kiora:'Kiora, Behemoth Beckoner',sun:'Sun Titan',wisp:'Flickerwisp',titan:'Titan of Industry',grasp:'Grasp of Fate',farm:'Remote Farm'};
+const eaEtbNames=[EA.wood,EA.touch,EA.sun,EA.wisp,EA.titan,EA.grasp,'Eternal Witness'];
+function eaTarget(p,t,colors=['W']){
+  const q=ownerOfPerm(t);
+  return !!q&&!hasKeywordEffective(q,t,'shroud')&&(q===p||!hasKeywordEffective(q,t,'hexproof'))&&!protectedFromColors(t,colors);
+}
+function eaTargets(p,filter,colors=['W']){return livePlayers().flatMap(q=>q.battlefield.filter(t=>filter(t,q)&&eaTarget(p,t,colors)));}
+function eaValue(t){return aiPermValue(ownerOfPerm(t),t);}
+function eaBlinkValue(p,t){
+  const n=t.name;
+  if(n===HT.portal)return 120;
+  if(n===EA.titan)return 100;
+  if(n===EA.sun)return p.graveyard.some(eaRecurable)?75:15;
+  if(n==='Eternal Witness')return p.graveyard.length?70:20;
+  if(n===EA.wood)return 55;
+  if(n===EA.wisp)return 35;
+  if((n===EA.farm||n==='Hickory Woodlot')&&t.htDepletion===1)return 45;
+  if(n===EA.grasp||n===EA.touch)return 28;
+  return t.damage>0?12:0;
+}
+function eaExile(t){
+  const q=ownerOfPerm(t);if(!q)return null;
+  const o=htOwner(q,t),name=t.cardName||t.name;
+  q.battlefield=q.battlefield.filter(x=>x!==t);
+  log(name+' eksileres.',casterCls(q));
+  syncAuras();
+  return t.isToken?null:{ownerIdx:G.players.indexOf(o),name,data:cardDB[name]||t.data,ea:true};
+}
+function eaReturn(e,done=()=>{}){
+  const o=G.players[e.ownerIdx];if(!o||o.lost||o.eliminated)return done();
+  log(e.name+' kommer tilbake til '+o.name+'.',casterCls(o));
+  htEnter(o,e.name,o,done);
+}
+function eaBlink(p,t,delayed,done){
+  if(!t||!ownerOfPerm(t))return done();
+  onBecameTarget(p,t);
+  const e=eaExile(t);
+  if(!e)return done();
+  if(delayed){(G.eaDelayed??=[]).push(e);return done();}
+  eaReturn(e,done);
+}
+function eaHold(p,source,t){
+  if(!ownerOfPerm(source)||!ownerOfPerm(t))return;
+  onBecameTarget(p,t);
+  const e=eaExile(t);
+  if(!e)return;
+  if(!ownerOfPerm(source))return eaReturn(e);
+  (G.heldExiles??=[]).push({...e,auraUid:source.uid});
+}
+function eaRecurable(n){const d=cardDB[n];return !!d&&d.cmc<=3&&(isLand(d)||/Artifact|Creature|Enchantment|Planeswalker|Battle/i.test(d.type_line));}
+function eaSun(p,done){
+  const opts=[...new Set(p.graveyard.filter(eaRecurable))];
+  const score=n=>n===EA.wood?50:n==='Eternal Witness'?60:n===EA.touch||n===EA.grasp?70:n==='Sol Ring'?55:n===EA.kiora?45:n===EA.farm||n==='Hickory Woodlot'?40:isLand(cardDB[n])?25:cardDB[n].cmc*8;
+  htPick(p,EA.sun+' — permanent fra kirkegården',opts,0,1,opts.slice().sort((a,b)=>score(b)-score(a)),([n])=>{
+    if(!n)return done();const i=p.graveyard.lastIndexOf(n);if(i<0)return done();
+    p.graveyard.splice(i,1);htEnter(p,n,p,done);
+  });
+}
+function eaShield(t){t.eaShield=(t.eaShield||0)+1;sfWrapDamage(t);}
+function eaTitan(p,done){
+  const modes=[
+    {name:'Ødelegg artifact eller enchantment',id:'destroy'},
+    {name:'En spiller får 5 liv',id:'life'},
+    {name:'Lag en 4/4 Rhino Warrior',id:'rhino'},
+    {name:'Shield counter på et kreatur du kontrollerer',id:'shield'}
+  ];
+  const arts=()=>eaTargets(p,t=>/Artifact|Enchantment/i.test(t.data.type_line),['G']);
+  const usable=modes.filter(m=>m.id==='destroy'?arts().length:m.id==='shield'?p.battlefield.some(t=>isCreature(t.data)):true);
+  const priorities=usable.slice().sort((a,b)=>{const priority=m=>m.id==='destroy'?(arts().some(t=>!p.battlefield.includes(t))?110:0):m.id==='life'?(p.life<=8?95:10):m.id==='rhino'?80:70;return priority(b)-priority(a);});
+  htPick(p,EA.titan+' — velg to forskjellige',usable.map(m=>Object.assign(m,{label:m.name})),2,2,priorities,chosen=>{
+    htSeries(chosen.map(m=>next=>{
+      if(m.id==='rhino'){for(let i=0;i<tokenMult(p);i++){const t=makeTokenPerm('green',4,4,'Rhino Warrior','');p.battlefield.push(t);resolveCreatureEtbTriggers(p,t);}return next();}
+      if(m.id==='life'){const opts=livePlayers().map(q=>({name:q.name,q}));return htPick(p,EA.titan+' — 5 liv',opts,1,1,opts.filter(x=>x.q===p),([x])=>{if(x)gainLife(x.q,5,EA.titan);next();});}
+      const opts=m.id==='destroy'?arts():p.battlefield.filter(t=>isCreature(t.data));
+      const ai=opts.slice().sort((a,b)=>m.id==='destroy'?Number(p.battlefield.includes(a))-Number(p.battlefield.includes(b))||eaValue(b)-eaValue(a):eaValue(b)-eaValue(a));
+      htPick(p,EA.titan+' — '+m.name,opts,1,1,ai,([t])=>{
+        const q=t&&ownerOfPerm(t);
+        if(q){if(m.id==='destroy'){onBecameTarget(p,t);rkDestroy(q,t);syncAuras();}else eaShield(t);}
+        next();
+      });
+    }),done);
+  });
+}
+function eaOwnEtb(p,t,done){
+  if(!eaEtbNames.includes(t.name)||htNornState(p,t).blocked||karnStopsEtb(t.data))return done();
+  const reps=1+throneExtra(p,t.data,t)+htNornState(p,t).extra;
+  htSeries(Array.from({length:reps},()=>next=>{
+    if(t.name===EA.wood){
+      const opts=[...new Set(p.library.filter(n=>isLand(cardDB[n]||{})&&(n==='Forest'||/\bForest\b/i.test(cardDB[n]?.type_line||''))))];
+      htPick(p,EA.wood+' — hent en Forest',opts,0,1,opts.slice().sort((a,b)=>Number(b==='Savannah')-Number(a==='Savannah')),([n])=>{
+        if(n){const i=p.library.indexOf(n);if(i>=0){p.library.splice(i,1);htEnter(p,n);log(EA.wood+': henter '+n+'.',casterCls(p));}}shuffle(p.library);next();
+      });return;
+    }
+    if(t.name===EA.sun)return eaSun(p,next);
+    if(t.name===EA.titan)return eaTitan(p,next);
+    if(t.name==='Eternal Witness'){
+      const opts=[...new Set(p.graveyard)];
+      return htPick(p,t.name+' — kort fra kirkegården',opts,0,1,opts.slice().sort((a,b)=>Number(b===EA.eph)*100-Number(a===EA.eph)*100+rkCardValue(b)-rkCardValue(a)),([n])=>{
+        if(n){const i=p.graveyard.lastIndexOf(n);if(i>=0){p.graveyard.splice(i,1);p.hand.push(n);log(t.name+': '+n+' til hånden.',casterCls(p));}}next();
+      });
+    }
+    if(t.name===EA.wisp){
+      const opts=eaTargets(p,x=>x!==t),ai=opts.slice().sort((a,b)=>{const s=x=>p.battlefield.includes(x)?eaBlinkValue(p,x):x.isToken?85:isCreature(x.data)?15:5;return s(b)-s(a);});
+      return htPick(p,t.name+' — eksiler en annen permanent',opts,1,1,ai,([x])=>eaBlink(p,x,true,next));
+    }
+    if(t.name===EA.touch){
+      const opts=eaTargets(p,x=>x!==t&&/Artifact|Creature/i.test(x.data.type_line));
+      return htPick(p,t.name+' — eksiler opptil én artifact eller creature',opts,0,1,opts.filter(x=>!p.battlefield.includes(x)).sort((a,b)=>eaValue(b)-eaValue(a)),([x])=>{if(x)eaHold(p,t,x);next();});
+    }
+    if(t.name===EA.grasp){
+      return htSeries(oppsOf(p).map(q=>nxt=>{
+        const opts=eaTargets(p,(x,o)=>o===q&&!isLand(x.data));
+        htPick(p,t.name+' — '+q.name,opts,0,1,opts.slice().sort((a,b)=>eaValue(b)-eaValue(a)),([x])=>{if(x)eaHold(p,t,x);nxt();});
+      }),next);
+    }
+    next();
+  }),done);
+}
+function eaEphTargets(p){return eaTargets(p,(t,q)=>q===p&&isCreature(t.data));}
+function eaEphemerate(p,fromHand,done,o=p,copy=false,uid){
+  const opts=eaEphTargets(p).filter(t=>uid===undefined||t.uid===uid);
+  const ai=opts.slice().sort((a,b)=>eaBlinkValue(p,b)-eaBlinkValue(p,a));
+  htPick(p,EA.eph+' — eget kreatur',opts,1,1,ai,([t])=>{
+    if(!copy){if(t&&fromHand){(o.exile??=[]).push(EA.eph);o.eaRebound=(o.eaRebound||0)+1;}else tyBury(o,EA.eph);}
+    if(!t)return done();
+    eaBlink(p,t,false,done);
+  });
+}
+function eaUpkeep(p,done){
+  const n=p.eaRebound||0;p.eaRebound=0;
+  htSeries(Array.from({length:n},()=>next=>{
+    if(!p.exile?.includes(EA.eph))return next();
+    const opts=eaEphTargets(p);if(!opts.length)return next();
+    htPick(p,EA.eph+' — rebound: kast gratis?',[EA.eph],0,1,[EA.eph],a=>{
+      if(!a.length)return next();
+      p.exile.splice(p.exile.indexOf(EA.eph),1);
+      htFree(p,EA.eph,next);
+    });
+  }),done);
+}
+function eaEndStep(done){
+  const entries=G.eaDelayed||[];G.eaDelayed=[];
+  htSeries(entries.map(e=>next=>eaReturn(e,next)),done);
+}
+function eaSpell(p,card){
+  if(card.name===EA.kiora&&/untap target permanent/i.test(card.oracle_text||'')){
+    const opts=eaTargets(p,()=>true,['G','U']);
+    const ai=opts.slice().sort((a,b)=>{const s=t=>p.battlefield.includes(t)&&t.tapped?(t.htDepletion||t.name==='Sol Ring'?30:isLand(t.data)?20:5):0;return s(b)-s(a);});
+    htPick(p,EA.kiora+' — untap en permanent',opts,1,1,ai,([t])=>{if(t){onBecameTarget(p,t);t.tapped=false;}});return true;
+  }
+  return false;
+}
+function eaChannelTargets(p){return eaTargets(p,t=>/Artifact|Creature/i.test(t.data.type_line));}
+function eaCanChannel(p){return p.hand.includes(EA.touch)&&eaChannelTargets(p).length>0&&tryPay(p,'{1}{W}',null)!==null;}
+function eaChannel(p,done){
+  const opts=eaChannelTargets(p);
+  const ai=opts.slice().sort((a,b)=>eaBlinkValue(p,b)-eaBlinkValue(p,a));
+  if(!eaCanChannel(p))return done(false);
+  saveUndo(p,'Channel '+EA.touch);
+  htPick(p,EA.touch+' — Channel {1}{W}',opts,1,1,ai,([t])=>{
+    if(!t||!eaCanChannel(p)||!mbPayTap(p,'{1}{W}'))return done(false);
+    p.hand.splice(p.hand.indexOf(EA.touch),1);tyBury(p,EA.touch);
+    log(p.name+' bruker Channel på '+EA.touch+'.',casterCls(p));
+    eaBlink(p,t,true,()=>{render();done(true);});
+  });
+  return true;
+}
+function eaDeck(p){return p.hand.concat(p.library,p.graveyard).some(n=>[EA.eph,EA.kiora,EA.grasp].includes(n));}
+function eaLand(p){
+  const ls=p.hand.filter(n=>isLand(cardDB[n]||{}));if(!eaDeck(p)||!ls.length)return null;
+  const dep=n=>n===EA.farm||n==='Hickory Woodlot';
+  const green=n=>!dep(n)&&(cardDB[n]?.taps_for||[]).includes('G');
+  if(p.hand.includes('Burgeoning')&&!p.battlefield.some(t=>t.name==='Burgeoning')&&ls.some(green))return ls.find(green);
+  if(!p.battlefield.some(t=>isLand(t.data)&&!t.tapped))return ls.find(dep)||ls[0];
+  return ls.find(n=>!dep(n))||ls[0];
+}
+
 function landfallReps(player){
   return 1 + player.battlefield.filter(p=>/if a land (?:or bird you control )?(?:you control )?entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time/i.test(p.data.oracle_text||'')).length;
 }
@@ -11303,7 +11507,7 @@ function targetablePlaneswalkers(owner){
 
 function checkPlaneswalkerDeaths(player){
   const dead = player.battlefield.filter(p=>isPlaneswalker(p.data) && p.loyalty<=0);
-  dead.forEach(p=>{ log(`${p.name} mister all lojalitet og dør.`, 'l-sys'); destroyPermanent(player,p); });
+  dead.forEach(p=>{ log(`${p.name} mister all lojalitet og dør.`, 'l-sys'); destroyPermanent(player,p,true); });
 }
 
 // Called on the BATTLE OWNER's side (the player who cast it — they get the flip reward,
@@ -11468,6 +11672,7 @@ function resolveSpellEffect(caster, card, finishSpell){
   let text = card.oracle_text || '';
   if(card.name===KE.need){keNeed(caster,()=>render());return;}
   if(card.name===KE.c){keCommand(caster,card,()=>render());return;}
+  if(eaSpell(caster,card)) return;
   if(gtSpell(caster,card)) return;
   if(tySpell(caster,card,finishSpell)) return;
   if(hydraSpell(caster, card)) return;
@@ -12081,7 +12286,7 @@ function checkDeaths(player){
   // Explicit death line — otherwise a creature that dies to first-strike damage (and so never
   // gets to swing back in the regular step) just silently vanishes from the log with nothing
   // explaining why, which read as a bug rather than the correct first-strike/gang-block rule.
-  dead.forEach(p=>{ log(`${p.name} tar dødelig skade og dør.`, 'l-sys'); destroyPermanent(player,p); });
+  dead.forEach(p=>{ log(`${p.name} tar dødelig skade og dør.`, 'l-sys'); destroyPermanent(player,p,true); });
   syncAuras();
 }
 
@@ -12101,7 +12306,7 @@ function applyLegendRule(){
       const removeAllBut = keep=>{
         g.filter(p=>p!==keep && pl.battlefield.includes(p)).forEach(p=>{
           log(`Legenderegelen: ${pl.name} kan bare ha én ${name} — den andre legges på kirkegården.`, 'l-sys');
-          destroyPermanent(pl, p);
+          destroyPermanent(pl, p,true);
         });
       };
       if(!pl.isAI && typeof document!=='undefined' && !(window.__t && !window.__t.wantMull)){
@@ -12175,7 +12380,8 @@ function nextArtEnchDestroy(){
   const theirs = all.filter(x=>x.owner!==player).sort((a,b)=>artEnchValue(b.owner,b.perm)-artEnchValue(a.owner,a.perm));
   kill(theirs[0] || null);
 }
-function destroyPermanent(player, perm){
+function destroyPermanent(player, perm, bypassShield=false){
+  if(perm?.eaShield>0&&!bypassShield){perm.eaShield--;log(perm.name+": shield counter forhindrer ødeleggelse.",'l-sys');return;}
   const gtExiled=perm && !perm.isToken && gtVoidSource(htOwner(player,perm));
   if(perm){htStormLastPower(perm);if(perm.name===HT2.z)perm.htLastPower=power(perm)+(perm.buffP||0);}
   try{ if(perm && !gtExiled && !tyWill(player) && player.battlefield.includes(perm)) rkDeathHook(player, perm); }catch(e){}
@@ -13166,7 +13372,7 @@ function burgeonOne(o){
     promptMultiPick('Burgeoning: legg et land rett i spill?', 'En motstander spilte et land. Velg ett land fra hånden, eller bekreft med 0 valgt for å la være.', uniq.map(n=>({name:n})), 0, 1, idx=>{ if(idx && idx.length) burgeonPut(o, uniq[idx[0]]); render(); });
     return;
   }
-  const pick = lands.slice().sort((a,b)=>(BASIC_LANDS[a]?1:0)-(BASIC_LANDS[b]?1:0))[0];
+  const pick = (eaDeck(o)&&lands.find(n=>n===EA.farm||n==="Hickory Woodlot"))||lands.slice().sort((a,b)=>(BASIC_LANDS[a]?1:0)-(BASIC_LANDS[b]?1:0))[0];
   burgeonPut(o, pick);
 }
 // Temple of the Dragon Queen: tapped unless a Dragon is revealed from hand or controlled; the color is
@@ -13457,6 +13663,7 @@ function spellNeedsCreatureTarget(data){
 function castWithTargetChoice(player, name, preferUids, done){
   done = done || function(){};
   const data = cardDB[name] || unknownCardData(name);
+  if(name===EA.eph||name===EA.touch){castFromHand(player,name,()=>{render();done();});return;}
   if(spreeModes(data).length && !player.isAI){
     promptSpreeModes(player, name, data, {counter:false}, chosen=>{
       if(!chosen) { render(); return; }
@@ -13892,7 +14099,7 @@ function canUseInstantAbilityNow(player){
 function offerResponseWindow(ai, spellName, cont){
   const human = otherPlayer(ai);
   if(G.over || !human || human.isAI || !isMine(human) || typeof document==='undefined' || (window.__t && !window.__t.wantMull)) return cont();
-  const readySpells = Array.from(new Set(human.hand)).filter(n=>{ const d = cardDB[n]||unknownCardData(n); return isInstantSpeed(d, human) && !isPureCounterspell(d) && canAffordAtAll(human, d); });
+  const readySpells = Array.from(new Set(human.hand)).filter(n=>{ const d = cardDB[n]||unknownCardData(n); return n===EA.touch?eaCanChannel(human):n===EA.eph?eaEphTargets(human).length&&canAffordAtAll(human,d):isInstantSpeed(d, human) && !isPureCounterspell(d) && canAffordAtAll(human, d); });
   if(!readySpells.length) return cont();
   const overlay = el('div','overlay-panel');
   const box = el('div','box');
@@ -13920,7 +14127,7 @@ function offerEndStepInstantWindow(ai, cont){
   const stashLands = human.battlefield.filter(p=>isLand(p.data) && !p.tapped && landAbilityOf(p) && landAbilityOf(p).kind==='stash');
   const bombs = human.battlefield.filter(p=>canUseBombardment(human, p));
   const skel = arCanReturnSkeleton(human);
-  const readySpells = Array.from(new Set(human.hand)).filter(n=>{ const d = cardDB[n]||unknownCardData(n); return isInstantSpeed(d, human) && !isPureCounterspell(d) && canAffordAtAll(human, d) && (!spellNeedsCreatureTarget(d) || targetableCreatures(ai).length); });
+  const readySpells = Array.from(new Set(human.hand)).filter(n=>{ const d = cardDB[n]||unknownCardData(n); return n===EA.touch?eaCanChannel(human):n===EA.eph?eaEphTargets(human).length&&canAffordAtAll(human,d):isInstantSpeed(d, human) && !isPureCounterspell(d) && canAffordAtAll(human, d) && (!spellNeedsCreatureTarget(d) || targetableCreatures(ai).length); });
   if(!ready.length && !readySpells.length && !tapDraws.length && !landAbils.length && !stashLands.length && !bombs.length && !skel) return cont();
   G.phaseIdx = PHASES.indexOf('end');
   render();
@@ -14024,6 +14231,7 @@ function resolveEtbTrigger(caster, data, enteringPerm){
   const t=enteringPerm||caster.battlefield.slice().reverse().find(x=>x.data===data)||{name:data.name,data};
   if(htNornState(caster,t).blocked)return;
   if(htSpecialEtb(data.name))return htEtb(caster,t,()=>render());
+  if(eaEtbNames.includes(data.name)&& (data.name!=="Eternal Witness"||eaDeck(caster)))return eaOwnEtb(caster,t,()=>render());
   resolveEtbTriggerOnce(caster, data);
   const n = throneExtra(caster, data, t)+htNornState(caster,t).extra;
   for(let i=0;i<n && G && !G.over;i++){ log(`${data.name} sin ETB-trigger utløses en gang til (Roaming Throne).`, casterCls(caster)); resolveEtbTriggerOnce(caster, data); }
@@ -14751,7 +14959,7 @@ function syncAuras(){
         const owner = G.players[e.ownerIdx];
         if(!owner) return;
         log(`${e.name} kommer tilbake til ${owner.name} (auraen forlot slagmarken).`, 'l-sys');
-        putOnBattlefield(owner, e.name, e.data);
+        if(e.ea)eaReturn(e);else putOnBattlefield(owner, e.name, e.data);
       });
     }
   } finally { _syncingAuras = false; }
@@ -15054,7 +15262,7 @@ function promptInstantPreview(player, name, preferUids, done){
     btn(`Cura ({1}{W}) — ett kreatur beskyttes + du får 3 liv`, afford('{1}'), ()=>pickAndCast('cura'));
     btn(`Curaga ({3}{W}{W}) — ALT ditt beskyttes + du får 6 liv`, afford('{3}{W}'), ()=>pickAndCast('curaga'));
   } else {
-    btn(`Kast ${escapeHtml(name)} (${escapeHtml(d.mana_cost||'')})`, canAffordAtAll(player, d), ()=>castWithTargetChoice(player, name, preferUids, ()=>{ render(); done(); }));
+    btn(name===EA.touch?'Channel {1}{W}':`Kast ${escapeHtml(name)} (${escapeHtml(d.mana_cost||'')})`, name===EA.touch?eaCanChannel(player):canAffordAtAll(player, d), ()=>castWithTargetChoice(player, name, preferUids, ()=>{ render(); done(); }));
   }
   const no = el('button','ghost','Avbryt'); no.style.cssText='display:block;width:100%;margin-top:10px;';
   no.addEventListener('click', ()=>{ overlay.remove(); done('cancel'); }); box.appendChild(no);
@@ -15122,6 +15330,23 @@ function doUndo(){
 function castFromHand(player, cardName, onDone, opts){
   onDone = onDone || function(){};
   opts = opts || {};
+  if(cardName===EA.touch&&opts.eaChannel)return eaChannel(player,onDone);
+  if(cardName===EA.touch&&!opts.eaCast){
+    const canCast=G.active()===player && inMainPhase() && canAffordAtAll(player,cardDB[EA.touch]);
+    if(eaCanChannel(player)&&(!canCast||tyAsk(player))){
+      if(!canCast)return eaChannel(player,onDone);
+      btButtons(EA.touch,null,[{label:'Kast {2}{W}',fn:()=>castFromHand(player,cardName,onDone,{...opts,eaCast:true})},{label:'Channel {1}{W}',fn:()=>eaChannel(player,onDone)},{label:'Avbryt',fn:()=>onDone(false)}]);return true;
+    }
+    if(!canCast){onDone(false);return false;}
+  }
+  if(cardName===EA.eph&&opts.eaTargetUid===undefined){
+    const targets=eaEphTargets(player);
+    if(!targets.length){onDone(false);return false;}
+    htPick(player,EA.eph+' — velg eget kreatur',targets,1,1,targets.slice().sort((a,b)=>eaBlinkValue(player,b)-eaBlinkValue(player,a)),([t])=>{
+      if(!t)return onDone(false);
+      castFromHand(player,cardName,onDone,{...opts,eaTargetUid:t.uid});
+    });return true;
+  }
   if(!opts.forcedSources && !opts._noUndo) saveUndo(player, `kastet ${cardName}`);
   if(G && G.spellLockTurn===G.turn){ log(`Ingen kan kaste trylleformler denne runden (Bilbo's Gambit).`, 'l-sys'); onDone(false); return false; }
   if(castLimitBlocks(player)){ log(`Fires of Invention: ${player.name} kan bare kaste 2 spells per tur, og bare i egen tur.`, 'l-sys'); onDone(false); return false; }
@@ -15301,6 +15526,12 @@ function castFromHand(player, cardName, onDone, opts){
         return;
       }
       maybeForkFirst(player, cardName, data, ()=>{
+        if(cardName===EA.eph){
+          eaEphemerate(player,!opts.fromWill,()=>{render();onDone(true);},player,false,opts.eaTargetUid);return;
+        }
+        if(eaEtbNames.includes(cardName)&&(cardName!=="Eternal Witness"||eaDeck(player))){
+          htEnter(player,cardName,player,()=>{checkGameOver();render();onDone(true);});return;
+        }
         if([HT.hyper,HT.split,HT.dust,HT.terra,HT.portal,HT2.a,HT2.z,HT3.ashen,KE.need,KE.c].includes(cardName)){
           htResolve(player,cardName,data,()=>{render();onDone(true);});return;
         }
@@ -15409,6 +15640,7 @@ function endTurnAndSwitch(){
   const p = G.active();
   p.floatingC = 0;
   clearPhaseMana();
+  eaEndStep(()=>{
   resolveEndStepTriggers();
   rgCleanup();
   recordTurnSnapshot(p);
@@ -15417,6 +15649,7 @@ function endTurnAndSwitch(){
   cleanupHandSize(p, ()=>{
     G.activeIdx = nextSeatIdx();
     startTurn();
+  });
   });
 }
 
@@ -15539,6 +15772,7 @@ const COLOR_WORD_TO_LETTER = {white:'W', blue:'U', black:'B', red:'R', green:'G'
 // same as real timing (before blockers are chosen).
 function resolveAttackTriggers(attackerOwner, defender, attackerUids){
   const attackingPerms = attackerUids.map(uid=>attackerOwner.battlefield.find(x=>x.uid===uid)).filter(Boolean);
+  for(const t of attackingPerms.filter(x=>x.name===EA.sun))htSeries(Array.from({length:1+throneExtra(attackerOwner,t.data,t)},()=>next=>eaSun(attackerOwner,next)),()=>render());
   try{ kaAttack(attackerOwner, attackingPerms); }catch(e){ console.error(e); }
   try{ btAttack(attackerOwner, attackingPerms); }catch(e){}
   try{ knAttack(attackerOwner, attackingPerms); }catch(e){ console.error(e); }
@@ -15608,7 +15842,7 @@ function makeTokenPerm(colorWord, p, t, subtype, keywordsStr){
 // (cb, called once every trigger has resolved — including any human devour prompts) rather than a
 // synchronous forEach, since a prompt has to pause the loop until the player answers it; startTurn()
 // passes its post-upkeep work (draw step, render, AI turn kickoff) in as that cb.
-function runUpkeepTriggers(cb){ htUpkeep(G.active(),()=>htRemainingUpkeep(cb)); }
+function runUpkeepTriggers(cb){ eaUpkeep(G.active(),()=>htUpkeep(G.active(),()=>htRemainingUpkeep(cb))); }
 function htRemainingUpkeep(cb){
   try{ arUpkeep(); }catch(e){}
   tyTalentStep(G.active(),false);
@@ -15697,7 +15931,7 @@ function promptDevourChoice(owner, perm, devourN, candidates, cb){
       overlay.remove();
       if(selected.size){
         const sacrificed = candidates.filter(c=>selected.has(c.uid));
-        sacrificed.forEach(c=>{ log(`${owner.name} ofrer ${c.name} til devour.`, casterCls(owner)); destroyPermanent(owner, c); });
+        sacrificed.forEach(c=>{ log(`${owner.name} ofrer ${c.name} til devour.`, casterCls(owner)); destroyPermanent(owner, c,true); });
         perm.counters = (perm.counters||0) + sacrificed.length*devourN;
         log(`${perm.name} sluker ${sacrificed.length} kreatur${sacrificed.length===1?'':'er'} og blir ${power(perm)}/${toughness(perm)}.`, casterCls(owner));
       }
@@ -16531,7 +16765,7 @@ function runCombatDamageStepInner(attackerOwner, defender, blockAssignments, wan
         let blkPower = power(blk)+(blk.buffP||0);
         if(protectedFromColors(att, effectiveColors(defender, blk)) || protectedFromCreature(att, blk)){ if(blkPower>0) log(`${att.name} har protection — skaden fra ${blk.name} forhindres.`, 'l-sys'); blkPower = 0; }
         att.damage += dblDmg(defender, attackerOwner, blkPower);
-        if(blkPower>0 && hasDeathtouch(defender, blk)) att.damage = Math.max(att.damage, toughness(att)+(att.buffT||0));
+        if(blkPower>0 && !att.eaPrevented && hasDeathtouch(defender, blk)) att.damage = Math.max(att.damage, toughness(att)+(att.buffT||0));
         log(`${blk.name} skader ${att.name} for ${blkPower}.`, casterCls(defender));
         if(hasKeywordEffective(defender, blk, 'lifelink')){
           lifeBatchAdd(defender, blkPower);
@@ -16565,7 +16799,7 @@ function runCombatDamageStepInner(attackerOwner, defender, blockAssignments, wan
             const assign = Math.min(remaining, lethal);
             if(protectedFromColors(blk, effectiveColors(attackerOwner, att)) || protectedFromCreature(blk, att)){ remaining -= assign; log(`${blk.name} har protection — skaden fra ${att.name} forhindres.`, 'l-sys'); return; }
             blk.damage += dblDmg(attackerOwner, defender, assign);
-            if(attDT && assign>0) blk.damage = Math.max(blk.damage, toughness(blk)+(blk.buffT||0));
+            if(attDT && assign>0 && !blk.eaPrevented) blk.damage = Math.max(blk.damage, toughness(blk)+(blk.buffT||0));
             remaining -= assign;
           });
           if(remaining>0){
@@ -16691,6 +16925,11 @@ function rkCastMakesSense(player, data){
   return null;
 }
 function aiCastMakesSense(player, data){
+  if(data.name===EA.eph)return eaEphTargets(player).some(t=>eaBlinkValue(player,t)>0);
+  if(data.name===EA.grasp)return eaTargets(player,(t,q)=>q!==player&&!isLand(t.data)).length>0;
+  if(data.name===EA.touch)return eaTargets(player,(t,q)=>q!==player&&/Artifact|Creature/i.test(t.data.type_line)).length>0;
+  if(data.name===EA.kiora)return !player.battlefield.some(t=>t.name===EA.kiora);
+  if(data.name==='Burgeoning'&&eaDeck(player))return player.hand.some(n=>isLand(cardDB[n]||{}));
   const gt=gtCastMakesSense(player,data);if(gt!==null)return gt;
   if(data.name===HT.hyper || data.name===HT.split)return true;
   if(data.name===HT.dust)return oppsOf(player).some(q=>q.battlefield.some(t=>effectiveColors(q,t).length)) &&
@@ -16782,6 +17021,9 @@ function aiPickCastable(player){
       const d=cardDB[n];
       if(d && !isLand(d) && canAffordAtAll(player,d) && aiCastMakesSense(player,d)) candidates.push({name:n+'@@will',data:d});
     }
+  }
+  if(eaDeck(player)){
+    for(const n of ['Sol Ring','Burgeoning',EA.wood,EA.kiora])if(candidates.some(c=>c.name===n))return n;
   }
   if(candidates.some(c=>c.name===HT.hyper) && htFreeHand(player,cardDB[HT.hyper]))return HT.hyper;
   if(candidates.some(c=>c.name===HT.agent))return HT.agent;
@@ -16877,7 +17119,12 @@ function aiTryCastLoop(player, done, guard){
   if(G.over) return done();
   if(player.battlefield.some(t=>[KE.k,KE.b,KE.r,KE.s,KE.e].includes(t.name)))keAi(player);
   const pick = aiPickCastable(player);
-  if(!pick){ done(); return; }
+  if(!pick){
+    if(eaCanChannel(player)&&eaChannelTargets(player).some(t=>player.battlefield.includes(t)&&eaBlinkValue(player,t)>=35)){
+      eaChannel(player,ok=>{if(ok)aiTryCastLoop(player,done,guard+1);else done();});return;
+    }
+    done();return;
+  }
   if(aiLevel(player)===0 && guard>0 && Math.random()<0.3){ done(); return; } // Lett: sometimes just stops
   const isOmen = /@@omen$/.test(pick);
   if(/@@will$/.test(pick)){
@@ -16914,6 +17161,7 @@ function aiUsePlaneswalkers(player){
     .forEach(perm=>{
       const abilities = (perm.data.abilities||[]).map(parseLoyaltyCost).filter(a=>a && perm.loyalty+a.cost>=0);
       if(!abilities.length) return;
+      if(perm.name===EA.kiora&&!player.battlefield.some(t=>t.tapped&&(isLand(t.data)||t.name==='Sol Ring')))return;
       // See aiPickCastable's comment on the same bug: isCreature needs p.data, not the permanent p.
       const removal = abilities.find(a=>/destroy target creature|damage to target creature/i.test(a.text) && otherPlayer(player).battlefield.some(p=>isCreature(p.data)));
       const burn = abilities.find(a=>/damage to (any target|target player)/i.test(a.text));
@@ -16953,7 +17201,7 @@ function runAITurn(){
     // dome itself out just to dump its whole hand of lands.
     if(ai.landsPlayedThisTurn>=1 && ai.life<=3 && hasFastbond(ai)) break;
     if(canPlayFromTop(ai) && ai.library.length && isLand(cardDB[ai.library[0]]||{})){ if(!playLand(ai, ai.library[0], 'top')) break; continue; }
-    const land = ai.hand.find(n=>isLand(cardDB[n]||{}) &&
+    const land = eaLand(ai)||ai.hand.find(n=>isLand(cardDB[n]||{}) &&
       (n!=='Simic Growth Chamber' || ai.battlefield.some(t=>isLand(t.data))));
     if(land){ if(!playLand(ai, land)) break; continue; }
     if(hasCrucibleEffect(ai)){
@@ -17178,6 +17426,7 @@ function renderCard(perm, opts){
     if(owner) c.appendChild(el('div','mpt',rgMoon(perm.data)?'{R}':rgCradleCount(owner)+' × {G}'));
   }
   if(perm.hatchlings) c.appendChild(el('div','mpt','🥚 '+perm.hatchlings));
+  if(perm.eaShield)c.appendChild(el('div','mpt','🛡 '+perm.eaShield));
   if(perm.name===HT.foretold || perm.htDepletion){
     c.appendChild(el('div','mpt',perm.htDepletion?'◆ '+perm.htDepletion:'⏳ '+(perm.htTime||0)));
   }
@@ -17988,12 +18237,13 @@ function renderZone(player, isTop){
       const sorceryNow = myTurn && inMainPhase();
       const instantNow = !isLand(data) && isInstantSpeed(data, player) && !isPureCounterspell(data) && canUseInstantAbilityNow(player) && !G.pendingChoice && G.combatStep!=='awaiting_blocks';
       const counterOnly = !isLand(data) && isPureCounterspell(data);
-      const playable = isLand(data) ? (sorceryNow && player.landsPlayedThisTurn<maxLandDrops(player)) : (!counterOnly && (sorceryNow || instantNow) && canAffordAnyFace(player,name,data));
+      const playable = name===EA.touch&&eaCanChannel(player) || (isLand(data) ? (sorceryNow && player.landsPlayedThisTurn<maxLandDrops(player)) : (!counterOnly && (sorceryNow || instantNow) && canAffordAnyFace(player,name,data)));
       const card = renderCard(fakePerm, {onClick: ()=>{
         if(isLand(data)){
           if(sorceryNow && player.landsPlayedThisTurn<maxLandDrops(player)){ playLand(player,name); render(); } else showDetail(fakePerm);
           return;
         }
+        if(name===EA.touch&&eaCanChannel(player)){castFromHand(player,name,()=>render());return;}
         if(!isLand(data) && castLimitBlocks(player)){ flashHint(G.active()!==player ? 'Fires of Invention: du kan bare kaste spells i din egen tur.' : 'Fires of Invention: du har allerede kastet 2 spells denne turen (alle spells teller, også Fires selv). Neste tur går det.'); return; }
         if(counterOnly){ flashHint(`${name} brukes når motstanderen kaster en spell — da får du spørsmål om å countre (hold mana åpen).`); showDetail(fakePerm); return; }
         if(transferCost(name) && canTransfer(player, name) && canUseInstantAbilityNow(player) && !G.pendingChoice){
@@ -18671,7 +18921,7 @@ function renderBlockOverlay(){
     }
     // Instants from hand (Swords to Plowshares, Murder …) before blocking — attackers are offered
     // first as targets. The overlay is rebuilt by render() afterwards without whatever died.
-    const instSpells = Array.from(new Set(defender.hand)).filter(n=>{ const d = cardDB[n]||unknownCardData(n); return isInstantSpeed(d, defender) && !isPureCounterspell(d) && canAffordAtAll(defender, d); });
+    const instSpells = Array.from(new Set(defender.hand)).filter(n=>{ const d = cardDB[n]||unknownCardData(n); return n===EA.touch?eaCanChannel(defender):n===EA.eph?eaEphTargets(defender).length&&canAffordAtAll(defender,d):isInstantSpeed(d, defender) && !isPureCounterspell(d) && canAffordAtAll(defender, d); });
     if(instSpells.length){
       const spRow = el('div',null);
       spRow.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;';
@@ -19167,6 +19417,7 @@ function setSetupMode(mode){
 
 function attachGMethods(g){
   g.active = function(){ return this.players[this.activeIdx]; };
+  for(const p of g.players||[])for(const t of p.battlefield||[])if(t.eaShield){delete t._sfWrapped;sfWrapDamage(t);}
   return g;
 }
 function serializeMatchState(g){
@@ -19807,6 +20058,9 @@ const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llano
 const GRAND_THEFT_DECK = "4 Dauthi Voidwalker\n4 Notion Thief\n3 Hullbreacher\n2 Psychosis Crawler\n4 Teferi's Puzzle Box\n3 Whispering Madness\n2 Wheel and Deal\n4 Dark Ritual\n2 Talisman of Dominance\n1 Sol Ring\n4 Sheoldred's Edict\n1 Force of Despair\n2 Toxic Deluge\n2 Aetherize\n4 Underground River\n4 Darkslick Shores\n4 Drowned Catacomb\n7 Swamp\n3 Island";
 (function seedGrandTheft(){try{const flag="mana-table:seed:grand-theft:v3";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Grand Theft Magic"]=GRAND_THEFT_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SIMIC_FUN_DECK = "4 Noble Hierarch\n4 Nomads en-Kor\n1 Shaman en-Kor\n4 Nadu, Winged Wisdom\n2 Siren Stormtamer\n3 Ruin Crab\n2 Spore Frog\n2 Tatyova, Benthic Druid\n2 Primeval Titan\n4 Malevolent Rumble\n3 Step Through\n1 Retreat to Kazandu\n1 Fastbond\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n3 Adarkar Wastes\n3 Brushland\n3 Yavimaya Coast\n3 Brokers Hideout\n1 Simic Growth Chamber\n1 Glacial Chasm\n2 Island\n2 Forest\n1 Plains";
+const ETERNAL_ASCENSION_DECK="4 Burgeoning\n4 Wood Elves\n4 Ephemerate\n4 Swords to Plowshares\n3 Eternal Witness\n3 Touch the Spirit Realm\n3 Kiora, Behemoth Beckoner\n3 Sun Titan\n2 Flickerwisp\n2 Titan of Industry\n1 Grasp of Fate\n1 Portal to Phyrexia\n1 Sol Ring\n4 Savannah\n4 Brushland\n3 Hickory Woodlot\n3 Remote Farm\n8 Forest\n3 Plains";
+(function seedEternalAscension(){try{const flag="mana-table:seed:eternal-ascension:v2.4";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Eternal Ascension"]=ETERNAL_ASCENSION_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
+
 (function seedSimicFun(){
   try{
     const FLAG = 'mana-table:seed:simic-fun:v2';
@@ -20098,6 +20352,7 @@ document.getElementById('btnDeckBuilder').addEventListener('click', openDeckBuil
   if(!sel) return;
   // Fredrik's and Henrik's own decks, fixed in the file so they're there on every device.
   const PLAYER_PRESETS = {
+    'p:eternalascension': {label:'Eternal Ascension (Henrik)', text: ETERNAL_ASCENSION_DECK},
     'p:dragons': {label:'Dragons-landfall (Fredrik)', text: "3 Cavern of Souls\n4 Misty Rainforest\n3 Wooded Foothills\n4 Taiga\n4 Tropical Island\n4 Volcanic Island\n1 Maze of Ith\n2 Burgeoning\n2 Exploration\n1 Sol Ring\n2 Utopia Sprawl\n4 Dryad of the Ilysian Grove\n2 Marang River Regent\n1 Twinflame Tyrant\n4 Terror of the Peaks\n1 Ureni of the Unwritten\n1 Utvara Hellkite\n1 Omnath, Locus of Creation\n2 Sarkhan, Soul Aflame\n3 Dragonback Assault\n1 Frostcliff Siege\n2 Up the Beanstalk\n2 Brotherhood's End\n2 Mana Drain\n1 Dominate\n1 Through the Forest Gate\n1 Spit Flame\n1 Fires of Invention\n\nSideboard\n1 Quicksilver Amulet\n1 Aura Shards\n1 Birds of Paradise\n2 Capsize\n1 Planar Engineering\n1 Exploration\n1 Cyclonic Rift\n2 Bramble Familiar\n2 Crucible of Worlds\n1 Mind into Matter\n1 Concordant Crossroads\n1 Stonehide Ancient"},
     'p:angels': {label:'Angels (Fredrik)', text: "3 Liliana the Faultless\n20 Plains\n2 Ajani Resolute\n3 Lyra, Archangel of Dawn\n4 Giada, Font of Hope\n3 Lightstall Inquisitor\n4 Youthful Valkyrie\n3 Inspiring Overseer\n4 Resplendent Angel\n2 Bilbo's Gambit\n2 Exemplar of Light\n3 Sheltered by Ghosts\n3 Restoration Magic\n4 Cavern of Souls"},
     'p:kona': {label:'Kona Dragon (Fredrik)', text: "Deck\n4 Kona, Rescue Beastie\n4 Omniscience\n3 Marang River Regent\n3 North Wind Avatar\n4 Formidable Speaker\n4 Ashling, Rekindled\n4 Winternight Stories\n4 Stock Up\n4 Ill-Timed Explosion\n2 Pyroclasm\n4 Kavaron, Memorial World\n4 Uthros, Titanic Godcore\n4 Cavern of Souls\n4 Starting Town\n2 Breeding Pool\n2 Stomping Ground\n1 Steam Vents\n1 Willowrush Verge\n1 Island\n1 Forest\n\nSideboard\n1 Marang River Regent\n2 Terror of the Peaks\n1 Rest in Peace\n1 Wistfulness\n1 Soul-Guide Lantern\n1 North Wind Avatar\n1 Origin of Metalbending\n1 Extinguisher Battleship\n1 Omni-Changeling\n1 Voice of Victory\n1 Ghost Vacuum\n1 Lost in the Maze"},
