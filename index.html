@@ -13346,10 +13346,30 @@ function hasCrucibleEffect(player){
 // graveyard instead, using the same land-drop, exactly like playing one from hand.
 // Burgeoning: "Whenever an opponent plays a land, you may put a land card from your hand onto the
 // battlefield." Doesn't use a land drop (and so no Fastbond damage); landfall still triggers.
-function triggerBurgeoning(landPlayer){
-  oppsOf(landPlayer).forEach(o=>{
-    const n = o.battlefield.filter(p=>/whenever an opponent plays a land, you may put a land card from your hand onto the battlefield/i.test(p.data.oracle_text||'')).length;
-    for(let i=0;i<n;i++) burgeonOne(o);
+// Resolve every optional trigger before the land player's turn continues. In particular,
+ // a depletion land selected during an opponent's turn must enter BEFORE our next untap.
+const burgeoningWaiters = new WeakMap();
+function afterBurgeoning(done){
+  if(!G.burgeoningPending) return done();
+  if(!burgeoningWaiters.has(G)) burgeoningWaiters.set(G,[]);
+  burgeoningWaiters.get(G).push(done);
+}
+function triggerBurgeoning(landPlayer, done=()=>{}){
+  const game=G, tasks=[];
+  for(const o of oppsOf(landPlayer)){
+    const n=o.battlefield.filter(p=>/whenever an opponent plays a land, you may put a land card from your hand onto the battlefield/i.test(p.data.oracle_text||'')).length;
+    for(let i=0;i<n;i++)tasks.push(next=>burgeonOne(o,next));
+  }
+  if(!tasks.length||G.over)return done();
+  game.burgeoningPending=true;
+  htSeries(tasks,()=>{
+    if(G!==game)return;
+    delete game.burgeoningPending;
+    const waiting=burgeoningWaiters.get(game)||[];
+    burgeoningWaiters.delete(game);
+    done();
+    for(const fn of waiting)if(G===game)afterBurgeoning(fn);
+    render();
   });
 }
 function burgeonPut(o, name){
@@ -13364,16 +13384,15 @@ function burgeonPut(o, name){
   log(`Burgeoning: ${o.name} legger ${name} rett i spill.`, casterCls(o));
   checkGameOver();
 }
-function burgeonOne(o){
-  const lands = o.hand.filter(n=>isLand(cardDB[n]||{}));
-  if(!lands.length) return;
-  if(!o.isAI && isMine(o) && typeof document!=='undefined'){
-    const uniq = Array.from(new Set(lands));
-    promptMultiPick('Burgeoning: legg et land rett i spill?', 'En motstander spilte et land. Velg ett land fra hånden, eller bekreft med 0 valgt for å la være.', uniq.map(n=>({name:n})), 0, 1, idx=>{ if(idx && idx.length) burgeonPut(o, uniq[idx[0]]); render(); });
-    return;
-  }
-  const pick = (eaDeck(o)&&lands.find(n=>n===EA.farm||n==="Hickory Woodlot"))||lands.slice().sort((a,b)=>(BASIC_LANDS[a]?1:0)-(BASIC_LANDS[b]?1:0))[0];
-  burgeonPut(o, pick);
+function burgeonOne(o,done){
+  const game=G, lands=o.hand.filter(n=>isLand(cardDB[n]||{}));
+  if(!lands.length)return done();
+  const pick=(eaDeck(o)&&lands.find(n=>n===EA.farm||n==="Hickory Woodlot"))||lands.slice().sort((a,b)=>(BASIC_LANDS[a]?1:0)-(BASIC_LANDS[b]?1:0))[0];
+  htPick(o,'Burgeoning: legg et land rett i spill?',[...new Set(lands)],0,1,[pick],([name])=>{
+    if(G!==game)return;
+    if(name)burgeonPut(o,name);
+    done();
+  },'En motstander spilte et land. Velg ett land fra hånden, eller bekreft med 0 valgt for å la være.');
 }
 // Temple of the Dragon Queen: tapped unless a Dragon is revealed from hand or controlled; the color is
 // chosen as it enters — automatically the color your hand (and next draws) need most, and logged.
@@ -13404,7 +13423,8 @@ function templeEnter(player, perm){
     box.appendChild(row); overlay.appendChild(box); document.body.appendChild(overlay);
   }
 }
-function playLand(player, perm_or_name, zone){
+function playLand(player, perm_or_name, zone, done=()=>{}){
+  if(G.burgeoningPending)return false;
   saveUndo(player, `spilte ${typeof perm_or_name==='string' ? perm_or_name : (perm_or_name && perm_or_name.name) || 'land'}`);
   zone = zone || 'hand';
   if(player.landsPlayedThisTurn>=maxLandDrops(player)) return false;
@@ -13438,7 +13458,6 @@ function playLand(player, perm_or_name, zone){
   player.stats.landsPlayed++;
   markPlayed(player, perm_or_name);
   log(`${player.name} spiller ${perm_or_name}.`, casterCls(player));
-  triggerBurgeoning(player);
   if(isChoiceLand(perm.data)){
     // Cards like Cavern of Souls ask you to "choose a creature type" as they enter — the mana
     // ability they get from that choice is real (any color), but restricted: it can only pay for
@@ -13476,6 +13495,7 @@ function playLand(player, perm_or_name, zone){
   if(!player.isAI && isFetchLand(perm.data) && typeof document!=='undefined' && isMine(player) && !(window.__t && !window.__t.wantMull)){
     setTimeout(()=>{ if(player.battlefield.includes(perm) && !perm.tapped && !document.querySelector('.overlay-panel')) promptFetchLandChoice(player, perm); }, 50);
   }
+  triggerBurgeoning(player,done);
   return true;
 }
 
@@ -15315,7 +15335,7 @@ function saveUndo(player, label){
     undoSnap = { json, label, turn: G.turn, phase: G.phaseIdx, uid: uidCounter };
   }catch(e){ undoSnap = null; }
 }
-function canUndo(){ return !!(undoSnap && G && !G.over && undoSnap.turn===G.turn && undoSnap.phase===G.phaseIdx && !G.attackers.length && !G.pendingChoice && isMine(G.active())); }
+function canUndo(){ return !!(undoSnap && G && !G.over && undoSnap.turn===G.turn && undoSnap.phase===G.phaseIdx && !G.attackers.length && !G.pendingChoice && !G.burgeoningPending && isMine(G.active())); }
 function doUndo(){
   if(!canUndo()) return;
   const snap = undoSnap; undoSnap = null;
@@ -15612,7 +15632,7 @@ function startTurn(){
 function currentPhase(){ return PHASES[G.phaseIdx]; }
 
 function advancePhase(){
-  if(checkGameOver()) return;
+  if(G.burgeoningPending||checkGameOver()) return;
   clearPhaseMana();
   const p = G.active();
   if(currentPhase()==='main1'){
@@ -15637,6 +15657,7 @@ function advancePhase(){
 }
 
 function endTurnAndSwitch(){
+  if(G.burgeoningPending)return afterBurgeoning(endTurnAndSwitch);
   const p = G.active();
   p.floatingC = 0;
   clearPhaseMana();
@@ -17106,13 +17127,14 @@ function aiPickCastable(player){
   return (creature || removal[0] || candidates[0]).name;
 }
 
-function aiTryCastLoop(player, done, guard){
+function aiTryCastLoop(player, done, guard, skipWillLand=false){
   done = done || function(){};
   guard = guard || 0;
-  if(guard>=12){ done(); return; }
-  if(tyWill(player) && player.landsPlayedThisTurn<maxLandDrops(player)){
+  if(G.over||guard>=12){ done(); return; }
+  if(G.burgeoningPending)return afterBurgeoning(()=>aiTryCastLoop(player,done,guard,skipWillLand));
+  if(!skipWillLand && tyWill(player) && player.landsPlayedThisTurn<maxLandDrops(player)){
     const land=player.graveyard.find(n=>isLand(cardDB[n]||{}));
-    if(land) playLand(player,land,'graveyard');
+    if(land&&playLand(player,land,'graveyard',()=>aiTryCastLoop(player,done,guard,true)))return;
     if(G.over) return done();
   }
   if(!guard && player.battlefield.some(t=>t.name===RG.survival || t.name===RG.jack)) aiRgPack(player,true);
@@ -17192,24 +17214,29 @@ function aiUsePlaneswalkers(player){
     });
 }
 
+function aiPlayLands(ai,done){
+  const game=G;
+  function next(){
+    if(G!==game||G.over)return;
+    if(ai.landsPlayedThisTurn>=maxLandDrops(ai))return done();
+    if(ai.landsPlayedThisTurn>=1&&ai.life<=3&&hasFastbond(ai))return done();
+    let land,zone='hand';
+    if(canPlayFromTop(ai)&&ai.library.length&&isLand(cardDB[ai.library[0]]||{})){land=ai.library[0];zone='top';}
+    else{
+      land=eaLand(ai)||ai.hand.find(n=>isLand(cardDB[n]||{}) &&
+        (n!=='Simic Growth Chamber'||ai.battlefield.some(t=>isLand(t.data))));
+      if(!land&&hasCrucibleEffect(ai)){land=ai.graveyard.find(n=>isLand(cardDB[n]||{}));zone='graveyard';}
+    }
+    if(!land||!playLand(ai,land,zone,next))done();
+  }
+  next();
+}
 function runAITurn(){
   const ai = G.active();
   if(G.over) return;
   if(isMulti()){ ai.focusId = null; pickFocus(ai); const f = opponentsOf(ai).find(q=>q.id===ai.focusId); if(f) log(`${ai.name} går etter ${f.name} denne runden.`, 'l-sys'); }
-  while(ai.landsPlayedThisTurn < maxLandDrops(ai)){
-    // Fastbond deals 1 damage per land beyond the first played each turn — don't let the AI
-    // dome itself out just to dump its whole hand of lands.
-    if(ai.landsPlayedThisTurn>=1 && ai.life<=3 && hasFastbond(ai)) break;
-    if(canPlayFromTop(ai) && ai.library.length && isLand(cardDB[ai.library[0]]||{})){ if(!playLand(ai, ai.library[0], 'top')) break; continue; }
-    const land = eaLand(ai)||ai.hand.find(n=>isLand(cardDB[n]||{}) &&
-      (n!=='Simic Growth Chamber' || ai.battlefield.some(t=>isLand(t.data))));
-    if(land){ if(!playLand(ai, land)) break; continue; }
-    if(hasCrucibleEffect(ai)){
-      const gyLand = ai.graveyard.find(n=>isLand(cardDB[n]||{}));
-      if(gyLand){ if(!playLand(ai, gyLand, 'graveyard')) break; continue; }
-    }
-    break;
-  }
+  aiPlayLands(ai,()=>{
+  if(G.over)return;
   ai.battlefield.filter(p=>isFetchLand(p.data) && !p.tapped).forEach(perm=>{ if(!G.over) activateFetchLand(ai, perm); });
   ai.battlefield.filter(p=>isLandDestructionLand(p.data) && !p.tapped).forEach(perm=>{
     if(G.over) return;
@@ -17235,6 +17262,8 @@ function runAITurn(){
     try{ aiMbPack(ai); }catch(e){}
     if(!G.over) aiTyPack(ai);
     if(!G.over) gtAi(ai);
+    afterBurgeoning(()=>{
+    if(G.over)return;
     if(!G.over) aiRgPack(ai);
     try{ aiSfPack(ai); }catch(e){}
     try{ keAi(ai); }catch(e){console.error(e);}
@@ -17294,6 +17323,8 @@ function runAITurn(){
       finishTurn();
       });
     }, 500);
+    });
+  });
   });
 }
 
@@ -18717,7 +18748,7 @@ function renderControls(){
       right.appendChild(sb);
     }
   }
-  if(!G.over && isMine(p) && !G.pendingChoice && !(G.mode==='online' && G.players.some(pl=>pl.keepPending))){
+  if(!G.over && isMine(p) && !G.pendingChoice && !G.burgeoningPending && !(G.mode==='online' && G.players.some(pl=>pl.keepPending))){
     if(currentPhase()==='combat' && G.combatStep==='attackers'){
       const eligible = eligibleAttackerUids(p);
       if(eligible.length>0 && G.attackers.length<eligible.length){
@@ -19431,7 +19462,7 @@ function serializeMatchState(g){
 // message back to its own sender.
 const sentOnlineChoices=new WeakSet();
 function pushOnlineState(){
-  if(G?.tyResolving || G?.tyBusy || G?.htChoosing || G?.htEntries) return;
+  if(G?.tyResolving || G?.tyBusy || G?.htChoosing || G?.htEntries || G?.burgeoningPending) return;
   if(!peerConn || !peerConn.open || !G || G.mode!=='online') return;
   try{
     // Casting and the hand click both render. Send each counter decision only once.
