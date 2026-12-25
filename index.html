@@ -1327,6 +1327,8 @@ const KNOWN_CARD_OVERRIDES = {
   "Grasp of Fate": {"name": "Grasp of Fate", "mana_cost": "{1}{W}{W}", "cmc": 3.0, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield. (Those permanents return under their owners' control.)", "is_land": false, "taps_for": []},
   "Remote Farm": {"name": "Remote Farm", "mana_cost": "", "cmc": 0.0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "This land enters tapped with two depletion counters on it.\n{T}, Remove a depletion counter from this land: Add {W}{W}. If there are no depletion counters on this land, sacrifice it.", "is_land": true, "taps_for": ["W"]},
   "Fierce Empath": {"name": "Fierce Empath", "mana_cost": "{2}{G}", "cmc": 3.0, "type_line": "Creature — Elf", "colors": ["G"], "power": "1", "toughness": "1", "oracle_text": "When this creature enters, you may search your library for a creature card with mana value 6 or greater, reveal it, put it into your hand, then shuffle.", "is_land": false, "taps_for": []},
+  "Phelia, Exuberant Shepherd": {"name": "Phelia, Exuberant Shepherd", "mana_cost": "{1}{W}", "cmc": 2.0, "type_line": "Legendary Creature — Dog", "colors": ["W"], "power": "2", "toughness": "2", "oracle_text": "Flash\nWhenever Phelia attacks, exile up to one other target nonland permanent. At the beginning of the next end step, return that card to the battlefield under its owner's control. If it entered under your control, put a +1/+1 counter on Phelia.", "is_land": false, "taps_for": []},
+  "White Orchid Phantom": {"name": "White Orchid Phantom", "mana_cost": "{W}{W}", "cmc": 2.0, "type_line": "Creature — Spirit Knight", "colors": ["W"], "power": "2", "toughness": "2", "oracle_text": "Flying, first strike\nWhen this creature enters, destroy up to one target nonbasic land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.", "is_land": false, "taps_for": []},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1827,6 +1829,8 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Phelia, Exuberant Shepherd": "cards/card-phelia-exuberant-shepherd.jpg",
+  "White Orchid Phantom": "cards/card-white-orchid-phantom.jpg",
   "Fierce Empath": "cards/card-fierce-empath.jpg",
   "Wood Elves": "cards/card-wood-elves.jpg",
   "Ephemerate": "cards/card-ephemerate.jpg",
@@ -11101,8 +11105,8 @@ function gtSpell(p,d){
 }
 
 // ===== Eternal Ascension (Henrik) =====
-const EA={wood:'Wood Elves',empath:'Fierce Empath',eph:'Ephemerate',touch:'Touch the Spirit Realm',kiora:'Kiora, Behemoth Beckoner',sun:'Sun Titan',wisp:'Flickerwisp',titan:'Titan of Industry',grasp:'Grasp of Fate',farm:'Remote Farm'};
-const eaEtbNames=[EA.wood,EA.empath,EA.touch,EA.sun,EA.wisp,EA.titan,EA.grasp,'Eternal Witness'];
+const EA={dog:'Phelia, Exuberant Shepherd',phantom:'White Orchid Phantom',wood:'Wood Elves',empath:'Fierce Empath',eph:'Ephemerate',touch:'Touch the Spirit Realm',kiora:'Kiora, Behemoth Beckoner',sun:'Sun Titan',wisp:'Flickerwisp',titan:'Titan of Industry',grasp:'Grasp of Fate',farm:'Remote Farm'};
+const eaEtbNames=[EA.phantom,EA.wood,EA.empath,EA.touch,EA.sun,EA.wisp,EA.titan,EA.grasp,'Eternal Witness'];
 function eaTarget(p,t,colors=['W']){
   const q=ownerOfPerm(t);
   return !!q&&!hasKeywordEffective(q,t,'shroud')&&(q===p||!hasKeywordEffective(q,t,'hexproof'))&&!protectedFromColors(t,colors);
@@ -11112,6 +11116,48 @@ function eaValue(t){return aiPermValue(ownerOfPerm(t),t);}
 function eaEmpathEligible(n){const d=cardDB[n];return !!d&&isCreature(d)&&d.cmc>=6;}
 function eaEmpathOptions(p){return [...new Set(p.library.filter(eaEmpathEligible))];}
 function eaNeedsBomb(p){return !p.hand.some(n=>eaEmpathEligible(n)||n===HT.portal);}
+function eaPhantomTargets(p){return eaTargets(p,t=>isLand(t.data)&&!rkIsBasic(t.name,t.data));}
+function eaBasics(p){return [...new Set(p.library.filter(n=>isLand(cardDB[n]||{})&&rkIsBasic(n,cardDB[n]||{})))];}
+function eaPhantom(p,done){
+  const opts=eaPhantomTargets(p);
+  const ai=opts.filter(t=>ownerOfPerm(t)!==p).sort((a,b)=>{
+    const score=t=>(eaBasics(ownerOfPerm(t)).length?0:100)+(t.tapped?0:5)+(/Maze of Ith|Ancient Tomb|Cavern of Souls|Lotus Field/i.test(t.name)?10:0)+eaValue(t);
+    return score(b)-score(a);
+  });
+  htPick(p,EA.phantom+' — ødelegg opptil ett nonbasic land',opts,0,1,ai,([t])=>{
+    const q=t&&ownerOfPerm(t);
+    if(!q||!eaPhantomTargets(p).includes(t))return done();
+    onBecameTarget(p,t);
+    if(!q.battlefield.includes(t))return done();
+    rkDestroy(q,t);syncAuras();
+    const basics=eaBasics(q);
+    // Even an indestructible legal target allows its controller to search.
+    htPick(q,EA.phantom+' — hent et basic land tappet?',basics,0,1,basics,([name])=>{
+      if(name){const i=q.library.indexOf(name);if(i>=0){q.library.splice(i,1);const land=putOnBattlefield(q,name,cardDB[name]);land.tapped=true;land.sick=false;shuffle(q.library);log(EA.phantom+': '+q.name+' henter '+name+' tappet.',casterCls(q));}}
+      done();
+    });
+  });
+}
+function eaDogTargets(p,t){return eaTargets(p,x=>x!==t&&!isLand(x.data));}
+function eaDog(p,t,defender,done){
+  const opts=eaDogTargets(p,t);
+  const blockers=defender?defender.battlefield.filter(x=>isCreature(x.data)&&!x.tapped&&canBlockAttacker(defender,x,p,t)): [];
+  const score=x=>{
+    const q=ownerOfPerm(x);
+    if(q===p)return x.isToken||G.attackers.includes(x.uid)?0:10+eaBlinkValue(p,x);
+    if(blockers.includes(x)&&power(x)+(x.buffP||0)>=toughness(t)+(t.buffT||0))return 160+eaValue(x);
+    if(x.isToken)return 90+eaValue(x);
+    return q===defender&&blockers.includes(x)?20:0;
+  };
+  const ai=opts.filter(x=>score(x)>0).sort((a,b)=>score(b)-score(a));
+  htPick(p,EA.dog+' — eksiler opptil én annen nonland permanent',opts,0,1,ai,([x])=>{
+    if(!x||!eaDogTargets(p,t).includes(x))return done();
+    onBecameTarget(p,x);
+    const e=eaExile(x);
+    if(e)(G.eaDelayed??=[]).push({...e,eaDogUid:t.uid,eaDogPlayer:p.id});
+    done();
+  });
+}
 function eaBlinkValue(p,t){
   const n=t.name;
   if(n===HT.portal)return 120;
@@ -11119,6 +11165,7 @@ function eaBlinkValue(p,t){
   if(n===EA.sun)return p.graveyard.some(eaRecurable)?75:15;
   if(n==='Eternal Witness')return p.graveyard.length?70:20;
   if(n===EA.wood)return 55;
+  if(n===EA.phantom)return eaPhantomTargets(p).some(x=>ownerOfPerm(x)!==p&&!eaBasics(ownerOfPerm(x)).length)?95:eaPhantomTargets(p).some(x=>ownerOfPerm(x)!==p)?45:0;
   if(n===EA.empath)return eaEmpathOptions(p).length?(eaNeedsBomb(p)?85:35):0;
   if(n===EA.wisp)return 35;
   if((n===EA.farm||n==='Hickory Woodlot')&&t.htDepletion===1)return 45;
@@ -11136,7 +11183,13 @@ function eaExile(t){
 function eaReturn(e,done=()=>{}){
   const o=G.players[e.ownerIdx];if(!o||o.lost||o.eliminated)return done();
   log(e.name+' kommer tilbake til '+o.name+'.',casterCls(o));
-  htEnter(o,e.name,o,done);
+  htEnter(o,e.name,o,()=>{
+    if(e.eaDogPlayer===o.id){
+      const dog=o.battlefield.find(t=>t.uid===e.eaDogUid);
+      if(dog){addCounters(o,dog,1);log(EA.dog+': får en +1/+1-teller.',casterCls(o));}
+    }
+    done();
+  });
 }
 function eaBlink(p,t,delayed,done){
   if(!t||!ownerOfPerm(t))return done();
@@ -11157,7 +11210,7 @@ function eaHold(p,source,t){
 function eaRecurable(n){const d=cardDB[n];return !!d&&d.cmc<=3&&(isLand(d)||/Artifact|Creature|Enchantment|Planeswalker|Battle/i.test(d.type_line));}
 function eaSun(p,done){
   const opts=[...new Set(p.graveyard.filter(eaRecurable))];
-  const score=n=>n===EA.empath?(eaEmpathOptions(p).length?(eaNeedsBomb(p)?85:45):20):n===EA.wood?50:n==='Eternal Witness'?60:n===EA.touch||n===EA.grasp?70:n==='Sol Ring'?55:n===EA.kiora?45:n===EA.farm||n==='Hickory Woodlot'?40:isLand(cardDB[n])?25:cardDB[n].cmc*8;
+  const score=n=>n===EA.phantom?(eaPhantomTargets(p).some(t=>ownerOfPerm(t)!==p&&!eaBasics(ownerOfPerm(t)).length)?92:45):n===EA.dog?60:n===EA.empath?(eaEmpathOptions(p).length?(eaNeedsBomb(p)?85:45):20):n===EA.wood?50:n==='Eternal Witness'?60:n===EA.touch||n===EA.grasp?70:n==='Sol Ring'?55:n===EA.kiora?45:n===EA.farm||n==='Hickory Woodlot'?40:isLand(cardDB[n])?25:cardDB[n].cmc*8;
   htPick(p,EA.sun+' — permanent fra kirkegården',opts,0,1,opts.slice().sort((a,b)=>score(b)-score(a)),([n])=>{
     if(!n)return done();const i=p.graveyard.lastIndexOf(n);if(i<0)return done();
     p.graveyard.splice(i,1);htEnter(p,n,p,done);
@@ -11198,6 +11251,7 @@ function eaOwnEtb(p,t,done){
         if(n){const i=p.library.indexOf(n);if(i>=0){p.library.splice(i,1);htEnter(p,n);log(EA.wood+': henter '+n+'.',casterCls(p));}}shuffle(p.library);next();
       });return;
     }
+    if(t.name===EA.phantom)return eaPhantom(p,next);
     if(t.name===EA.empath){
       const opts=eaEmpathOptions(p);
       const ai=opts.slice().sort((a,b)=>Number(p.hand.includes(a))-Number(p.hand.includes(b))||cardDB[a].cmc-cardDB[b].cmc||rkCardValue(b)-rkCardValue(a));
@@ -15808,9 +15862,18 @@ const COLOR_WORD_TO_LETTER = {white:'W', blue:'U', black:'B', red:'R', green:'G'
 // "Whenever a [Dragon/creature] you control attacks, <effect>" triggers (Utvara Hellkite,
 // Hellrider, etc.) — fires once per qualifying attacker, right when attackers are declared,
 // same as real timing (before blockers are chosen).
-function resolveAttackTriggers(attackerOwner, defender, attackerUids){
+function resolveAttackTriggers(attackerOwner, defender, attackerUids, done=()=>{}){
   const attackingPerms = attackerUids.map(uid=>attackerOwner.battlefield.find(x=>x.uid===uid)).filter(Boolean);
-  for(const t of attackingPerms.filter(x=>x.name===EA.sun))htSeries(Array.from({length:1+throneExtra(attackerOwner,t.data,t)},()=>next=>eaSun(attackerOwner,next)),()=>render());
+  const tasks=attackingPerms.filter(t=>t.name===EA.dog||t.name===EA.sun).flatMap(t=>
+    Array.from({length:1+throneExtra(attackerOwner,t.data,t)},()=>next=>t.name===EA.dog?eaDog(attackerOwner,t,defender,next):eaSun(attackerOwner,next)));
+  if(tasks.length)G.eaAttackPending=true;
+  htSeries(tasks,()=>{
+    delete G.eaAttackPending;
+    resolveAttackTriggersCore(attackerOwner,defender,attackingPerms);
+    done();
+  });
+}
+function resolveAttackTriggersCore(attackerOwner, defender, attackingPerms){
   try{ kaAttack(attackerOwner, attackingPerms); }catch(e){ console.error(e); }
   try{ btAttack(attackerOwner, attackingPerms); }catch(e){}
   try{ knAttack(attackerOwner, attackingPerms); }catch(e){ console.error(e); }
@@ -16065,7 +16128,7 @@ function continueDeclareAttackers(p, defender){
   });
   const names = G.attackers.map(uid=>p.battlefield.find(x=>x.uid===uid).name).join(', ');
   log(`${p.name} angriper ${defender.name} med ${names}.`, casterCls(p));
-  resolveAttackTriggers(p, defender, G.attackers);
+  resolveAttackTriggers(p, defender, G.attackers,()=>{
   const tasks=G.attackers.map(id=>p.battlefield.find(t=>t.uid===id)).filter(Boolean).map(t=>next=>{
     const m=(t.data.oracle_text||'').match(/annihilator (\d+)/i);
     if(t.name===KE.u){const count=20*(1+keEcho(p,t.data,t));(defender.exile??=[]).push(...defender.library.splice(0,count));}
@@ -16073,6 +16136,7 @@ function continueDeclareAttackers(p, defender){
     htSeries(Array.from({length:1+keEcho(p,t.data,t)},()=>n=>htSacChoices([defender],Number(m[1]),t.name,()=>true,n)),next);
   });
   htSeries(tasks,()=>htAfterAttack(p,defender));
+  });
 }
 function htAfterAttack(p,defender){
   if(defender.isAI){
@@ -16083,13 +16147,14 @@ function htAfterAttack(p,defender){
       resolveCombat(p, defender, blocks);
       G.combatStep = 'done';
       render();
+      if(G.afterCombat){const cb=G.afterCombat;G.afterCombat=null;cb();}
     };
     // Attack triggers with a choice (Glorybringer's exert, Terror shots from Ureni/Utvara …)
     // resolve BEFORE blockers and combat damage — wait until those dialogs are done.
     G.combatStep = 'resolving';
     const afterTriggers = ()=>{
       if(G.over) return;
-      if(exertQueue.active || dmgPromptQueue.active || document.querySelector('.overlay-panel')){ setTimeout(afterTriggers, 150); return; }
+      if(G.eaAttackPending || G.htChoosing || exertQueue.active || dmgPromptQueue.active || document.querySelector('.overlay-panel')){ setTimeout(afterTriggers, 150); return; }
       G.attackers = G.attackers.filter(uid=>p.battlefield.some(x=>x.uid===uid));
       if(!G.attackers.length){ G.combatStep='done'; render(); return; }
       const removal = aiInstantRemovalVsAttack(defender, p);
@@ -16638,6 +16703,11 @@ function aiChooseAttackers(ai){
   for(const t of ai.battlefield){
     if(t.name===RG.ruric && eligibleAttackerUids(ai).includes(t.uid) && !base.includes(t.uid)) base.push(t.uid);
   }
+  const dog=ai.battlefield.find(t=>t.name===EA.dog&&eligibleAttackerUids(ai).includes(t.uid));
+  if(dog&&!base.includes(dog.uid)){
+    const def=otherPlayer(ai), blockers=def.battlefield.filter(t=>isCreature(t.data)&&!t.tapped&&canBlockAttacker(def,t,ai,dog)&&aiIsFreeKillForDefender(dog,t));
+    if(blockers.length===1&&eaDogTargets(ai,dog).includes(blockers[0]))base.push(dog.uid);
+  }
   try{ return kaForceAttack(ai, base); }catch(e){ return base; }
 }
 function aiChooseAttackersBase(ai){
@@ -17064,6 +17134,8 @@ function aiPickCastable(player){
   if(eaDeck(player)){
     for(const n of ['Sol Ring','Burgeoning',EA.wood,EA.kiora])if(candidates.some(c=>c.name===n))return n;
     if(eaNeedsBomb(player)&&candidates.some(c=>c.name===EA.empath))return EA.empath;
+    if(candidates.some(c=>c.name===EA.phantom)&&eaPhantomTargets(player).some(t=>ownerOfPerm(t)!==player&&!eaBasics(ownerOfPerm(t)).length))return EA.phantom;
+    if(candidates.some(c=>c.name===EA.dog))return EA.dog;
   }
   if(candidates.some(c=>c.name===HT.hyper) && htFreeHand(player,cardDB[HT.hyper]))return HT.hyper;
   if(candidates.some(c=>c.name===HT.agent))return HT.agent;
@@ -17333,7 +17405,7 @@ function runAITurn(){
         if(ai.floatingC) ai.floatingC = 0; // Mana Drain mana empties when main 1 ends
         G.phaseIdx = PHASES.indexOf('combat');
         declareAttackers();
-        if(G.combatStep==='awaiting_blocks'){
+        if(G.combatStep==='awaiting_blocks'||G.eaAttackPending){
           // human must choose blocks first; confirmPlayerBlocks() will call G.afterCombat
           G.afterCombat = finishTurn;
           return;
@@ -20108,8 +20180,8 @@ const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llano
 const GRAND_THEFT_DECK = "4 Dauthi Voidwalker\n4 Notion Thief\n3 Hullbreacher\n2 Psychosis Crawler\n4 Teferi's Puzzle Box\n3 Whispering Madness\n2 Wheel and Deal\n4 Dark Ritual\n2 Talisman of Dominance\n1 Sol Ring\n4 Sheoldred's Edict\n1 Force of Despair\n2 Toxic Deluge\n2 Aetherize\n4 Underground River\n4 Darkslick Shores\n4 Drowned Catacomb\n7 Swamp\n3 Island";
 (function seedGrandTheft(){try{const flag="mana-table:seed:grand-theft:v3";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Grand Theft Magic"]=GRAND_THEFT_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SIMIC_FUN_DECK = "4 Noble Hierarch\n4 Nomads en-Kor\n1 Shaman en-Kor\n4 Nadu, Winged Wisdom\n2 Siren Stormtamer\n3 Ruin Crab\n2 Spore Frog\n2 Tatyova, Benthic Druid\n2 Primeval Titan\n4 Malevolent Rumble\n3 Step Through\n1 Retreat to Kazandu\n1 Fastbond\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n3 Adarkar Wastes\n3 Brushland\n3 Yavimaya Coast\n3 Brokers Hideout\n1 Simic Growth Chamber\n1 Glacial Chasm\n2 Island\n2 Forest\n1 Plains";
-const ETERNAL_ASCENSION_DECK="4 Burgeoning\n4 Wood Elves\n4 Ephemerate\n4 Swords to Plowshares\n3 Eternal Witness\n3 Touch the Spirit Realm\n4 Fierce Empath\n3 Sun Titan\n2 Flickerwisp\n2 Titan of Industry\n1 Portal to Phyrexia\n1 Sol Ring\n4 Savannah\n4 Brushland\n3 Hickory Woodlot\n3 Remote Farm\n8 Forest\n3 Plains";
-(function seedEternalAscension(){try{const flag="mana-table:seed:eternal-ascension:v2.5";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Eternal Ascension"]=ETERNAL_ASCENSION_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
+const ETERNAL_ASCENSION_DECK="4 Burgeoning\n4 Wood Elves\n4 Ephemerate\n4 Swords to Plowshares\n3 Eternal Witness\n4 Fierce Empath\n3 Phelia, Exuberant Shepherd\n3 White Orchid Phantom\n2 Sun Titan\n2 Titan of Industry\n1 Portal to Phyrexia\n1 Sol Ring\n4 Savannah\n4 Brushland\n3 Hickory Woodlot\n3 Remote Farm\n8 Forest\n3 Plains";
+(function seedEternalAscension(){try{const flag="mana-table:seed:eternal-ascension:v2.6";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Eternal Ascension"]=ETERNAL_ASCENSION_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 
 (function seedSimicFun(){
   try{
