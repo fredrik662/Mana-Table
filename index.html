@@ -1343,6 +1343,7 @@ const KNOWN_CARD_OVERRIDES = {
   "Rite of Flame": {"name": "Rite of Flame", "mana_cost": "{R}", "cmc": 1.0, "type_line": "Sorcery", "colors": ["R"], "power": null, "toughness": null, "oracle_text": "Add {R}{R}, then add {R} for each card named Rite of Flame in each graveyard.", "is_land": false, "taps_for": []},
   "Battle Hymn": {"name": "Battle Hymn", "mana_cost": "{1}{R}", "cmc": 2.0, "type_line": "Instant", "colors": ["R"], "power": null, "toughness": null, "oracle_text": "Add {R} for each creature you control.", "is_land": false, "taps_for": []},
   "Empty the Warrens": {"name": "Empty the Warrens", "mana_cost": "{3}{R}", "cmc": 4.0, "type_line": "Sorcery", "colors": ["R"], "power": null, "toughness": null, "oracle_text": "Create two 1/1 red Goblin creature tokens.\nStorm (When you cast this spell, copy it for each spell cast before it this turn.)", "is_land": false, "taps_for": []},
+  "Pithing Needle": {"name": "Pithing Needle", "mana_cost": "{1}", "cmc": 1.0, "type_line": "Artifact", "colors": [], "power": null, "toughness": null, "oracle_text": "As this artifact enters, choose a card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.", "is_land": false, "taps_for": []},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1843,6 +1844,7 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Pithing Needle": "cards/card-pithing-needle.jpg",
   "Voldaren Epicure": "cards/card-voldaren-epicure.jpg",
   "Skirk Prospector": "cards/card-skirk-prospector.jpg",
   "Mogg War Marshal": "cards/card-mogg-war-marshal.jpg",
@@ -3610,7 +3612,7 @@ function manaPool(player, forData){
   arPoolUnits(player).forEach(u=>pool.push(u));
   rgFloatingUnits(player,pool);
   player.battlefield.forEach(p=>{
-    if(seRevoked(p.name))return;
+    if(seRevoked(p.name,true))return;
     if(p.sfSpawn && !clarionLock()){
       pool.push({colors:['C'],perm:{uid:p.uid,name:p.name,get tapped(){return !player.battlefield.includes(p);},set tapped(v){if(v&&player.battlefield.includes(p))arSacrifice(player,p,p.name);}}});return;
     }
@@ -4994,7 +4996,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
   }
   htZeganaCounters(player,perm);
   player.battlefield.push(perm);
-  if(cardName===SE.rev)seName(player,perm);
+  if(cardName===SE.rev||cardName===SE.needle)seName(player,perm);
   if(cardName===TY_MASTER) tyWatchLife();
   if(['Hickory Woodlot','Saprazzan Skerry','Remote Farm'].includes(cardName)){
     perm.htDepletion=2;perm.tapped=true;
@@ -6212,11 +6214,11 @@ function onCreatureDamagedOpponent(owner, srcPerm, amount, defender){
 }
 // "{T}: Draw a card." on a creature (Niv-Mizzet).
 function isTapDrawPerm(perm){ return cauldronGrants(perm).some(d=>/(?:^|\n)\{T\}:\s*draw a card\./i.test(d.oracle_text||'')) || /(?:^|\n)\{T\}:\s*draw a card\./i.test(perm.data.oracle_text||'') || (/\{T\}, remove a gold counter from this artifact: draw a card/i.test(perm.data.oracle_text||'') && (perm.goldCounters||0) > 0); }
-function canTapDraw(player, perm){ return !clarionLock() && isTapDrawPerm(perm) && !perm.tapped && !(isCreature(perm.data) && perm.sick && !hasHaste(player, perm)); }
+function canTapDraw(player, perm){ return !seRevoked(perm.name) && !clarionLock() && isTapDrawPerm(perm) && !perm.tapped && !(isCreature(perm.data) && perm.sick && !hasHaste(player, perm)); }
 // Bramble Familiar: "{1}{G}, {T}, Discard a card: Return this creature to its owner's hand."
 function isSelfBouncePerm(perm){ return !!perm && /\{1\}\{G\}, \{T\}, discard a card: return this creature to its owner'?s hand/i.test(perm.data.oracle_text||''); }
 function canSelfBounce(player, perm){
-  if(!isSelfBouncePerm(perm) || perm.tapped || !player.hand.length) return false;
+  if(seRevoked(perm.name)||!isSelfBouncePerm(perm) || perm.tapped || !player.hand.length) return false;
   if(perm.sick && !hasHaste(player, perm)) return false;
   perm.tapped = true; const ok = tryPay(player, '{1}{G}', null)!==null; perm.tapped = false;
   return ok;
@@ -7661,6 +7663,7 @@ function useSakura(player, perm){
 function isDeed(perm){ return /\{x\}, sacrifice this enchantment: destroy each artifact, creature, and enchantment with mana value x or less/i.test(perm.data.oracle_text||''); }
 function deedMaxX(player, perm){ let x = 0; while(x < 20 && payWithout(player, perm, '{'+(x+1)+'}')!==null) x++; return x; }
 function useDeed(player, perm, x){
+  if(seRevoked(perm.name))return false;
   if(x>0){ const used = payWithout(player, perm, '{'+x+'}'); if(!used) return; used.forEach(l=>l.tapped=true); }
   arSacrifice(player,perm,perm.name);
   const hit = [];
@@ -8757,8 +8760,9 @@ function btManaUnit(player, p){
 
 // ---- human clicks ----
 function btCanUse(player, perm){
-  if(!perm||seRevoked(perm.name))return false;
+  if(!perm)return false;
   if(seCanUse(player,perm))return true;
+  if(seRevoked(perm.name))return false;
   if(rgCan(player,perm)) return true;
   if(!perm || !G) return false;
   if(gtCanUse(player,perm))return true;
@@ -8772,8 +8776,8 @@ function btCanUse(player, perm){
   return false;
 }
 function btPrompt(player, perm){
-  if(seRevoked(perm.name))return;
   if(seCanUse(player,perm))return sePrompt(player,perm);
+  if(seRevoked(perm.name))return;
   if(gtCanUse(player,perm))return gtActivate(player,perm);
   if(rgCan(player,perm)) return rgPrompt(player,perm);
   if(tyCanLevel(player,perm)){
@@ -10781,14 +10785,14 @@ function kePay(p,cost,source){
 }
 function keCanPay(p,cost,source){return tryPay(p,cost,source?.name===KE.e?{...source.data,_keAbility:true}:null)!==null;}
 function keCombo(p,t){
-  if(!keCount(p,KE.k)||clarionLock()||!p.battlefield.includes(t))return false;
+  if(seRevoked(t.name)||!keCount(p,KE.k)||clarionLock()||!p.battlefield.includes(t))return false;
   if(t.tapped && !kePay(p,'{3}'))return false;
   t.tapped=false;p.floatC=(p.floatC||0)+100;
   log('Kinnan + Basalt Monolith: +100 {C} (gjentakbar mana-loop).',casterCls(p));return true;
 }
 function keFilter(p,col){if(!kePay(p,'{2}'))return false;p['float'+col]=(p['float'+col]||0)+1;return true;}
 function keKinnan(p,t){
-  if(!kePay(p,'{5}{G}{U}'))return false;
+  if(seRevoked(t.name)||!kePay(p,'{5}{G}{U}'))return false;
   const cards=p.library.splice(0,5), choices=cards.filter(n=>isCreature(cardDB[n]||{})&&!/\bHuman\b/i.test(cardDB[n].type_line));
   const ai=choices.slice().sort((a,b)=>cardDB[b].cmc-cardDB[a].cmc);
   htPick(p,KE.k+' — topp fem',choices,0,1,ai,([n])=>{
@@ -11391,15 +11395,23 @@ function eaLand(p){
 }
 
 // ===================== SMALL TREMORS / Small Tremors (Henrik) =====================
-const SE={ep:"Voldaren Epicure",sk:"Skirk Prospector",mogg:"Mogg War Marshal",gate:"Molten Gatekeeper",inc:"Chandra's Incinerator",chain:"Goblin Chainwhirler",rev:"Phyrexian Revoker",kren:"Krenko, Mob Boss",tor:"Torbran, Thane of Red Fell",ogre:"Ogre Battledriver",trem:"Impact Tremors",rite:"Rite of Flame",hymn:"Battle Hymn",empty:"Empty the Warrens"};
+const SE={ep:"Voldaren Epicure",sk:"Skirk Prospector",mogg:"Mogg War Marshal",gate:"Molten Gatekeeper",inc:"Chandra's Incinerator",chain:"Goblin Chainwhirler",rev:"Phyrexian Revoker",needle:"Pithing Needle",kren:"Krenko, Mob Boss",tor:"Torbran, Thane of Red Fell",ogre:"Ogre Battledriver",trem:"Impact Tremors",rite:"Rite of Flame",hymn:"Battle Hymn",empty:"Empty the Warrens"};
 function seHas(p,n){return p.battlefield.filter(t=>t.name===n);}
-function seRevoked(n){return !!G?.players?.some(p=>p.battlefield.some(t=>t.name===SE.rev && t.seNamed?.toLowerCase()===String(n).toLowerCase()));}
+// Needle and Revoker both stop activated abilities, but only Revoker stops mana abilities.
+function seRevoked(n,mana=false){return !!G?.players?.some(p=>!p.eliminated&&p.battlefield.some(t=>(t.name===SE.rev||(!mana&&t.name===SE.needle))&&t.seNamed?.toLowerCase()===String(n).toLowerCase()));}
 function seName(p,t){
+  const needle=t.name===SE.needle;
   const names=oppsOf(p).flatMap(q=>q.battlefield.map(x=>x.name));
-  const preferred=["Sneak Attack","Griselbrand","Goblin Welder","Goblin Engineer","Kinnan, Bonder Prodigy","Krenko, Mob Boss","Skullclamp","Chrome Mox","Mox Diamond","Sol Ring"];
-  let def=preferred.find(n=>names.includes(n))||names.find(n=>!isLand(cardDB[n]||{}) && /:/.test((cardDB[n]||{}).oracle_text||''))||"Sneak Attack";
-  if(rkAsk(p)){let n=prompt("Phyrexian Revoker: velg et ikke-land-kort (navn)",def);while(n&&isLand(cardDB[n]||{}))n=prompt("Velg et ikke-land-kort",def);if(n?.trim())def=n.trim();}
-  t.seNamed=def;log(SE.rev+" stopper aktiverte evner fra "+def+".",casterCls(p));
+  const preferred=["Sneak Attack","Griselbrand","Goblin Welder","Goblin Engineer","Kinnan, Bonder Prodigy","Krenko, Mob Boss","Skullclamp","Wasteland","Strip Mine"];
+  if(!needle)preferred.push("Chrome Mox","Mox Diamond","Sol Ring");
+  const eligible=n=>!seRevoked(n)&&(needle||!isLand(cardDB[n]||{}));
+  let def=preferred.find(n=>names.includes(n)&&eligible(n))||names.find(n=>eligible(n)&&/:/.test((cardDB[n]||{}).oracle_text||'')&&(!needle||!/^\{T\}: add/i.test((cardDB[n]||{}).oracle_text||'')))||"Sneak Attack";
+  if(rkAsk(p)){
+    let n=prompt(t.name+": velg et "+(needle?"kortnavn":"ikke-land-kort (navn)"),def);
+    while(n&&!needle&&isLand(cardDB[n.trim()]||{}))n=prompt("Velg et ikke-land-kort",def);
+    if(n?.trim())def=Object.keys(cardDB).find(k=>k.toLowerCase()===n.trim().toLowerCase())||n.trim();
+  }
+  t.seNamed=def;log(t.name+" stopper aktiverte evner fra "+def+(needle?" (unntatt manaevner).":"."),casterCls(p));
 }
 function seTorbran(p,q,amt,src){return amt>0&&p!==q&&src?.data&&effectiveColors(p,src).includes("R") ? amt+2*seHas(p,SE.tor).length : amt;}
 function seDamageThisTurn(p){return p.seDamageTurn===G.turn?(p.seDamage||0):0;}
@@ -11468,13 +11480,13 @@ function seExile(p,t){if(!p.battlefield.includes(t))return;p.battlefield=p.battl
 function seEnd(){for(const p of G.players)for(const t of p.battlefield.slice())if(t.seUnearth)seExile(p,t);}
 function seGobs(p){return p.battlefield.filter(t=>isCreature(t.data)&&typeMatchesWord(t,"Goblin"));}
 function seCanUse(p,t){
-  if(!t||G.over||!p.battlefield.includes(t)||clarionLock()||seRevoked(t.name))return false;
+  if(!t||G.over||!p.battlefield.includes(t)||clarionLock()||seRevoked(t.name,t.name===SE.sk))return false;
   if(t.name===SE.sk)return seGobs(p).length>0;
   if(t.name===SE.kren)return !t.tapped&&(!t.sick||hasHaste(p,t));
   if(t.seBlood)return !t.tapped&&p.hand.length>0&&tryPay(p,"{1}",null)!==null;
   return false;
 }
-function seSacGoblin(p,t,src){if(seRevoked(SE.sk)||!p.battlefield.includes(src)||!p.battlefield.includes(t)||!seGobs(p).includes(t))return false;snAddRed(p,1,src.name);return arSacrifice(p,t,src.name);}
+function seSacGoblin(p,t,src){if(seRevoked(SE.sk,true)||!p.battlefield.includes(src)||!p.battlefield.includes(t)||!seGobs(p).includes(t))return false;snAddRed(p,1,src.name);return arSacrifice(p,t,src.name);}
 function seKrenko(p,t){if(!seCanUse(p,t))return false;t.tapped=true;seGoblins(p,seGobs(p).length,t.name);return true;}
 function seBloodUse(p,t,n){if(!seCanUse(p,t)||!p.hand.includes(n))return;tryPay(p,"{1}",null).forEach(x=>x.tapped=true);t.tapped=true;p.hand.splice(p.hand.indexOf(n),1);tyDiscard(p,n);arSacrifice(p,t,"Blood");draw(p,1);render();}
 function sePrompt(p,t){
@@ -11513,6 +11525,7 @@ function seAIPick(p,cands){
   // Ramp before casts, except Hymn wants creatures first.
   if(choose("Sol Ring"))return "Sol Ring";
   if(choose(SE.rite)&&p.hand.some(n=>n!==SE.rite&&!isLand(cardDB[n]||{})&&!canAffordAtAll(p,cardDB[n]||{})))return SE.rite;
+  if(choose(SE.needle)&&(!seHas(p,SE.needle).length||oppsOf(p).some(q=>q.battlefield.some(t=>t.name==="Sneak Attack"&&!seRevoked(t.name)))))return SE.needle;
   if(choose(SE.trem))return SE.trem;
   if(choose(SE.inc)&&seDamageThisTurn(p)>=4)return SE.inc;
   if(choose(SE.gate))return SE.gate;
@@ -12792,7 +12805,7 @@ function isFetchLand(data){
   return hasFetchText(data) && !rgMoon(data) && !bloodSunActive();
 }
 function canFetchNow(player,perm){
-  return canUseInstantAbilityNow(player) && !G.pendingChoice && !G.tyResolving &&
+  return !seRevoked(perm.name) && canUseInstantAbilityNow(player) && !G.pendingChoice && !G.tyResolving &&
     G.players.includes(player) && player.battlefield.includes(perm) && !perm.tapped && isFetchLand(perm.data);
 }
 
@@ -12810,7 +12823,7 @@ function landDestructionGivesBasicBack(data){ return /searches? (?:their|his or 
 // graveyard, remove target from opponent's battlefield to their graveyard, log both, and (for the
 // Ghost Quarter-style bonus clause) let the opponent fetch a basic land in return.
 function activateLandDestruction(player, perm, opponent, targetPerm){
-  if(perm.tapped) return false;
+  if(seRevoked(perm.name)||perm.tapped) return false;
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
   tyBury(player,perm.name);
   opponent.battlefield = opponent.battlefield.filter(p=>p.uid!==targetPerm.uid);
@@ -13780,7 +13793,7 @@ function candidatesForFetchLand(player, perm){
 // (via promptFetchLandChoice), fetch exactly that one instead of auto-picking the first library
 // match — the AI still calls this with no chosenName and gets the old automatic behavior.
 function activateFetchLand(player, perm, chosenName){
-  if(perm.tapped || !player.battlefield.includes(perm) || !isFetchLand(perm.data)) return false;
+  if(seRevoked(perm.name) || perm.tapped || !player.battlefield.includes(perm) || !isFetchLand(perm.data)) return false;
   if(chosenName!=null && !candidatesForFetchLand(player,perm).includes(chosenName)) return false;
   const data = perm.data;
   const text = data.oracle_text || '';
@@ -14113,7 +14126,7 @@ function makeFood(player, sourceName){
   log(`${player.name} lager en Food (${sourceName}).`, casterCls(player));
   return perm;
 }
-function canEatFood(player, perm){ return !!perm && perm.isFood && !perm.tapped && tryPay(player, '{2}', null)!==null; }
+function canEatFood(player, perm){ return !!perm && !seRevoked(perm.name) && perm.isFood && !perm.tapped && tryPay(player, '{2}', null)!==null; }
 function eatFood(player, perm){
   if(!canEatFood(player, perm)) return false;
   const used = tryPay(player, '{2}', null); used.forEach(l=>l.tapped=true);
@@ -15347,7 +15360,7 @@ function pumpAbilityOf(perm){
   const m = (perm.data.oracle_text||'').match(/((?:\{[^}]+\})+):\s*until end of turn, this creature gets \+(\d+)\/\+(\d+)(?: and gains ([a-z]+))?/i);
   return m ? {cost:m[1], p:parseInt(m[2],10), t:parseInt(m[3],10), kw:m[4] ? m[4].toLowerCase() : null} : null;
 }
-function canPayPump(player, perm){ const a = pumpAbilityOf(perm); return !!a && tryPay(player, a.cost, null)!==null; }
+function canPayPump(player, perm){ const a = pumpAbilityOf(perm); return !seRevoked(perm.name) && !!a && tryPay(player, a.cost, null)!==null; }
 function activatePump(player, perm){
   const a = pumpAbilityOf(perm); if(!a) return false;
   const used = tryPay(player, a.cost, null); if(used===null) return false;
@@ -15405,12 +15418,13 @@ function payWithout(player, perm, cost){
 function canUseLandAbility(player, perm){
   if(rgMoon(perm.data)) return false;
   if(perm.name==='Eumidian Hatchery') return !perm.tapped && player.life>0;
-  if(bloodSunActive()) return false;
+  if(seRevoked(perm.name)||bloodSunActive()) return false;
   const a = landAbilityOf(perm);
   if(a && a.kind==='stash') return !perm.tapped;
   return !!a && !perm.tapped && landAbilityTargets(player, perm).length>0 && payWithout(player, perm, a.cost)!==null;
 }
 function useLandAbility(player, perm, target){
+  if(seRevoked(perm.name))return false;
   const a = landAbilityOf(perm);
   if(a && a.kind==='stash'){ if(perm.tapped) return false; perm.tapped = true; makeTreasure(player, "Bootleggers' Stash"); return true; }
   let used = null;
@@ -17467,7 +17481,7 @@ function aiTryCastLoop(player, done, guard, skipWillLand=false){
 
 function aiUsePlaneswalkers(player){
   player.battlefield
-    .filter(p=>isPlaneswalker(p.data) && !p.activatedThisTurn)
+    .filter(p=>isPlaneswalker(p.data) && !seRevoked(p.name) && !p.activatedThisTurn)
     .forEach(perm=>{
       const abilities = (perm.data.abilities||[]).map(parseLoyaltyCost).filter(a=>a && perm.loyalty+a.cost>=0);
       if(!abilities.length) return;
@@ -17873,6 +17887,7 @@ function showDetail(perm){
   box.appendChild(el('h3', null, escapeHtml(perm.name)));
   box.appendChild(el('div','dt-type', escapeHtml(d.type_line||'') + (isCreature(d)?` · ${power(perm)}/${toughness(perm)}`:'') + (isPlaneswalker(d)&&Number.isFinite(perm.loyalty)?` · ◆${perm.loyalty}`:'') + (isBattle(d)&&Number.isFinite(perm.defense)?` · ◈${perm.defense}`:'') + (d.mana_cost?` · ${escapeHtml(d.mana_cost)}`:'') + (perm.chosenCreatureType?` · valgt type: ${escapeHtml(perm.chosenCreatureType)}`:'')));
   box.appendChild(el('div','dt-text', escapeHtml(d.oracle_text||'Ingen tekst tilgjengelig.')));
+  if(perm.seNamed)box.appendChild(el('div','dt-type','Valgt kort: '+escapeHtml(perm.seNamed)));
   const closeBtn = el('button','dt-close','Lukk');
   closeBtn.addEventListener('click', ()=>overlay.remove());
   box.appendChild(closeBtn);
@@ -17888,6 +17903,7 @@ function parseLoyaltyCost(abilityStr){
 }
 
 function promptPlaneswalkerAbility(player, perm){
+  if(seRevoked(perm.name))return;
   const overlay = el('div','overlay-panel');
   const box = el('div','box');
   box.appendChild(el('h2',null, `${escapeHtml(perm.name)} — ◆${perm.loyalty} lojalitet`));
@@ -18498,13 +18514,13 @@ function renderZone(player, isTop){
       if(canFetchNow(player,perm)) promptFetchLandChoice(player,perm);
       else if(hasFetchText(perm.data) && rgMoon(perm.data)) flashHint('Magus of the Moon gjør landet til et Mountain. Det kan bare gi rød mana.');
       else if(hasFetchText(perm.data) && bloodSunActive()) flashHint('Blood Sun fjerner evnen til å hente land.');
-      else if(canActivateMainLand && isLandDestructionLand(perm.data) && !perm.tapped) { promptLandDestructionTarget(player, otherPlayer(player), perm); }
+      else if(canActivateMainLand && !seRevoked(perm.name) && isLandDestructionLand(perm.data) && !perm.tapped) { promptLandDestructionTarget(player, otherPlayer(player), perm); }
       else if(canActivateInstant && canUseLandAbility(player, perm)) promptLandAbility(player, perm);
       else if(canActivateInstant && rgTapColors(player,perm).length) rgPromptLand(player,perm);
       else if(canActivateMainLand && isStationPerm(perm) && stationCandidates(player, perm).length) promptStation(player, perm);
       else showDetail(perm);
     } : null,
-    (perm)=>canFetchNow(player,perm) || (canActivateMainLand && !perm.tapped && isLandDestructionLand(perm.data)) || (canActivateInstant && (canUseLandAbility(player, perm) || rgTapColors(player,perm).length>0)) || (canActivateMainLand && isStationPerm(perm) && stationCandidates(player, perm).length>0)
+    (perm)=>canFetchNow(player,perm) || (canActivateMainLand && !seRevoked(perm.name) && !perm.tapped && isLandDestructionLand(perm.data)) || (canActivateInstant && (canUseLandAbility(player, perm) || rgTapColors(player,perm).length>0)) || (canActivateMainLand && isStationPerm(perm) && stationCandidates(player, perm).length>0)
   );
   addCreatureGroup('Kreaturer', creatures,
     canSelectAttackers ? (perm)=>toggleAttacker(perm.uid)
@@ -18512,10 +18528,10 @@ function renderZone(player, isTop){
     (perm)=>!canSelectAttackers && canActivateInstant && (btCanUse(player, perm) || (!!pumpAbilityOf(perm) && canPayPump(player, perm)) || canUseHexproofGiver(player, perm) || canTapDraw(player, perm) || canSelfBounce(player, perm) || canUseScion(player, perm) || canUseEnroot(player, perm) || canUseBill(player, perm) || canUseGrisel(player, perm) || canUseSakura(player, perm)));
   addGroup('Annet', others,
     (canActivatePW || canActivateInstant) ? (perm)=>{
-      if(canActivatePW && isPlaneswalker(perm.data) && !perm.activatedThisTurn) promptPlaneswalkerAbility(player, perm);
+      if(canActivatePW && isPlaneswalker(perm.data) && !seRevoked(perm.name) && !perm.activatedThisTurn) promptPlaneswalkerAbility(player, perm);
       else if(canActivateInstant && isPutCreatureAbilityPerm(perm.data) && canActivatePutCreature(player, perm)) activatePutCreatureAbility(player, perm);
       else if(canActivateInstant && canUseCauldron(player, perm)) promptCauldron(player, perm);
-      else if(canActivateInstant && isDeed(perm)) promptDeed(player, perm);
+      else if(canActivateInstant && !seRevoked(perm.name) && isDeed(perm)) promptDeed(player, perm);
       else if(canActivateInstant && canUseBombardment(player, perm)) promptBombardment(player, perm);
       else if(canActivateInstant && canUseWishclaw(player, perm)) promptWishclaw(player, perm);
       else if(canUseNightmare(player, perm)) promptNightmare(player, perm);
@@ -18525,7 +18541,7 @@ function renderZone(player, isTop){
       else if(canActivatePW && canEquip(player, perm)) promptEquip(player, perm);
       else showDetail(perm);
     } : null,
-    (perm)=>((canActivateInstant || canActivatePW) && btCanUse(player, perm)) || (canActivatePW && isPlaneswalker(perm.data) && !perm.activatedThisTurn) || (canActivatePW && canEquip(player, perm)) || (canActivateInstant && canUseBombardment(player, perm)) || (canActivateInstant && canUseWishclaw(player, perm)) || (canActivateInstant && isPutCreatureAbilityPerm(perm.data) && canActivatePutCreature(player, perm)) || (canActivateInstant && canEatFood(player, perm)) || (canActivateInstant && canTapDraw(player, perm)) || (canActivateInstant && canUseCauldron(player, perm)) || (canActivateInstant && isDeed(perm)) || canUseNightmare(player, perm)
+    (perm)=>((canActivateInstant || canActivatePW) && btCanUse(player, perm)) || (canActivatePW && isPlaneswalker(perm.data) && !seRevoked(perm.name) && !perm.activatedThisTurn) || (canActivatePW && canEquip(player, perm)) || (canActivateInstant && canUseBombardment(player, perm)) || (canActivateInstant && canUseWishclaw(player, perm)) || (canActivateInstant && isPutCreatureAbilityPerm(perm.data) && canActivatePutCreature(player, perm)) || (canActivateInstant && canEatFood(player, perm)) || (canActivateInstant && canTapDraw(player, perm)) || (canActivateInstant && canUseCauldron(player, perm)) || (canActivateInstant && !seRevoked(perm.name) && isDeed(perm)) || canUseNightmare(player, perm)
   );
   if(!player.battlefield.length) bf.appendChild(el('div','empty-note','Ingenting på slagmarken ennå.'));
   zone.appendChild(bf);
@@ -20378,8 +20394,8 @@ const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llano
 const GRAND_THEFT_DECK = "4 Dauthi Voidwalker\n4 Notion Thief\n3 Hullbreacher\n2 Psychosis Crawler\n4 Teferi's Puzzle Box\n3 Whispering Madness\n2 Wheel and Deal\n4 Dark Ritual\n2 Talisman of Dominance\n1 Sol Ring\n4 Sheoldred's Edict\n1 Force of Despair\n2 Toxic Deluge\n2 Aetherize\n4 Underground River\n4 Darkslick Shores\n4 Drowned Catacomb\n7 Swamp\n3 Island";
 (function seedGrandTheft(){try{const flag="mana-table:seed:grand-theft:v3";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Grand Theft Magic"]=GRAND_THEFT_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SIMIC_FUN_DECK = "4 Noble Hierarch\n4 Nomads en-Kor\n1 Shaman en-Kor\n4 Nadu, Winged Wisdom\n2 Siren Stormtamer\n3 Ruin Crab\n2 Spore Frog\n2 Tatyova, Benthic Druid\n2 Primeval Titan\n4 Malevolent Rumble\n3 Step Through\n1 Retreat to Kazandu\n1 Fastbond\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n3 Adarkar Wastes\n3 Brushland\n3 Yavimaya Coast\n3 Brokers Hideout\n1 Simic Growth Chamber\n1 Glacial Chasm\n2 Island\n2 Forest\n1 Plains";
-const SMALL_TREMORS_DECK="3 Voldaren Epicure\n3 Skirk Prospector\n4 Mogg War Marshal\n4 Molten Gatekeeper\n3 Chandra's Incinerator\n2 Goblin Chainwhirler\n1 Phyrexian Revoker\n2 Krenko, Mob Boss\n2 Torbran, Thane of Red Fell\n1 Ogre Battledriver\n4 Impact Tremors\n4 Skullclamp\n4 Rite of Flame\n2 Battle Hymn\n2 Goblin Bombardment\n1 Empty the Warrens\n1 Sol Ring\n17 Mountain";
-(function seedSmallTremors(){try{const flag="mana-table:seed:small-tremors:v1";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Small Tremors"]=SMALL_TREMORS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
+const SMALL_TREMORS_DECK="3 Skirk Prospector\n4 Mogg War Marshal\n4 Molten Gatekeeper\n3 Chandra's Incinerator\n3 Krenko, Mob Boss\n2 Torbran, Thane of Red Fell\n1 Ogre Battledriver\n4 Impact Tremors\n4 Skullclamp\n4 Rite of Flame\n1 Battle Hymn\n2 Goblin Bombardment\n3 Pithing Needle\n1 Sol Ring\n21 Mountain";
+(function seedSmallTremors(){try{const flag="mana-table:seed:small-tremors:v2";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Small Tremors"]=SMALL_TREMORS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const ETERNAL_ASCENSION_DECK="4 Burgeoning\n4 Wood Elves\n4 Ephemerate\n4 Swords to Plowshares\n3 Eternal Witness\n4 Fierce Empath\n3 Phelia, Exuberant Shepherd\n3 White Orchid Phantom\n2 Sun Titan\n2 Titan of Industry\n1 Portal to Phyrexia\n1 Sol Ring\n4 Savannah\n4 Brushland\n3 Hickory Woodlot\n3 Remote Farm\n8 Forest\n3 Plains";
 (function seedEternalAscension(){try{const flag="mana-table:seed:eternal-ascension:v2.6";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Eternal Ascension"]=ETERNAL_ASCENSION_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 
