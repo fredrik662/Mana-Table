@@ -1344,6 +1344,8 @@ const KNOWN_CARD_OVERRIDES = {
   "Battle Hymn": {"name": "Battle Hymn", "mana_cost": "{1}{R}", "cmc": 2.0, "type_line": "Instant", "colors": ["R"], "power": null, "toughness": null, "oracle_text": "Add {R} for each creature you control.", "is_land": false, "taps_for": []},
   "Empty the Warrens": {"name": "Empty the Warrens", "mana_cost": "{3}{R}", "cmc": 4.0, "type_line": "Sorcery", "colors": ["R"], "power": null, "toughness": null, "oracle_text": "Create two 1/1 red Goblin creature tokens.\nStorm (When you cast this spell, copy it for each spell cast before it this turn.)", "is_land": false, "taps_for": []},
   "Pithing Needle": {"name": "Pithing Needle", "mana_cost": "{1}", "cmc": 1.0, "type_line": "Artifact", "colors": [], "power": null, "toughness": null, "oracle_text": "As this artifact enters, choose a card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.", "is_land": false, "taps_for": []},
+  "Goblin Instigator": {"name": "Goblin Instigator", "mana_cost": "{1}{R}", "cmc": 2.0, "type_line": "Creature — Goblin Rogue", "colors": ["R"], "power": "1", "toughness": "1", "oracle_text": "When this creature enters, create a 1/1 red Goblin creature token.", "is_land": false, "taps_for": []},
+  "Howlsquad Heavy": {"mana_cost": "{2}{R}", "cmc": 3, "colors": ["R"], "power": "2", "toughness": "3", "type_line": "Creature — Goblin Mercenary", "oracle_text": "Start your engines!\nOther Goblins you control have haste.\nAt the beginning of combat on your turn, create a 1/1 red Goblin creature token. That token attacks this combat if able.\nMax speed — {T}: Add {R} for each Goblin you control.", "name": "Howlsquad Heavy", "is_land": false, "taps_for": []},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1844,6 +1846,7 @@ const CARD_IMAGES = {
   "Wooded Foothills": "cards/card-wooded-foothills.jpg",
   "Misty Rainforest": "cards/card-misty-rainforest.jpg",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Goblin Instigator": "cards/card-goblin-instigator.jpg",
   "Pithing Needle": "cards/card-pithing-needle.jpg",
   "Voldaren Epicure": "cards/card-voldaren-epicure.jpg",
   "Skirk Prospector": "cards/card-skirk-prospector.jpg",
@@ -3617,6 +3620,7 @@ function manaPool(player, forData){
       pool.push({colors:['C'],perm:{uid:p.uid,name:p.name,get tapped(){return !player.battlefield.includes(p);},set tapped(v){if(v&&player.battlefield.includes(p))arSacrifice(player,p,p.name);}}});return;
     }
     if(p.tapped) return;
+    if(p.name===SE.heavy){if(seHeavyReady(player,p))keUnits(player,p,pool,["R"],seGobs(player).length);return;}
     if(p.data.is_land){
       if(p.name==='Eldrazi Temple' && !rgMoon(p.data) && !hasAllBasicLandTypes(player)){
         const restricted=forData && /\bEldrazi\b/i.test(forData.type_line||'') && !(forData.colors||[]).length;
@@ -4998,6 +5002,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
   player.battlefield.push(perm);
   if(cardName===SE.rev||cardName===SE.needle)seName(player,perm);
   if(cardName===TY_MASTER) tyWatchLife();
+  if(/start your engines!/i.test(data.oracle_text||"")){if(!player.seSpeed){player.seSpeed=1;log(player.name+": speed 1.",casterCls(player));}tyWatchLife();}
   if(['Hickory Woodlot','Saprazzan Skerry','Remote Farm'].includes(cardName)){
     perm.htDepletion=2;perm.tapped=true;
   }
@@ -7511,9 +7516,9 @@ function snAttackHook(owner, defender, attackers){
 // Beginning of combat: Rabblemaster / Legion Warboss goblin tokens.
 function snCombatTokens(player){
   player.battlefield.filter(p=>/at the beginning of combat on your turn, create a 1\/1 red goblin creature token/i.test(p.data.oracle_text||'')).forEach(src=>{
-    const k = tokenMult(player);
-    for(let i=0;i<k;i++){ const tok = makeTokenPerm('red', 1, 1, 'Goblin', 'haste'); tok.sick = false; player.battlefield.push(tok); resolveCreatureEtbTriggers(player, tok); }
-    log(`👺 ${src.name}: ${player.name} får ${k>1?k+' ':'en '}1/1 Goblin med haste.`, casterCls(player));
+    const k = tokenMult(player)*(1+throneExtra(player,src.data,src)), heavy=src.name===SE.heavy;
+    for(let i=0;i<k&&!G.over;i++){ const tok = makeTokenPerm('red', 1, 1, 'Goblin', heavy?'':'haste'); if(heavy||/attacks this combat if able/i.test(src.data.oracle_text||''))tok.seForcedTurn=G.turn; player.battlefield.push(tok); resolveCreatureEtbTriggers(player, tok); }
+    log(`👺 ${src.name}: ${player.name} får ${k>1?k+' ':'en '}1/1 Goblin.`, casterCls(player));
   });
 }
 // Griselbrand: "Pay 7 life: Draw seven cards."
@@ -9770,6 +9775,8 @@ function tyWatchLife(){
         const amount=life-value;
         life=value;
         if(!(amount>0) || !G || !G.players.includes(p)) return;
+        const active=G.active();
+        if(active&&active!==p&&active.seSpeed>0&&active.seSpeed<4&&active.seSpeedTurn!==G.turn){active.seSpeedTurn=G.turn;active.seSpeed++;log(active.name+": speed "+active.seSpeed+".",casterCls(active));}
         for(const owner of livePlayers()){
           for(const master of owner.battlefield.filter(t=>t.name===TY_MASTER)){
             tyQueue(()=>{
@@ -11395,7 +11402,7 @@ function eaLand(p){
 }
 
 // ===================== SMALL TREMORS / Small Tremors (Henrik) =====================
-const SE={ep:"Voldaren Epicure",sk:"Skirk Prospector",mogg:"Mogg War Marshal",gate:"Molten Gatekeeper",inc:"Chandra's Incinerator",chain:"Goblin Chainwhirler",rev:"Phyrexian Revoker",needle:"Pithing Needle",kren:"Krenko, Mob Boss",tor:"Torbran, Thane of Red Fell",ogre:"Ogre Battledriver",trem:"Impact Tremors",rite:"Rite of Flame",hymn:"Battle Hymn",empty:"Empty the Warrens"};
+const SE={inst:"Goblin Instigator",heavy:"Howlsquad Heavy",rab:"Goblin Rabblemaster",ep:"Voldaren Epicure",sk:"Skirk Prospector",mogg:"Mogg War Marshal",gate:"Molten Gatekeeper",inc:"Chandra's Incinerator",chain:"Goblin Chainwhirler",rev:"Phyrexian Revoker",needle:"Pithing Needle",kren:"Krenko, Mob Boss",tor:"Torbran, Thane of Red Fell",ogre:"Ogre Battledriver",trem:"Impact Tremors",rite:"Rite of Flame",hymn:"Battle Hymn",empty:"Empty the Warrens"};
 function seHas(p,n){return p.battlefield.filter(t=>t.name===n);}
 // Needle and Revoker both stop activated abilities, but only Revoker stops mana abilities.
 function seRevoked(n,mana=false){return !!G?.players?.some(p=>!p.eliminated&&p.battlefield.some(t=>(t.name===SE.rev||(!mana&&t.name===SE.needle))&&t.seNamed?.toLowerCase()===String(n).toLowerCase()));}
@@ -11458,7 +11465,7 @@ function seFace(p,src,n,sweep=false){
 function seGoblins(p,n,src){const total=n*tokenMult(p);if(total)log(src+": "+p.name+" lager "+total+" Goblin-token(s).",casterCls(p));for(let i=0;i<total&&!G.over;i++){const t=makeTokenPerm("red",1,1,"Goblin","");p.battlefield.push(t);resolveCreatureEtbTriggers(p,t);}}
 function seBlood(p,src){for(let i=0;i<tokenMult(p);i++){const d={name:"Blood",mana_cost:"",cmc:0,type_line:"Token Artifact — Blood",colors:[],power:null,toughness:null,oracle_text:"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.",is_land:false,taps_for:[]};const t={uid:uidCounter++,name:"Blood",data:d,tapped:false,sick:false,damage:0,isToken:true,seBlood:true};p.battlefield.push(t);log(src+": "+p.name+" lager Blood.",casterCls(p));}}
 function seEnter(p,t){
-  if(![SE.rev,SE.mogg,SE.ep,SE.chain].includes(t.name)&&!p.battlefield.some(x=>[SE.ogre,SE.trem,SE.gate].includes(x.name)))return;
+  if(![SE.rev,SE.mogg,SE.ep,SE.chain,SE.inst].includes(t.name)&&!p.battlefield.some(x=>[SE.ogre,SE.trem,SE.gate].includes(x.name)))return;
   // Process the ETB engines before the entrant's own ETB so Gatekeeper does not see itself.
   if(t.name===SE.rev&&!t.seNamed)seName(p,t);
   for(const src of p.battlefield.slice()){
@@ -11468,6 +11475,7 @@ function seEnter(p,t){
     if(src.name===SE.trem||(src.name===SE.gate&&src!==t))for(let i=0;i<reps&&!G.over;i++)seFace(p,src,1);
   }
   const reps=1+throneExtra(p,t.data,t)+htNornState(p,t).extra;
+  if(t.name===SE.inst)for(let i=0;i<reps&&!G.over;i++)seGoblins(p,1,t.name);
   if(t.name===SE.mogg){t.seEcho=true;for(let i=0;i<reps&&!G.over;i++)seGoblins(p,1,t.name);}
   if(t.name===SE.ep)for(let i=0;i<reps&&!G.over;i++){seFace(p,t,1);seBlood(p,t.name);}
   if(t.name===SE.chain)for(let i=0;i<reps&&!G.over;i++)seFace(p,t,1,true);
@@ -11479,8 +11487,10 @@ function seUnearth(p){if(!seCanUnearth(p))return false;tryPay(p,"{R}",null).forE
 function seExile(p,t){if(!p.battlefield.includes(t))return;p.battlefield=p.battlefield.filter(x=>x!==t);(htOwner(p,t).exile??=[]).push(t.cardName||t.name);log(t.name+" eksileres (Unearth).",casterCls(p));syncAuras();}
 function seEnd(){for(const p of G.players)for(const t of p.battlefield.slice())if(t.seUnearth)seExile(p,t);}
 function seGobs(p){return p.battlefield.filter(t=>isCreature(t.data)&&typeMatchesWord(t,"Goblin"));}
+function seHeavyReady(p,t){return (p.seSpeed||0)>=4&&!t.tapped&&(!t.sick||hasHaste(p,t))&&!clarionLock()&&!seRevoked(t.name,true);}
 function seCanUse(p,t){
-  if(!t||G.over||!p.battlefield.includes(t)||clarionLock()||seRevoked(t.name,t.name===SE.sk))return false;
+  if(!t||G.over||!p.battlefield.includes(t)||clarionLock()||seRevoked(t.name,t.name===SE.sk||t.name===SE.heavy))return false;
+  if(t.name===SE.heavy)return seHeavyReady(p,t);
   if(t.name===SE.sk)return seGobs(p).length>0;
   if(t.name===SE.kren)return !t.tapped&&(!t.sick||hasHaste(p,t));
   if(t.seBlood)return !t.tapped&&p.hand.length>0&&tryPay(p,"{1}",null)!==null;
@@ -11490,6 +11500,7 @@ function seSacGoblin(p,t,src){if(seRevoked(SE.sk,true)||!p.battlefield.includes(
 function seKrenko(p,t){if(!seCanUse(p,t))return false;t.tapped=true;seGoblins(p,seGobs(p).length,t.name);return true;}
 function seBloodUse(p,t,n){if(!seCanUse(p,t)||!p.hand.includes(n))return;tryPay(p,"{1}",null).forEach(x=>x.tapped=true);t.tapped=true;p.hand.splice(p.hand.indexOf(n),1);tyDiscard(p,n);arSacrifice(p,t,"Blood");draw(p,1);render();}
 function sePrompt(p,t){
+  if(t.name===SE.heavy){if(seHeavyReady(p,t)){t.tapped=true;snAddRed(p,seGobs(p).length,t.name);render();}return;}
   if(t.name===SE.kren){seKrenko(p,t);render();return;}
   if(t.name===SE.sk){const gs=seGobs(p);promptMultiPick(t.name+": ofre Goblins for {R}", "Velg en eller flere Goblins. Hver gir én rød mana.",gs.map(g=>({name:g.name,perm:g})),0,gs.length,idx=>{for(const i of (idx||[]).sort((a,b)=>Number(gs[a]===t)-Number(gs[b]===t)))seSacGoblin(p,gs[i],t);render();});return;}
   if(t.seBlood){const names=p.hand.slice();promptMultiPick("Blood: kast et kort","Betal {1}, ofre Blood og trekk ett kort.",names.map(n=>({name:n})),0,1,idx=>{if(idx?.length)seBloodUse(p,t,names[idx[0]]);});}
@@ -11507,7 +11518,7 @@ function seAI(p){
   for(const k of seHas(p,SE.kren))if(seCanUse(p,k))seKrenko(p,k);
   // Clamp dead-on-equip fodder, including Marshal. Avoid clamping valuable engines.
   for(const cl of seHas(p,"Skullclamp"))for(let i=0;i<4&&!G.over;i++){
-    const t=p.battlefield.find(t=>isCreature(t.data)&&(t.isToken||t.name===SE.mogg||t.name===SE.ep)&&toughness(t)+(t.buffT||0)<=1);
+    const t=p.battlefield.find(t=>isCreature(t.data)&&(t.isToken||t.name===SE.mogg||t.name===SE.ep||t.name===SE.inst)&&toughness(t)+(t.buffT||0)<=1);
     if(!t||p.library.length<5||!canEquip(p,cl)||!doEquip(p,cl,t))break;checkDeaths(p);
   }
   if(seCanUnearth(p)&&seHas(p,SE.trem).length+seHas(p,SE.gate).length>=2)seUnearth(p);
@@ -11530,8 +11541,10 @@ function seAIPick(p,cands){
   if(choose(SE.inc)&&seDamageThisTurn(p)>=4)return SE.inc;
   if(choose(SE.gate))return SE.gate;
   if(choose(SE.tor)&&!seHas(p,SE.tor).length)return SE.tor;
+  if(choose(SE.heavy)&&!seHas(p,SE.heavy).length)return SE.heavy;
   if(choose(SE.kren)&&!seHas(p,SE.kren).length)return SE.kren;
-  const token=choose(SE.mogg)||choose(SE.ep)||choose(SE.sk);if(token)return token;
+  if(choose(SE.rab))return SE.rab;
+  const token=choose(SE.mogg)||choose(SE.inst)||choose(SE.ep)||choose(SE.sk);if(token)return token;
   if(choose(SE.hymn))return SE.hymn;
   return null;
 }
@@ -11539,7 +11552,7 @@ function seAIProspect(p){
   const sk=seHas(p,SE.sk).find(t=>seCanUse(p,t));if(!sk)return false;
   const fodder=seGobs(p).filter(t=>t!==sk&&(t.isToken||t.name===SE.mogg));if(!fodder.length)return false;
   const pool=manaPool(p,null).length;
-  const wanted=p.hand.some(n=>[SE.trem,SE.gate,SE.tor,SE.kren,SE.inc,SE.empty,"Skullclamp"].includes(n)&&!canAffordAtAll(p,cardDB[n])&&manaValue(effectiveManaReq(p,cardDB[n]))<=pool+fodder.length+(fodder.some(t=>t.name===SE.mogg)?1:0));
+  const wanted=p.hand.some(n=>[SE.trem,SE.gate,SE.tor,SE.kren,SE.inc,SE.empty,SE.heavy,SE.rab,SE.inst,"Skullclamp"].includes(n)&&!canAffordAtAll(p,cardDB[n])&&manaValue(effectiveManaReq(p,cardDB[n]))<=pool+fodder.length+(fodder.some(t=>t.name===SE.mogg)?1:0));
   return wanted&&seSacGoblin(p,fodder.find(t=>t.name===SE.mogg)||fodder[0],sk);
 }
 
@@ -16018,7 +16031,8 @@ function moatStops(perm){
 function hasHaste(player, perm){
   if(htHas(player,HT.memorial))return true;
   if(player?.graveyard?.includes('Anger') && player.battlefield.some(t=>rgType(player,t,'Mountain'))) return true;
-  if(hasKeyword(perm.data,'haste')) return true;
+  if(perm.name!==SE.heavy&&perm.name!==SE.rab&&hasKeyword(perm.data,'haste')) return true;
+  if(typeMatchesWord(perm,"Goblin")&&player.battlefield.some(t=>t!==perm&&t.name===SE.heavy))return true;
   if(perm.tempKeywords && perm.tempKeywords.includes('haste')) return true;
   // Lightning Greaves / Swiftfoot Boots: haste from attached equipment.
   if(player && player.battlefield.some(a=>a.attachedTo===perm.uid && /equipped creature (?:gets [^.]*?and )?has [^.]*\bhaste\b/i.test(a.data.oracle_text||''))) return true;
@@ -16281,8 +16295,14 @@ function resolveAttackTriggerEffect(caster, defender, source, effectText){
   resolveSpellEffect(caster, {name: source.name, oracle_text: effectText});
 }
 
+function seForceAttack(p,uids){
+  const eligible=eligibleAttackerUids(p);
+  for(const t of p.battlefield)if(eligible.includes(t.uid)&&!uids.includes(t.uid)&&(t.seForcedTurn===G.turn||(typeMatchesWord(t,"Goblin")&&p.battlefield.some(a=>a!==t&&a.name===SE.rab))))uids.push(t.uid);
+  return uids;
+}
 function declareAttackers(){
   const p = G.active();
+  seForceAttack(p,G.attackers);
   for(const t of p.battlefield){
     if(t.name===RG.ruric && eligibleAttackerUids(p).includes(t.uid) && !G.attackers.includes(t.uid)) G.attackers.push(t.uid);
   }
@@ -16906,7 +16926,7 @@ function aiIsFreeKillForDefender(attackerPerm, blockerPerm){
   return bp>=attToughness && bt>attPower; // blocker kills the attacker and survives doing it
 }
 function aiChooseAttackers(ai){
-  const base = aiChooseAttackersBase(ai);
+  const base = seForceAttack(ai,aiChooseAttackersBase(ai));
   for(const t of ai.battlefield){
     if(t.name===RG.ruric && eligibleAttackerUids(ai).includes(t.uid) && !base.includes(t.uid)) base.push(t.uid);
   }
@@ -17888,6 +17908,7 @@ function showDetail(perm){
   box.appendChild(el('div','dt-type', escapeHtml(d.type_line||'') + (isCreature(d)?` · ${power(perm)}/${toughness(perm)}`:'') + (isPlaneswalker(d)&&Number.isFinite(perm.loyalty)?` · ◆${perm.loyalty}`:'') + (isBattle(d)&&Number.isFinite(perm.defense)?` · ◈${perm.defense}`:'') + (d.mana_cost?` · ${escapeHtml(d.mana_cost)}`:'') + (perm.chosenCreatureType?` · valgt type: ${escapeHtml(perm.chosenCreatureType)}`:'')));
   box.appendChild(el('div','dt-text', escapeHtml(d.oracle_text||'Ingen tekst tilgjengelig.')));
   if(perm.seNamed)box.appendChild(el('div','dt-type','Valgt kort: '+escapeHtml(perm.seNamed)));
+  if(perm.name===SE.heavy){const owner=ownerOfPerm(perm);if(owner)box.appendChild(el("div","dt-type","Speed: "+(owner.seSpeed||0)+"/4"));}
   const closeBtn = el('button','dt-close','Lukk');
   closeBtn.addEventListener('click', ()=>overlay.remove());
   box.appendChild(closeBtn);
@@ -18931,6 +18952,9 @@ function endTurnDirectly(){
   if(G.over) return;
   const p = G.active();
   if(!isMine(p) || G.combatStep==='awaiting_blocks') return;
+  // Don't let the fast end-turn shortcut bypass repeatable combat token engines / mandatory attacks.
+  if(currentPhase()==='main1'&&p.battlefield.some(t=>[SE.heavy,SE.rab].includes(t.name))){advancePhase();return;}
+  if(currentPhase()==='combat'&&G.combatStep==='attackers'&&seForceAttack(p,[]).length){declareAttackers();return;}
   clearPhaseMana();
   // Kona's Survival still triggers in main phase 2 when the turn is skipped straight to the end.
   if(!G._konaDoneTurn || G._konaDoneTurn!==G.turn){
@@ -19674,7 +19698,7 @@ function fxAfterRender(){
 // ===================== end Arena-style effects =====================
 
 function render(){
-  if(G && G.players.some(p=>p.battlefield.some(t=>t.name===TY_MASTER))) tyWatchLife();
+  if(G && G.players.some(p=>p.seSpeed||p.battlefield.some(t=>t.name===TY_MASTER))) tyWatchLife();
   if(G?.tyQueue?.length && !G.tyBusy && !G.tyResolving && !G.over && checkGameOver()) return;
   sweepSpentTreasures();
   try{ applyLegendRule(); }catch(e){}
@@ -19788,7 +19812,7 @@ function applyIncomingState(state){
   if(tyPending && tyPending.game===G) return;
   document.querySelector('.ty-wait')?.remove();
   G = attachGMethods(state);
-  if(G.players.some(p=>p.battlefield.some(t=>t.name===TY_MASTER))) tyWatchLife();
+  if(G.players.some(p=>p.seSpeed||p.battlefield.some(t=>t.name===TY_MASTER))) tyWatchLife();
   if(mySeat==null){
     mySeat = (G.players[0] && G.players[0].uid===myUserId) ? 0 : (G.players[1] && G.players[1].uid===myUserId ? 1 : null);
     if(mySeat!=null){
@@ -20394,8 +20418,8 @@ const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llano
 const GRAND_THEFT_DECK = "4 Dauthi Voidwalker\n4 Notion Thief\n3 Hullbreacher\n2 Psychosis Crawler\n4 Teferi's Puzzle Box\n3 Whispering Madness\n2 Wheel and Deal\n4 Dark Ritual\n2 Talisman of Dominance\n1 Sol Ring\n4 Sheoldred's Edict\n1 Force of Despair\n2 Toxic Deluge\n2 Aetherize\n4 Underground River\n4 Darkslick Shores\n4 Drowned Catacomb\n7 Swamp\n3 Island";
 (function seedGrandTheft(){try{const flag="mana-table:seed:grand-theft:v3";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Grand Theft Magic"]=GRAND_THEFT_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SIMIC_FUN_DECK = "4 Noble Hierarch\n4 Nomads en-Kor\n1 Shaman en-Kor\n4 Nadu, Winged Wisdom\n2 Siren Stormtamer\n3 Ruin Crab\n2 Spore Frog\n2 Tatyova, Benthic Druid\n2 Primeval Titan\n4 Malevolent Rumble\n3 Step Through\n1 Retreat to Kazandu\n1 Fastbond\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n3 Adarkar Wastes\n3 Brushland\n3 Yavimaya Coast\n3 Brokers Hideout\n1 Simic Growth Chamber\n1 Glacial Chasm\n2 Island\n2 Forest\n1 Plains";
-const SMALL_TREMORS_DECK="3 Skirk Prospector\n4 Mogg War Marshal\n4 Molten Gatekeeper\n3 Chandra's Incinerator\n3 Krenko, Mob Boss\n2 Torbran, Thane of Red Fell\n1 Ogre Battledriver\n4 Impact Tremors\n4 Skullclamp\n4 Rite of Flame\n1 Battle Hymn\n2 Goblin Bombardment\n3 Pithing Needle\n1 Sol Ring\n21 Mountain";
-(function seedSmallTremors(){try{const flag="mana-table:seed:small-tremors:v2";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Small Tremors"]=SMALL_TREMORS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
+const SMALL_TREMORS_DECK="3 Skirk Prospector\n4 Mogg War Marshal\n4 Goblin Instigator\n4 Molten Gatekeeper\n3 Krenko, Mob Boss\n2 Torbran, Thane of Red Fell\n2 Goblin Rabblemaster\n2 Howlsquad Heavy\n4 Impact Tremors\n4 Skullclamp\n4 Rite of Flame\n2 Goblin Bombardment\n1 Sol Ring\n21 Mountain";
+(function seedSmallTremors(){try{const flag="mana-table:seed:small-tremors:v3";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Small Tremors"]=SMALL_TREMORS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const ETERNAL_ASCENSION_DECK="4 Burgeoning\n4 Wood Elves\n4 Ephemerate\n4 Swords to Plowshares\n3 Eternal Witness\n4 Fierce Empath\n3 Phelia, Exuberant Shepherd\n3 White Orchid Phantom\n2 Sun Titan\n2 Titan of Industry\n1 Portal to Phyrexia\n1 Sol Ring\n4 Savannah\n4 Brushland\n3 Hickory Woodlot\n3 Remote Farm\n8 Forest\n3 Plains";
 (function seedEternalAscension(){try{const flag="mana-table:seed:eternal-ascension:v2.6";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Eternal Ascension"]=ETERNAL_ASCENSION_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 
