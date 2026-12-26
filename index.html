@@ -3633,7 +3633,16 @@ function manaPool(player, forData){
   player.battlefield.forEach(p=>{
     if(seRevoked(p.name,true))return;
     if(p.sfSpawn && !clarionLock()){
-      pool.push({colors:['C'],perm:{uid:p.uid,name:p.name,get tapped(){return !player.battlefield.includes(p);},set tapped(v){if(v&&player.battlefield.includes(p))arSacrifice(player,p,p.name);}}});return;
+      const canTap=irHas(player,IR.roots)&&!p.tapped&&(!p.sick||hasHaste(player,p)||irHas(player,IR.tyvar));
+      if(canTap){
+        // One mana unit, two alternatives: tap for a color, or sacrifice for colorless.
+        // Never allocate both abilities to the same Spawn in a single auto payment.
+        pool.push({colors:['W','U','B','R','G','C'],perm:{uid:p.uid,name:p.name,data:p.data,_irSpawn:true,_irUseC:false,
+          get tapped(){return p.tapped||!player.battlefield.includes(p);},
+          set tapped(v){if(v&&player.battlefield.includes(p)){if(this._irUseC)arSacrifice(player,p,p.name);else p.tapped=true;}}
+        }});
+      }else pool.push({colors:['C'],perm:{uid:p.uid,name:p.name,get tapped(){return !player.battlefield.includes(p);},set tapped(v){if(v&&player.battlefield.includes(p))arSacrifice(player,p,p.name);}}});
+      return;
     }
     if(p.tapped) return;
     if(p.name===SE.heavy){if(seHeavyReady(player,p))keUnits(player,p,pool,["R"],seGobs(player).length);return;}
@@ -4742,7 +4751,7 @@ function tryPayReqCore(player, req, forData, onlyUids){
   const syms = [];
   ['W','U','B','R','G','C'].forEach(c=>{ for(let i=0;i<(req[c]||0);i++) syms.push(c); });
   syms.sort((a,b)=>pool.filter(u=>u.colors.includes(a)).length - pool.filter(u=>u.colors.includes(b)).length);
-  const used = new Set();
+  const used = new Set(), assignedColors=new Map();
   let steps = 0;
   const assign = i=>{
     if(i>=syms.length) return true;
@@ -4751,9 +4760,9 @@ function tryPayReqCore(player, req, forData, onlyUids){
       if(used.has(u) || !u.colors.includes(syms[i]) || (u.keGroup?.color && u.keGroup.color!==syms[i])) continue;
       const old=u.keGroup?.color;
       if(u.keGroup)u.keGroup.color=syms[i];
-      used.add(u);
+      used.add(u);assignedColors.set(u,syms[i]);
       if(assign(i+1)) return true;
-      used.delete(u);
+      used.delete(u);assignedColors.delete(u);
       if(u.keGroup)u.keGroup.color=old;
     }
     return false;
@@ -4768,6 +4777,7 @@ function tryPayReqCore(player, req, forData, onlyUids){
   }
   if(genNeed>0) return null;
   painFor.forEach(u=>{ u.perm._pain = true; });
+  used.forEach(u=>{if(u.perm?._irSpawn)u.perm._irUseC=assignedColors.get(u)==='C';});
   return Array.from(new Set(Array.from(used).map(u=>u.perm)));
 }
 
@@ -7780,9 +7790,16 @@ function aiRockPack(ai){
 // ===================== Aristocrats pack (Redningsetaten) =====================
 // Reassembling Skeleton, Zulaport Cutthroat, Mayhem Devil, Ophiomancer, Braids Arisen Nightmare,
 // Bloodchief Ascension, Goblin Bombardment, Grave Pact, Skullclamp, Dark Ritual, Sheoldred's Edict.
-function arHas(pl, re){ return pl.battlefield.filter(p=>re.test(p.data.oracle_text||'')); }
+function arMatches(p,re){
+  if(!p)return false;
+  const name=normalizeCardNameKey(p.name||p.data?.name||'');
+  if(re===AR_RE.zulaport && name==='zulaport cutthroat')return true;
+  if(re===AR_RE.clamp && name==='skullclamp')return true;
+  return re.test(p.data?.oracle_text||'');
+}
+function arHas(pl, re){ return pl.battlefield.filter(p=>arMatches(p,re)); }
 const AR_RE = {
-  zulaport: /whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life/i,
+  zulaport: /whenever (?:this creature|zulaport cutthroat) or another creature you control dies,\s*each opponent loses 1 life and you gain 1 life/i,
   mayhem: /whenever a player sacrifices a permanent, this creature deals 1 damage to any target/i,
   bomb: /^\s*sacrifice a creature: this enchantment deals 1 damage to any target/i,
   clamp: /whenever equipped creature dies, draw two cards/i,
@@ -7833,18 +7850,29 @@ function arForceSac(victim, filterFn, srcName, kindLabel){
   arSacrifice(victim, rkAsk(victim) ? cands[0] : arWorst(victim, cands), srcName);
 }
 // Called from destroyPermanent after a creature left (perm already off the battlefield).
-function arDeathHook(player, perm){
-  if(!G || !isCreature(perm.data)) return;
-  // Skullclamp
-  G.players.forEach(pl=>pl.battlefield.forEach(eq=>{
-    if(eq.attachedTo===perm.uid && AR_RE.clamp.test(eq.data.oracle_text||'')){ log(`🦴 ${eq.name}: ${perm.name} døde — ${pl.name} trekker 2 kort.`, casterCls(pl)); draw(pl, 2); }
-  }));
-  // Zulaport Cutthroat (itself or another creature you control)
-  const zs = arHas(player, AR_RE.zulaport).length + (AR_RE.zulaport.test(perm.data.oracle_text||'') ? 1 : 0);
-  for(let i=0;i<zs && !G.over;i++){
-    oppsOf(player).forEach(o=>{ o.life -= 1; });
-    gainLife(player, 1, 'Zulaport Cutthroat');
-    log(`🗡 Zulaport Cutthroat: ${perm.name} døde — motstanderen mister 1 liv, ${player.name} får 1.`, casterCls(player));
+function arCaptureDeath(player,perm){
+  if(!G||!perm||!isCreature(perm.data))return null;
+  const zs=arHas(player,AR_RE.zulaport).length+
+    (!player.battlefield.includes(perm)&&arMatches(perm,AR_RE.zulaport)?1:0);
+  const clamps=G.players.flatMap(pl=>pl.battlefield.filter(eq=>eq.attachedTo===perm.uid&&arMatches(eq,AR_RE.clamp)).map(eq=>({pl,eq})));
+  return {zs,clamps};
+}
+function arDeathHook(player,perm,snapshot){
+  if(!G||!isCreature(perm.data))return;
+  const {zs,clamps}=snapshot||arCaptureDeath(player,perm);
+  if(!zs&&!clamps.length)return;
+  // Drain every living opponent once for each Cutthroat, and gain ONE life per trigger.
+  // This is life loss, not damage, so fogs/damage prevention don't interfere.
+  for(let i=0;i<zs;i++){
+    const opponents=oppsOf(player).filter(o=>o&&!o.eliminated);
+    opponents.forEach(o=>{o.life-=1;});
+    gainLife(player,1,'Zulaport Cutthroat');
+    log('🗡 Zulaport Cutthroat: '+perm.name+' døde — '+opponents.map(o=>o.name+' −1').join(', ')+'; '+player.name+' +1.',casterCls(player));
+  }
+  for(const {pl,eq} of clamps){
+    if(eq.attachedTo===perm.uid)delete eq.attachedTo;
+    log('🦴 '+eq.name+': '+perm.name+' døde — '+pl.name+' trekker 2 kort.',casterCls(pl));
+    draw(pl,2);
   }
   checkGameOver();
 }
@@ -7975,7 +8003,7 @@ function arReturnSkeleton(player){
   player.graveyard.splice(player.graveyard.lastIndexOf(name), 1);
   const p = putOnBattlefield(player, name); p.tapped = true;
   log(`💀 ${player.name} betaler {1}{B}: ${name} reiser seg fra kirkegården (tappet).`, casterCls(player));
-  resolveCreatureEtbTriggers(player, p);
+  irRoots(player);
   return true;
 }
 // AI: Skullclamp on X/1s, free sacrifices, lethal Bombardment, Skeleton recursion.
@@ -9515,7 +9543,9 @@ function sfCanUse(player, perm){
 }
 function sfPrompt(player, perm){
   if(perm.name==='Spore Frog' || perm.sfSpawn){
-    btButtons(perm.name,null,[{label:perm.sfSpawn?'Ofre for {C}':'Ofre for å forhindre all kampskade denne turen',fn:()=>{sfSac(player,perm);render();}},{label:'Avbryt',fn:()=>{}}]);
+    const choices=[{label:perm.sfSpawn?'Ofre for {C}':'Ofre for å forhindre all kampskade denne turen',fn:()=>{sfSac(player,perm);render();}}];
+    if(perm.sfSpawn&&rgTapColors(player,perm).length)choices.push({label:'Tapp for mana (Insidious Roots)',fn:()=>rgPromptLand(player,perm)});
+    btButtons(perm.name,null,choices.concat({label:'Avbryt',fn:()=>{}}));
     return;
   }
   const t = perm.data.oracle_text||'';
@@ -10043,7 +10073,7 @@ function clearPhaseMana(){
 }
 function rgCradleCount(p){ return p.battlefield.filter(c=>isCreature(c.data)).length; }
 function rgTapColors(p,t){
-  if(t.isToken && isCreature(t.data) && irHas(p,IR.roots) && !t.tapped && (!t.sick || hasHaste(p,t) || irHas(p,IR.tyvar)) && !clarionLock())return ['W','U','B','R','G'];
+  if(t && p.battlefield.includes(t) && t.isToken && isCreature(t.data) && irHas(p,IR.roots) && !t.tapped && (!t.sick || hasHaste(p,t) || irHas(p,IR.tyvar)) && !clarionLock())return ['W','U','B','R','G'];
   if(!t || t.tapped || !isLand(t.data) || isCreature(t.data) || !p.battlefield.includes(t)) return [];
   if(t.name==="Gaea's Cradle") return rgMoon(t.data)?['R']:['G'];
   if(!rgType(p,t,'Forest')) return [];
@@ -11583,7 +11613,7 @@ function seAIProspect(p){
 
 // ===================== INSIDIOUS ROOTS PACK =====================
 const IR={roots:'Insidious Roots',torture:'Tortured Existence',tyvar:'Tyvar, Jubilant Brawler',supplier:"Stitcher's Supplier",took:'Peregrin Took',chatter:'Chatterfang, Squirrel General'};
-function irHas(p,n){return !!p?.battlefield?.some(t=>t.name===n);}
+function irHas(p,n){return !!p?.battlefield?.some(t=>normalizeCardNameKey(t.name)===normalizeCardNameKey(n));}
 function irGy(p,cheap=false){return p.graveyard.filter(n=>isCreature(cardDB[n]||{})&&(!cheap||cardDB[n].cmc<=2));}
 function irHand(p){return p.hand.filter(n=>isCreature(cardDB[n]||{}));}
 function irMill(p,n){const cards=p.library.splice(0,n);tyBury(p,...cards);log(p.name+': mill '+cards.length+' ('+cards.join(', ')+').',casterCls(p));}
@@ -11609,14 +11639,39 @@ function irRoots(p){
   }
 }
 function irPay(p,c){const u=tryPay(p,c,null);if(u===null)return false;u.forEach(t=>t.tapped=true);sweepSpentTreasures();return true;}
+function irCanExchange(p,src,discard,retrieve){
+  return !!G&&!G.over&&p.battlefield.includes(src)&&src.name===IR.torture&&!seRevoked(src.name)&&
+    irHand(p).includes(discard)&&irGy(p).includes(retrieve)&&tryPay(p,'{B}',null)!==null;
+}
 function irExchange(p,src,discard,retrieve){
-  if(!p.battlefield.includes(src)||seRevoked(src.name)||!irHand(p).includes(discard)||!irGy(p).includes(retrieve)||!irPay(p,'{B}'))return false;
+  if(!irCanExchange(p,src,discard,retrieve)||!irPay(p,'{B}'))return false;
+  // Target a card already in the graveyard, before paying the discard cost.
+  // Keep the targeted index stable when the discarded card has the same name.
+  const targetIndex=p.graveyard.indexOf(retrieve);
   p.hand.splice(p.hand.indexOf(discard),1);
   tyDiscard(p,discard);
-  const i=p.graveyard.indexOf(retrieve);if(i<0)return false;
-  p.graveyard.splice(i,1);p.hand.push(retrieve);
-  log(IR.torture+': '+discard+' → kirkegård, '+retrieve+' → hånd.',casterCls(p));
+  if(p.graveyard[targetIndex]!==retrieve){
+    log(IR.torture+': målet er ikke lenger i kirkegården.',casterCls(p));return false;
+  }
+  p.graveyard.splice(targetIndex,1);p.hand.push(retrieve);
+  log(IR.torture+': betalte {B}, '+discard+' → kirkegård, '+retrieve+' → hånd.',casterCls(p));
   irRoots(p);return true;
+}
+function irRepeat(p,src,discard,retrieve,count){
+  let completed=0;
+  for(let i=0;i<count&&!G.over;i++){
+    if(!irExchange(p,src,discard,retrieve))break;
+    completed++;[discard,retrieve]=[retrieve,discard];
+  }
+  return completed;
+}
+function irChooseOne(p,title,hint,names,done,cancel){
+  const items=[...new Set(names)];
+  if(!items.length){cancel();return;}
+  if(!rkAsk(p)||items.length===1){done(items[0]);return;}
+  promptMultiPick(title,hint,items.map(name=>({name})),0,1,idx=>{
+    if(idx.length)done(items[idx[0]]);else cancel();
+  },{confirm:'Velg kort',skip:'Avbryt'});
 }
 function irSquirrels(p){return p.battlefield.filter(t=>isCreature(t.data)&&typeLineHasCreatureType(t.data.type_line,'Squirrel')).sort((a,b)=>Number(b.isToken)-Number(a.isToken));}
 function irTargets(p){return rgTargets(p).filter(({t})=>isCreature(t.data)&&!protectedFromColors(t,['G'])).map(({t})=>t);}
@@ -11647,13 +11702,19 @@ function irPrompt(p,t,done=()=>{}){
   if(!irCanUse(p,t)){done();return;}
   const finish=()=>{render();done();};
   if(t.name===IR.torture){
-    sfPick(p,t.name,'Velg creature fra kirkegården',[...new Set(irGy(p))],1,1,([r])=>
-      sfPick(p,t.name,'Velg creature å kaste',[...new Set(irHand(p))],1,1,([d])=>{
-        const repeat=n=>{for(let i=0;i<n&&!G.over;i++){if(!irExchange(p,t,d,r))break;[d,r]=[r,d];}finish();};
-        if(irHas(p,IR.roots)&&irHas(p,IR.tyvar)&&rkAsk(p)){
-          btButtons(t.name,'Gjenta lovlige aktiveringer (stopper hvis mana eller kort mangler).',[1,10,30,100].map(n=>({label:n+' ×',fn:()=>repeat(n)})).concat({label:'Avbryt',fn:finish}));
+    irChooseOne(p,t.name,'Velg creature fra kirkegården',irGy(p),r=>
+      irChooseOne(p,t.name,'Velg creature å kaste',irHand(p),d=>{
+        const repeat=n=>{
+          saveUndo(p,IR.torture+' ×'+n);
+          const completed=irRepeat(p,t,d,r,n);
+          if(completed!==n)log(IR.torture+': '+completed+'/'+n+' aktiveringer fullført (mangler mana eller kort).',casterCls(p));
+          else if(n>1)log(IR.torture+': '+completed+' aktiveringer fullført.',casterCls(p));
+          finish();
+        };
+        if(rkAsk(p)&&(irHas(p,IR.roots)||tryPay(p,'{B}{B}',null)!==null)){
+          btButtons(t.name,'Betal {B} per aktivering. Nye Plant-tokens kan tappes straks med Tyvar; loopen bruker tilgjengelig mana automatisk.',[1,5,10,30,100].map(n=>({label:n+' ×',fn:()=>repeat(n)})).concat({label:'Avbryt',fn:finish}));
         }else repeat(1);
-      }));
+      },finish),finish);
   }else if(t.name===IR.took){irDrawFood(p,t);finish();}
   else if(t.name===IR.chatter){
     const squirrels=irSquirrels(p);
@@ -12399,10 +12460,8 @@ function resolveSpellEffect(caster, card, finishSpell){
   } else if(/destroy all creatures/i.test(text)){
     // Board wipes (Wrath of God, Damnation, ...). Collect a snapshot of both boards' creatures
     // first, same pattern checkDeaths uses, since destroyPermanent mutates battlefield in place.
-    livePlayers().forEach(pl=>{
-      const dead = pl.battlefield.filter(p=>isCreature(p.data) && !hasKeywordEffective(pl, p, 'indestructible'));
-      dead.forEach(p=>destroyPermanent(pl, p));
-    });
+    const deaths=livePlayers().flatMap(pl=>pl.battlefield.filter(p=>isCreature(p.data)&&!hasKeywordEffective(pl,p,'indestructible')).map(p=>({pl,p,snapshot:arCaptureDeath(pl,p)})));
+    deaths.forEach(({pl,p,snapshot})=>destroyPermanent(pl,p,false,snapshot));
     log(`${card.name} ødelegger alle kreaturer (indestructible overlever).`, casterCls(caster));
     handled = true;
   } else if(/destroy target creature/i.test(text)){
@@ -12709,7 +12768,8 @@ function checkDeaths(player){
   // Explicit death line — otherwise a creature that dies to first-strike damage (and so never
   // gets to swing back in the regular step) just silently vanishes from the log with nothing
   // explaining why, which read as a bug rather than the correct first-strike/gang-block rule.
-  dead.forEach(p=>{ log(`${p.name} tar dødelig skade og dør.`, 'l-sys'); destroyPermanent(player,p,true); });
+  const before=dead.map(p=>[p,arCaptureDeath(player,p)]);
+  before.forEach(([p,snapshot])=>{ if(player.battlefield.includes(p)){log(`${p.name} tar dødelig skade og dør.`, 'l-sys'); destroyPermanent(player,p,true,snapshot);} });
   syncAuras();
 }
 
@@ -12803,21 +12863,25 @@ function nextArtEnchDestroy(){
   const theirs = all.filter(x=>x.owner!==player).sort((a,b)=>artEnchValue(b.owner,b.perm)-artEnchValue(a.owner,a.perm));
   kill(theirs[0] || null);
 }
-function destroyPermanent(player, perm, bypassShield=false){
+function destroyPermanent(player, perm, bypassShield=false,arSnapshot=null){
+  if(!perm||!player.battlefield.includes(perm))return;
   if(perm?.eaShield>0&&!bypassShield){perm.eaShield--;log(perm.name+": shield counter forhindrer ødeleggelse.",'l-sys');return;}
   if(perm?.seUnearth){seExile(player,perm);return;}
-  const gtExiled=perm && !perm.isToken && gtVoidSource(htOwner(player,perm));
+  const gtExiled=!perm.isToken && gtVoidSource(htOwner(player,perm));
+  const willExiled=!perm.isToken&&tyWill(htOwner(player,perm));
+  const arBefore=arSnapshot||arCaptureDeath(player,perm);
   if(perm){htStormLastPower(perm);if(perm.name===HT2.z)perm.htLastPower=power(perm)+(perm.buffP||0);}
   try{ if(perm && !gtExiled && !tyWill(player) && player.battlefield.includes(perm)) rkDeathHook(player, perm); }catch(e){}
   if(!perm) return;
   if(!isCreature(perm.data) && player.battlefield.includes(perm)){ try{ mbDeathHook(player, perm); }catch(e){} }
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
   if(!perm.isToken) tyBury(htOwner(player,perm),perm.cardName || perm.name);
-  if(gtExiled || tyWill(htOwner(player,perm))) return;
+  if(gtExiled || willExiled) return;
   tyDeath(player,perm);
-  resolvePermanentDeath(player,perm);
+  resolvePermanentDeath(player,perm,arBefore);
 }
-function resolvePermanentDeath(player,perm){
+function resolvePermanentDeath(player,perm,arBefore=null){
+  if(isCreature(perm.data))arDeathHook(player,perm,arBefore);
   if(perm.name===IR.supplier)irMill(player,3);
   seDeath(player,perm);
   if(perm.name===HT.wurm)htToken(player,true);
@@ -12842,7 +12906,7 @@ function resolvePermanentDeath(player,perm){
     if(/when this creature dies, create a 3\/3 colorless phyrexian wurm artifact creature token with deathtouch and a 3\/3 colorless phyrexian wurm artifact creature token with lifelink/i.test(perm.data.oracle_text||'')) wurmcoilDies(player, perm);
     resolveCreatureDeathTriggers(player, perm);
     resolveAnyCreatureDiesTriggers(player, perm);
-    try{ arDeathHook(player, perm); }catch(e){}
+    checkGameOver();
     try{ smDeathHook(player, perm); }catch(e){}
     try{ btDeathHook(player, perm); }catch(e){}
   }
@@ -12902,10 +12966,44 @@ function doEquip(player, eq, host){
   checkDeaths(player); checkGameOver();
   return true;
 }
+function arClampTarget(player,eq,t){
+  return player.battlefield.includes(t)&&isCreature(t.data)&&eq.attachedTo!==t.uid&&!hasKeywordEffective(player,t,'shroud')&&!protectedFromColors(t,eq.data.colors||[])&&!/protection from (?:artifacts?|colorless)/i.test(t.data.oracle_text||'');
+}
+function arClampLethal(player,eq,t){
+  if(!arClampTarget(player,eq,t))return false;
+  const after=toughness(t)+(t.buffT||0)-1;
+  return after<=0||(!hasKeywordEffective(player,t,'indestructible')&&(t.damage||0)>=after);
+}
+function arClampBatch(player,eq,targets){
+  let equipped=0;
+  for(const t of targets){
+    if(G.over||!player.battlefield.includes(eq)||!arClampLethal(player,eq,t)||!canEquip(player,eq))break;
+    if(!doEquip(player,eq,t))break;
+    equipped++;
+    if(player.battlefield.includes(t))break;
+  }
+  return equipped;
+}
 function promptEquip(player, eq){
-  const hosts = player.battlefield.filter(p=>isCreature(p.data) && p.uid!==eq.attachedTo);
-  if(!hosts.length) return;
-  promptMultiPick(`${eq.name}: hvilken skapning skal utstyres? (Equip ${equipCostOf(eq)})`, null, hosts.map(p=>({name:p.name, perm:p, label: multiLabel(p)})), 1, 1, idx=>{ doEquip(player, eq, hosts[idx[0]]); render(); });
+  const clamp=arMatches(eq,AR_RE.clamp);
+  const hosts=player.battlefield.filter(p=>isCreature(p.data)&&p.uid!==eq.attachedTo&&(!clamp||arClampTarget(player,eq,p)));
+  if(!hosts.length)return;
+  const single=()=>promptMultiPick(`${eq.name}: hvilken skapning skal utstyres? (Equip ${equipCostOf(eq)})`,clamp?'Skullclamp gir +1/−1. Bare skapninger som faktisk dør gir to kort.':null,hosts.map(p=>({name:p.name,perm:p,label:multiLabel(p)})),1,1,idx=>{saveUndo(player,eq.name);doEquip(player,eq,hosts[idx[0]]);render();});
+  const lethal=clamp?hosts.filter(t=>arClampLethal(player,eq,t)).sort((a,b)=>Number(b.isToken)-Number(a.isToken)):[];
+  if(lethal.length<2)return single();
+  const batch=targets=>{
+    saveUndo(player,'Skullclamp ×'+targets.length);
+    const n=arClampBatch(player,eq,targets);
+    log('Skullclamp: '+n+'/'+targets.length+' utstyrt i rekkefølge (betalte mana per aktivering).',casterCls(player));
+    render();
+  };
+  const tokens=lethal.filter(t=>t.isToken);
+  btButtons(eq.name,'Velg vanlig equip eller flere skapninger som dør av +1/−1. Friske Plants med minst 2 toughness dør ikke.',[
+    {label:'Equip én skapning',fn:single},
+    {label:'Velg flere å clampe',fn:()=>promptMultiPick('Skullclamp — flere','Betal {1} for hvert kort. Stopper hvis mana eller lovlige mål mangler.',lethal.map(t=>({name:t.name,perm:t})),0,lethal.length,idx=>{if(idx.length)batch(idx.map(i=>lethal[i]));})},
+    ...(tokens.length?[{label:'Clamp alle '+tokens.length+' tokens',fn:()=>batch(tokens)}]:[]),
+    {label:'Avbryt',fn:()=>{}}
+  ]);
 }
 function aiEquip(ai){
   ai.battlefield.filter(p=>equipCostOf(p) && !AR_RE.clamp.test(p.data.oracle_text||'')).forEach(eq=>{
