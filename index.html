@@ -1356,6 +1356,15 @@ const KNOWN_CARD_OVERRIDES = {
   "Goblin Lackey": {"name": "Goblin Lackey", "mana_cost": "{R}", "cmc": 1, "type_line": "Creature — Goblin", "colors": ["R"], "power": "1", "toughness": "1", "oracle_text": "Whenever this creature deals damage to a player, you may put a Goblin permanent card from your hand onto the battlefield.", "is_land": false, "taps_for": []},
   "Siege-Gang Commander": {"name": "Siege-Gang Commander", "mana_cost": "{3}{R}{R}", "cmc": 5, "type_line": "Creature — Goblin", "colors": ["R"], "power": "2", "toughness": "2", "oracle_text": "When this creature enters, create three 1/1 red Goblin creature tokens.\n{1}{R}, Sacrifice a Goblin: This creature deals 2 damage to any target.", "is_land": false, "taps_for": []},
   "Goblin Grenade": {"name": "Goblin Grenade", "mana_cost": "{R}", "cmc": 1, "type_line": "Sorcery", "colors": ["R"], "power": null, "toughness": null, "oracle_text": "As an additional cost to cast this spell, sacrifice a Goblin.\nGoblin Grenade deals 5 damage to any target.", "is_land": false, "taps_for": []},
+  "Tannuk, Memorial Ensign": {"name": "Tannuk, Memorial Ensign", "mana_cost": "{1}{R}{G}", "cmc": 3, "type_line": "Legendary Creature — Kavu Pilot", "colors": ["R", "G"], "power": "2", "toughness": "4", "oracle_text": "Landfall — Whenever a land you control enters, Tannuk deals 1 damage to each opponent. If this is the second time this ability has resolved this turn, draw a card.", "is_land": false, "taps_for": []},
+  "Cankerbloom": {"name": "Cankerbloom", "mana_cost": "{1}{G}", "cmc": 2, "type_line": "Creature — Phyrexian Fungus", "colors": ["G"], "power": "3", "toughness": "2", "oracle_text": "{1}, Sacrifice this creature: Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Proliferate.", "is_land": false, "taps_for": []},
+  "Ghalta, Primal Hunger": {"name": "Ghalta, Primal Hunger", "mana_cost": "{10}{G}{G}", "cmc": 12, "type_line": "Legendary Creature — Elder Dinosaur", "colors": ["G"], "power": "12", "toughness": "12", "oracle_text": "This spell costs {X} less to cast, where X is the total power of creatures you control.\nTrample", "is_land": false, "taps_for": []},
+  "Harrow": {"name": "Harrow", "mana_cost": "{2}{G}", "cmc": 3, "type_line": "Instant", "colors": ["G"], "power": null, "toughness": null, "oracle_text": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle.", "is_land": false, "taps_for": []},
+  "Ram Through": {"name": "Ram Through", "mana_cost": "{1}{G}", "cmc": 2, "type_line": "Instant", "colors": ["G"], "power": null, "toughness": null, "oracle_text": "Target creature you control deals damage equal to its power to target creature you don’t control. If the creature you control has trample, excess damage is dealt to that creature’s controller instead.", "is_land": false, "taps_for": []},
+  "Chandra's Ignition": {"name": "Chandra's Ignition", "mana_cost": "{3}{R}{R}", "cmc": 5, "type_line": "Sorcery", "colors": ["R"], "power": null, "toughness": null, "oracle_text": "Target creature you control deals damage equal to its power to each other creature and each opponent.", "is_land": false, "taps_for": []},
+  "Rishkar's Expertise": {"name": "Rishkar's Expertise", "mana_cost": "{4}{G}{G}", "cmc": 6, "type_line": "Sorcery", "colors": ["G"], "power": null, "toughness": null, "oracle_text": "Draw cards equal to the greatest power among creatures you control.\nYou may cast a spell with mana value 5 or less from your hand without paying its mana cost.", "is_land": false, "taps_for": []},
+  "Mosswort Bridge": {"name": "Mosswort Bridge", "mana_cost": "", "cmc": 0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "Hideaway 4\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.", "is_land": true, "taps_for": ["G"]},
+  "Spinerock Knoll": {"name": "Spinerock Knoll", "mana_cost": "", "cmc": 0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "Hideaway 4\nThis land enters tapped.\n{T}: Add {R}.\n{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn.", "is_land": true, "taps_for": ["R"]},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1858,6 +1867,14 @@ const CARD_IMAGES = {
   "Goblin Lackey": "https://api.scryfall.com/cards/named?exact=Goblin%20Lackey&format=image",
   "Siege-Gang Commander": "https://api.scryfall.com/cards/named?exact=Siege-Gang%20Commander&format=image",
   "Goblin Grenade": "https://api.scryfall.com/cards/named?exact=Goblin%20Grenade&format=image",
+  "Tannuk, Memorial Ensign": "https://api.scryfall.com/cards/named?exact=Tannuk,%20Memorial%20Ensign&format=image",
+  "Cankerbloom": "https://api.scryfall.com/cards/named?exact=Cankerbloom&format=image",
+  "Ghalta, Primal Hunger": "https://api.scryfall.com/cards/named?exact=Ghalta,%20Primal%20Hunger&format=image",
+  "Harrow": "https://api.scryfall.com/cards/named?exact=Harrow&format=image",
+  "Chandra's Ignition": "https://api.scryfall.com/cards/named?exact=Chandra%27s%20Ignition&format=image",
+  "Rishkar's Expertise": "https://api.scryfall.com/cards/named?exact=Rishkar%27s%20Expertise&format=image",
+  "Mosswort Bridge": "https://api.scryfall.com/cards/named?exact=Mosswort%20Bridge&format=image",
+  "Spinerock Knoll": "https://api.scryfall.com/cards/named?exact=Spinerock%20Knoll&format=image",
   "Strip Mine": "cards/card-strip-mine.jpg",
   "Insidious Roots": "https://api.scryfall.com/cards/named?exact=Insidious%20Roots&format=image&version=normal",
   "Tortured Existence": "https://api.scryfall.com/cards/named?exact=Tortured%20Existence&format=image&version=normal",
@@ -4662,6 +4679,7 @@ function effectiveManaReq(player, data){
   if((htFreeHand(player,data) || dracoFree) && data && !data.is_land){ Object.keys(req).forEach(k=>{ if(typeof req[k]==='number') req[k] = 0; }); return req; }
   let dr = domainReduction(player, data) + tribalCostReduction(player, data) + btPotentialReduction(player, data);
   if(data.name===SE.inc)dr+=seDamageThisTurn(player);
+  if(data.name===GH.ghalta)dr+=ghPower(player);
   if(player && player.battlefield && /affinity for forests/i.test(data.oracle_text||'')) dr += player.battlefield.filter(p=>isLand(p.data) && (/\bforest\b/i.test(p.data.type_line||'') || p.name==='Forest')).length;
   if(dr) req.generic = Math.max(0, req.generic - dr);
   if(isTaxedCopy(player, data.name)) req.generic += 1;
@@ -4792,6 +4810,9 @@ function tryPay(player, cost, forData){
 }
 
 function canAffordAtAll(player, card){
+  if(card?.name===GH.harrow&&!player.battlefield.some(t=>isLand(t.data)))return false;
+  if(card?.name===GH.ignition&&!ghCreatures(player).length)return false;
+  if(card?.name===GH.ram&&(!ghCreatures(player).length||!ghEnemies(player).length))return false;
   if(card?.name===SE.grenade&&!seSacChoices(player).length)return false;
   if(card?.name===GT.force && gtPitchCards(player).length && !castLimitBlocks(player))return true;
   if(card?.name===HT.split && card.htBack===undefined){
@@ -5068,7 +5089,7 @@ function htEntryTriggers(player,perm){
   if(!isCreature(data)){ try{ btOnEnter(player, perm); }catch(e){} }
   if(data.is_land){ try{ mbLandEnters(player, perm); }catch(e){} try{ sfLandEnter(player, perm); }catch(e){} }
   if(isPlaneswalker(data)) lilianaEnterGain(player, perm);
-  if(isLand(data)) resolveLandfallTriggers(player, perm);
+  if(isLand(data)){if(ghIsHide(perm))ghHide(player,perm);resolveLandfallTriggers(player, perm);}
   if(isCreature(data)) resolveCreatureEtbTriggers(player, perm);
   return perm;
 }
@@ -8830,6 +8851,7 @@ function btManaUnit(player, p){
 // ---- human clicks ----
 function btCanUse(player, perm){
   if(!perm)return false;
+  if(ghCanBloom(player,perm))return true;
   if(seCanUse(player,perm))return true;
   if(seRevoked(perm.name))return false;
   if(rgCan(player,perm)) return true;
@@ -8846,6 +8868,7 @@ function btCanUse(player, perm){
   return false;
 }
 function btPrompt(player, perm){
+  if(ghCanBloom(player,perm))return ghBloomPrompt(player,perm);
   if(seCanUse(player,perm))return sePrompt(player,perm);
   if(seRevoked(perm.name))return;
   if(gtCanUse(player,perm))return gtActivate(player,perm);
@@ -11486,6 +11509,7 @@ function seName(p,t){
 function seTorbran(p,q,amt,src){return amt>0&&p!==q&&src?.data&&effectiveColors(p,src).includes("R") ? amt+2*seHas(p,SE.tor).length : amt;}
 function seDamageThisTurn(p){return p.seDamageTurn===G.turn?(p.seDamage||0):0;}
 function seNoteDamage(p,q,amt){
+  ghNoteDamage(q,amt);
   if(p===q||amt<=0)return;
   if(p.seDamageTurn!==G.turn){p.seDamageTurn=G.turn;p.seDamage=0;}p.seDamage+=amt;
   for(const inc of seHas(p,SE.inc))seIncShot(p,q,inc,amt);
@@ -11828,6 +11852,125 @@ function irAI(p){
   }
 }
 
+// Gruul Landfall — hideaway, landfall burn, creature-powered spells.
+const GH={tannuk:"Tannuk, Memorial Ensign",bloom:"Cankerbloom",ghalta:"Ghalta, Primal Hunger",harrow:"Harrow",ram:"Ram Through",ignition:"Chandra's Ignition",expert:"Rishkar's Expertise",bridge:"Mosswort Bridge",knoll:"Spinerock Knoll"};
+function ghCreatures(p){return p.battlefield.filter(t=>isCreature(t.data));}
+function ghPower(p){return Math.max(0,ghCreatures(p).reduce((sum,t)=>sum+power(t)+(t.buffP||0),0));}
+function ghLargest(p){return ghCreatures(p).slice().sort((a,b)=>power(b)+(b.buffP||0)-power(a)-(a.buffP||0));}
+function ghEnemies(p){return oppsOf(p).flatMap(q=>targetableCreatures(q,['G']));}
+function ghNoteDamage(q,n){if(n<=0)return;if(q.ghDmgTurn!==G.turn){q.ghDmgTurn=G.turn;q.ghDmg=0;}q.ghDmg+=n;}
+function ghLandfall(p,t){
+  if(t.ghLandTurn!==G.turn){t.ghLandTurn=G.turn;t.ghLandCount=0;}
+  t.ghLandCount++;
+  for(const q of oppsOf(p).slice())seDamage(p,q,t,1,null);
+  if(t.ghLandCount===2&&!G.over)draw(p,1);
+}
+function ghIsHide(t){return [GH.bridge,GH.knoll].includes(t?.name);}
+function ghHide(p,t){
+  if(rgMoon(t.data)||bloodSunActive())return;
+  t.tapped=true;t.ghHidden=null;
+  const cards=p.library.splice(0,4);
+  if(!cards.length)return;
+  const ai=cards.slice().sort((a,b)=>(cardDB[b]?.cmc||0)-(cardDB[a]?.cmc||0));
+  htPick(p,t.name+' — Hideaway 4',cards,1,1,ai,([n])=>{
+    if(n){cards.splice(cards.indexOf(n),1);t.ghHidden=n;(p.exile??=[]).push(n);}
+    shuffle(cards);p.library.push(...cards);
+    log(t.name+': skjuler ett kort.',casterCls(p));
+  });
+}
+function ghAllowed(p,t){return !!t.ghHidden&&p.exile?.includes(t.ghHidden)&&(t.name===GH.bridge?ghPower(p)>=10:oppsOf(p).some(q=>q.ghDmgTurn===G.turn&&q.ghDmg>=7));}
+function ghActivate(p,t,done=()=>{}){
+  if(!p.battlefield.includes(t)||!canUseLandAbility(p,t)||!ghAllowed(p,t)){done(false);return false;}
+  const n=t.ghHidden,d=cardDB[n];
+  if(isLand(d)&&(G.active()!==p||!inMainPhase()||p.landsPlayedThisTurn>=maxLandDrops(p))){done(false);return false;}
+  const used=payWithout(p,t,t.name===GH.bridge?'{G}':'{R}');
+  if(used===null){done(false);return false;}
+  used.forEach(x=>x.tapped=true);t.tapped=true;
+  const i=p.exile.indexOf(n);p.exile.splice(i,1);delete t.ghHidden;
+  p.hand.push(n);
+  const finish=ok=>{if(!ok){const j=p.hand.lastIndexOf(n);if(j>=0)p.hand.splice(j,1);p.exile.push(n);t.ghHidden=n;}done(ok);};
+  if(isLand(d)){if(!playLand(p,n,'hand',()=>finish(true)))finish(false);return true;}
+  castFromHand(p,n,finish,{ghFree:true});return true;
+}
+function ghBloomTargets(p){return rgTargets(p).filter(x=>/Artifact|Enchantment/i.test(x.t.data.type_line||'')).map(x=>x.t);}
+function ghCanBloom(p,t){return t.name===GH.bloom&&p.battlefield.includes(t)&&!clarionLock()&&!seRevoked(t.name)&&tryPay(p,'{1}',null)!==null;}
+function ghBloomUse(p,t,target,prolif=false){
+  if(!ghCanBloom(p,t)||(!prolif&&!ghBloomTargets(p).includes(target)))return false;
+  if(!mbPayTap(p,'{1}')||!arSacrifice(p,t,t.name))return false;
+  if(prolif){
+    // +1/+1 counters and loyalty are the counter types used by this deck.
+    const items=p.battlefield.filter(x=>(x.counters||0)>0||isPlaneswalker(x.data));
+    htPick(p,t.name+' — proliferate',items,0,items.length,items,selected=>{selected.forEach(x=>{if(x.counters>0)addCounters(p,x,1);if(isPlaneswalker(x.data))x.loyalty++;});render();});
+  }else{const q=ownerOfPerm(target);if(q&&q.battlefield.includes(target)&&!hasKeywordEffective(q,target,'indestructible'))destroyPermanent(q,target);}
+  return true;
+}
+function ghBloomPrompt(p,t){
+  const targets=ghBloomTargets(p);
+  btButtons(t.name,'Velg evne',[...(targets.length?[{label:'Ødelegg artifact/enchantment',fn:()=>htPick(p,t.name,targets,0,1,targets.filter(x=>ownerOfPerm(x)!==p),([x])=>{if(x)ghBloomUse(p,t,x);render();})}]:[]),{label:'Proliferate',fn:()=>{ghBloomUse(p,t,null,true);render();}},{label:'Avbryt',fn:()=>{}}]);
+}
+function ghChooseSpell(p,n,opts,done){
+  if(n===GH.harrow){
+    const ls=p.battlefield.filter(t=>isLand(t.data));
+    if(!ls.length)return done(null);
+    const ai=ls.slice().sort((a,b)=>Number(ghIsHide(a))-Number(ghIsHide(b))||Number(b.tapped)-Number(a.tapped));
+    return htPick(p,n+' — ofre et land',ls,0,1,ai,([t])=>done(t?{...opts,ghChosen:true,ghLand:t.uid}:null));
+  }
+  const ours=ghLargest(p);
+  if(!ours.length)return done(null);
+  htPick(p,n+' — velg din skapning',ours,0,1,ours,([t])=>{
+    if(!t)return done(null);
+    if(n===GH.ignition)return done({...opts,ghChosen:true,ghOwn:t.uid});
+    const enemies=ghEnemies(p);
+    if(!enemies.length)return done(null);
+    const ai=enemies.slice().sort((a,b)=>aiPermValue(ownerOfPerm(b),b)-aiPermValue(ownerOfPerm(a),a));
+    htPick(p,n+' — velg motstanderens skapning',enemies,0,1,ai,([x])=>done(x?{...opts,ghChosen:true,ghOwn:t.uid,ghEnemy:x.uid}:null));
+  });
+}
+function ghHarrow(p){
+  const names=p.library.filter(n=>BASIC_LANDS[n]||/Basic Land/i.test(cardDB[n]?.type_line||''));
+  const next=(left,picked)=>{
+    if(!left||!names.length){shuffle(p.library);for(const n of picked){const t=putOnBattlefield(p,n);t.tapped=false;t.sick=false;}render();return;}
+    const ai=[bestFetchCandidate(p,names)];
+    htPick(p,GH.harrow+' — velg basic land',Array.from(new Set(names)),0,1,ai,([n])=>{
+      if(!n)return next(0,picked);
+      names.splice(names.indexOf(n),1);p.library.splice(p.library.indexOf(n),1);next(left-1,[...picked,n]);
+    });
+  };next(2,[]);
+}
+function ghHitCreature(p,src,q,t,amt){
+  if(amt<=0||protectedFromColors(t,effectiveColors(p,src))||protectedFromCreature(t,src))return;
+  const n=dblDmg(p,q,seTorbran(p,q,amt,src));t.damage+=n;
+  if(hasDeathtouch(p,src))t.damage=Math.max(t.damage,toughness(t)+(t.buffT||0));
+  if(hasKeywordEffective(p,src,'lifelink'))gainLife(p,n,src.name);
+}
+function ghSpell(p,d){
+  if(d.name===GH.harrow){ghHarrow(p);return true;}
+  if(d.name===GH.expert){
+    const best=ghLargest(p)[0];if(best)draw(p,Math.max(0,power(best)+(best.buffP||0)));
+    if(G.over)return true;
+    const names=p.hand.filter(n=>!isLand(cardDB[n]||{})&&(cardDB[n]?.cmc??99)<=5);
+    if(names.length)htPick(p,d.name+' — kast gratis?',names,0,1,names.slice().sort((a,b)=>cardDB[b].cmc-cardDB[a].cmc),([n])=>{if(n)castFromHand(p,n,()=>render(),{ghFree:true});});
+    return true;
+  }
+  if(d.name!==GH.ram&&d.name!==GH.ignition)return false;
+  const own=ghCreatures(p).find(t=>t.uid===d.ghOwn);if(!own)return true;
+  const amt=Math.max(0,power(own)+(own.buffP||0));
+  if(d.name===GH.ram){
+    const enemy=ghEnemies(p).find(t=>t.uid===d.ghEnemy);
+    if(!enemy)return true;
+    const q=ownerOfPerm(enemy),lethal=Math.max(0,toughness(enemy)+(enemy.buffT||0)-(enemy.damage||0));
+    const assigned=hasKeywordEffective(p,own,'trample')?Math.min(amt,hasDeathtouch(p,own)?Math.min(1,lethal):lethal):amt;
+    ghHitCreature(p,own,q,enemy,assigned);
+    if(amt>assigned)seDamage(p,q,own,amt-assigned,null);
+    checkDeaths(q);return true;
+  }
+  const players=livePlayers().slice();
+  for(const q of players)for(const t of ghCreatures(q))if(t!==own)ghHitCreature(p,own,q,t,amt);
+  for(const q of oppsOf(p).slice())seDamage(p,q,own,amt,null);
+  for(const q of players)checkDeaths(q);
+  return true;
+}
+
 function landfallReps(player){
   return 1 + player.battlefield.filter(p=>/if a land (?:or bird you control )?(?:you control )?entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time/i.test(p.data.oracle_text||'')).length;
 }
@@ -11841,6 +11984,7 @@ function resolveLandfallTriggers(player, enteringLandPerm){
       const text = source.data.oracle_text || '';
       if(/if this is the first time this ability has resolved this turn/i.test(text)) return; // Omnath — omnathLandfall
       if(/landfall/i.test(text)) { try{ fxQueueTrigger(player, source); }catch(e){} }
+      if(source.name===GH.tannuk){ghLandfall(player,source);return;}
       if(source.name==='Ruin Crab'){
         oppsOf(player).forEach(o=>{
           const cards=o.library.splice(0,3);
@@ -12221,6 +12365,7 @@ function libraryCardMatchesQuery(name, query){
 }
 
 function resolveSpellEffect(caster, card, finishSpell){
+  if(ghSpell(caster,card))return;
   if(irSpell(caster,card))return;
   if(seSpell(caster,card))return;
   const opp = otherPlayer(caster);
@@ -12514,12 +12659,12 @@ function resolveSpellEffect(caster, card, finishSpell){
       log(`${card.name} treffer ${burnTarget.name} for ${amt} skade.`, casterCls(caster));
       checkDeaths(opp);
     } else {
-      opp.life -= amt;
+      opp.life -= amt;ghNoteDamage(opp,amt);
       log(`${card.name} treffer ${opp.name} for ${amt} skade.`, casterCls(caster));
     }
     handled = true;
   } else if((m = text.match(/deals? (\d+) damage to target player/i))){
-    { const a = dblDmg(caster, opp, parseInt(m[1],10)); opp.life -= a;
+    { const a = dblDmg(caster, opp, parseInt(m[1],10)); opp.life -= a;ghNoteDamage(opp,a);
     log(`${card.name} treffer ${opp.name} for ${a} skade.`, casterCls(caster)); }
     handled = true;
   } else if((m = text.match(/deals? (\d+) damage to target creature/i))){
@@ -14281,6 +14426,7 @@ function spellNeedsCreatureTarget(data){
 function castWithTargetChoice(player, name, preferUids, done){
   done = done || function(){};
   const data = cardDB[name] || unknownCardData(name);
+  if([GH.harrow,GH.ram,GH.ignition].includes(name)){castFromHand(player,name,()=>{render();done();});return;}
   if(name===SE.grenade){castFromHand(player,name,()=>{render();done();});return;}
   if(name===EA.eph||name===EA.touch){castFromHand(player,name,()=>{render();done();});return;}
   if(spreeModes(data).length && !player.isAI){
@@ -15707,6 +15853,7 @@ function activatePump(player, perm){
 // Minamo ({U},{T}: untap target legendary permanent), Shinka ({R},{T}: legendary creature gains
 // first strike), Academy Ruins ({1}{U},{T}: artifact from graveyard on top of library).
 function landAbilityOf(perm){
+  if(ghIsHide(perm))return {kind:'hideaway',cost:perm.name===GH.bridge?'{G}':'{R}'};
   if(perm.name==='Eumidian Hatchery') return {kind:'hatchery',cost:'1 liv'};
   const t = perm.data.oracle_text||'';
   let m;
@@ -15733,6 +15880,7 @@ function stashOwnerOf(perm){
 }
 function landAbilityTargets(player, perm){
   const a = landAbilityOf(perm); if(!a) return [];
+  if(a.kind==='hideaway')return ghAllowed(player,perm)?[perm]:[];
   if(a.kind==='untap') return player.battlefield.filter(p=>p!==perm && p.tapped && /legendary/i.test(p.data.type_line||''));
   if(a.kind==='firststrike') return player.battlefield.filter(p=>isCreature(p.data) && /legendary/i.test(p.data.type_line||''));
   if(a.kind==='ruins') return Array.from(new Set(player.graveyard.filter(n=>(a.what==='creature' ? /creature/i : /artifact/i).test((cardDB[n]||{}).type_line||''))));
@@ -15760,6 +15908,7 @@ function canUseLandAbility(player, perm){
 function useLandAbility(player, perm, target){
   if(seRevoked(perm.name))return false;
   const a = landAbilityOf(perm);
+  if(a?.kind==='hideaway')return ghActivate(player,perm);
   if(a && a.kind==='stash'){ if(perm.tapped) return false; perm.tapped = true; makeTreasure(player, "Bootleggers' Stash"); return true; }
   let used = null;
   if(a.kind==='earthbend' && target && target!==perm && !target.tapped){ const tw = target.tapped; target.tapped = true; used = payWithout(player, perm, a.cost); target.tapped = tw; }
@@ -15787,6 +15936,7 @@ function useLandAbility(player, perm, target){
   return true;
 }
 function promptLandAbility(player, perm, after){
+  if(ghIsHide(perm)){btButtons(perm.name,perm.ghHidden?'Skjult kort: '+perm.ghHidden:'Ingen skjult kort',[{label:'Spill skjult kort',fn:()=>ghActivate(player,perm,()=>{render();if(after)after();})},{label:'Avbryt',fn:()=>{if(after)after();}}]);return;}
   if(perm.name==='Eumidian Hatchery'){
     btButtons(perm.name,'Betal 1 liv for {B} og en hatchling-teller?',[
       {label:'Tapp for {B}',fn:()=>{
@@ -15807,6 +15957,7 @@ function promptLandAbility(player, perm, after){
   promptMultiPick(`${perm.name} (${a.cost}, tapp): hva vil du ${what}?`, null, items, 1, 1, idx=>{ useLandAbility(player, perm, tg[idx[0]]); render(); if(after) after(); });
 }
 function aiUseLandAbilities(ai){
+  for(const t of ai.battlefield.slice())if(ghIsHide(t)&&canUseLandAbility(ai,t))ghActivate(ai,t);
   // Bootleggers' Stash: tap every untapped land for a Treasure (a 5/5 Dragon with Draconic Visitor).
   ai.battlefield.filter(p=>isLand(p.data) && !p.tapped && landAbilityOf(p) && landAbilityOf(p).kind==='stash').forEach(l=>{ if(!G.over) useLandAbility(ai, l, l); });
   ai.battlefield.filter(p=>isLand(p.data) && landAbilityOf(p) && landAbilityOf(p).kind==='cavesdraw').forEach(c=>{
@@ -15962,6 +16113,9 @@ function doUndo(){
 function castFromHand(player, cardName, onDone, opts){
   onDone = onDone || function(){};
   opts = opts || {};
+  if([GH.harrow,GH.ram,GH.ignition].includes(cardName)&&!opts.ghChosen){
+    ghChooseSpell(player,cardName,opts,chosen=>{if(chosen)castFromHand(player,cardName,onDone,chosen);else onDone(false);});return true;
+  }
   if(cardName===SE.grenade&&opts.seGrenadeUid===undefined){
     if(!canAffordAtAll(player,cardDB[cardName])){onDone(false);return false;}
     seGrenadePick(player,opts,chosen=>{if(chosen)castFromHand(player,cardName,onDone,chosen);else onDone(false);});return true;
@@ -16037,7 +16191,7 @@ function castFromHand(player, cardName, onDone, opts){
     }else opts.gtX=gtDelugeX(player);
   }
   if(cardName===GT.deluge)data={...data,_gtX:opts.gtX||0};
-  const castReq = effectiveManaReq(player, opts.gtPitch?{...data,mana_cost:'{0}',cmc:0}:data);
+  const castReq = opts.ghFree?parseManaCost(trinisphereActive()?'{3}':'{0}'):effectiveManaReq(player, opts.gtPitch?{...data,mana_cost:'{0}',cmc:0}:data);
   // Spree cast from hand (not as a counter): pay for the chosen extra modes; the spell then
   // resolves as just those modes' text.
   if(spreeModes(data).length){
@@ -16111,6 +16265,14 @@ function castFromHand(player, cardName, onDone, opts){
   if(idx<0){ onDone(false); return false; }
   if(opts.gtPitch && !gtPitchCards(player).includes(opts.gtPitch)){onDone(false);return false;}
   if(cardName===GT.deluge && (player.life<=data._gtX)){onDone(false);return false;}
+  let ghSac=null;
+  if(cardName===GH.harrow){ghSac=player.battlefield.find(t=>t.uid===opts.ghLand&&isLand(t.data));if(!ghSac){onDone(false);return false;}}
+  if([GH.ram,GH.ignition].includes(cardName)){
+    const own=ghCreatures(player).find(t=>t.uid===opts.ghOwn);
+    const enemy=ghEnemies(player).find(t=>t.uid===opts.ghEnemy);
+    if(!own||(cardName===GH.ram&&!enemy)){onDone(false);return false;}
+    data={...data,ghOwn:opts.ghOwn,ghEnemy:opts.ghEnemy};
+  }
   let seGrenadeSac=null;
   if(cardName===SE.grenade){
     seGrenadeSac=seSacChoices(player).find(t=>t.uid===opts.seGrenadeUid);
@@ -16124,6 +16286,7 @@ function castFromHand(player, cardName, onDone, opts){
   const foretold=htForetold(player,data);
   if(foretold && !hasOmniscience(player) && !firesFree(player,data))foretold.htUsed=G.turn;
   used.forEach(l=>l.tapped=true);
+  if(ghSac)arSacrifice(player,ghSac,cardName);
   if(seGrenadeSac)arSacrifice(player,seGrenadeSac,cardName);
   player.stats.spellsCast++;
   markPlayed(player, cardName);
@@ -17385,6 +17548,7 @@ function dealTargetedDamage(attackerOwner, defender, target, amount, sourceName,
   }
   if(sfPreventsDamageTo(defender)){ log(`🧊 Glacial Chasm forhindrer ${amount} skade fra ${sourceName} på ${defender.name}.`, 'l-sys'); return; }
   defender.life -= amount;
+  ghNoteDamage(defender,amount);
   log(`${sourceName} treffer ${defender.name} for ${amount} skade.`, casterCls(attackerOwner));
   if(sourcePerm && sourcePerm.uid) onCreatureDamagedOpponent(attackerOwner, sourcePerm, amount, defender);
   if(sourcePerm && sourcePerm.uid && amount>0 && !G.over) swordHitTriggers(attackerOwner, defender, sourcePerm);
@@ -20756,6 +20920,8 @@ const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llano
 const GRAND_THEFT_DECK = "4 Dauthi Voidwalker\n4 Notion Thief\n3 Hullbreacher\n2 Psychosis Crawler\n4 Teferi's Puzzle Box\n3 Whispering Madness\n2 Wheel and Deal\n4 Dark Ritual\n2 Talisman of Dominance\n1 Sol Ring\n4 Sheoldred's Edict\n1 Force of Despair\n2 Toxic Deluge\n2 Aetherize\n4 Underground River\n4 Darkslick Shores\n4 Drowned Catacomb\n7 Swamp\n3 Island";
 (function seedGrandTheft(){try{const flag="mana-table:seed:grand-theft:v3";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Grand Theft Magic"]=GRAND_THEFT_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SIMIC_FUN_DECK = "4 Noble Hierarch\n4 Nomads en-Kor\n1 Shaman en-Kor\n4 Nadu, Winged Wisdom\n2 Siren Stormtamer\n3 Ruin Crab\n2 Spore Frog\n2 Tatyova, Benthic Druid\n2 Primeval Titan\n4 Malevolent Rumble\n3 Step Through\n1 Retreat to Kazandu\n1 Fastbond\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n3 Adarkar Wastes\n3 Brushland\n3 Yavimaya Coast\n3 Brokers Hideout\n1 Simic Growth Chamber\n1 Glacial Chasm\n2 Island\n2 Forest\n1 Plains";
+const GRUUL_LANDFALL_DECK="4 Llanowar Elves\n4 Mossborn Hydra\n3 Tannuk, Memorial Ensign\n2 Cankerbloom\n4 Ghalta, Primal Hunger\n2 Whiptongue Hydra\n1 Kozilek, Butcher of Truth\n1 Ulamog, the Infinite Gyre\n4 Harrow\n2 Ram Through\n2 Chandra's Ignition\n2 Rishkar's Expertise\n3 Exploration\n1 Fastbond\n4 Mosswort Bridge\n2 Spinerock Knoll\n4 Evolving Wilds\n10 Forest\n5 Mountain";
+(function seedGruulLandfall(){try{const flag="mana-table:seed:gruul-landfall:v1";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Gruul Landfall"]=GRUUL_LANDFALL_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SMALL_TREMORS_DECK="4 Goblin Lackey\n3 Skirk Prospector\n4 Mogg War Marshal\n4 Goblin Instigator\n4 Molten Gatekeeper\n3 Goblin Warchief\n3 Krenko, Mob Boss\n2 Siege-Gang Commander\n2 Torbran, Thane of Red Fell\n4 Impact Tremors\n3 Rite of Flame\n2 Goblin Grenade\n1 Sol Ring\n21 Mountain";
 (function seedSmallTremors(){try{const flag="mana-table:seed:small-tremors:v4";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Small Tremors"]=SMALL_TREMORS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const ETERNAL_ASCENSION_DECK="4 Burgeoning\n4 Wood Elves\n4 Ephemerate\n4 Swords to Plowshares\n3 Eternal Witness\n4 Fierce Empath\n3 Phelia, Exuberant Shepherd\n3 White Orchid Phantom\n2 Sun Titan\n2 Titan of Industry\n1 Portal to Phyrexia\n1 Sol Ring\n4 Savannah\n4 Brushland\n3 Hickory Woodlot\n3 Remote Farm\n8 Forest\n3 Plains";
@@ -21053,6 +21219,7 @@ document.getElementById('btnDeckBuilder').addEventListener('click', openDeckBuil
   // Fredrik's and Henrik's own decks, fixed in the file so they're there on every device.
   const PLAYER_PRESETS = {
     'p:insidiousroots': {label:'Insidious Roots', text:INSIDIOUS_ROOTS_DECK},
+    'p:gruullandfall': {label:'Gruul Landfall (Henrik)',text:GRUUL_LANDFALL_DECK},
     'p:smalltremors': {label:'Small Tremors (Henrik)', text: SMALL_TREMORS_DECK},
     'p:eternalascension': {label:'Eternal Ascension (Henrik)', text: ETERNAL_ASCENSION_DECK},
     'p:dragons': {label:'Dragons-landfall (Fredrik)', text: "3 Cavern of Souls\n4 Misty Rainforest\n3 Wooded Foothills\n4 Taiga\n4 Tropical Island\n4 Volcanic Island\n1 Maze of Ith\n2 Burgeoning\n2 Exploration\n1 Sol Ring\n2 Utopia Sprawl\n4 Dryad of the Ilysian Grove\n2 Marang River Regent\n1 Twinflame Tyrant\n4 Terror of the Peaks\n1 Ureni of the Unwritten\n1 Utvara Hellkite\n1 Omnath, Locus of Creation\n2 Sarkhan, Soul Aflame\n3 Dragonback Assault\n1 Frostcliff Siege\n2 Up the Beanstalk\n2 Brotherhood's End\n2 Mana Drain\n1 Dominate\n1 Through the Forest Gate\n1 Spit Flame\n1 Fires of Invention\n\nSideboard\n1 Quicksilver Amulet\n1 Aura Shards\n1 Birds of Paradise\n2 Capsize\n1 Planar Engineering\n1 Exploration\n1 Cyclonic Rift\n2 Bramble Familiar\n2 Crucible of Worlds\n1 Mind into Matter\n1 Concordant Crossroads\n1 Stonehide Ancient"},
