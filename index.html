@@ -1365,6 +1365,7 @@ const KNOWN_CARD_OVERRIDES = {
   "Rishkar's Expertise": {"name": "Rishkar's Expertise", "mana_cost": "{4}{G}{G}", "cmc": 6, "type_line": "Sorcery", "colors": ["G"], "power": null, "toughness": null, "oracle_text": "Draw cards equal to the greatest power among creatures you control.\nYou may cast a spell with mana value 5 or less from your hand without paying its mana cost.", "is_land": false, "taps_for": []},
   "Mosswort Bridge": {"name": "Mosswort Bridge", "mana_cost": "", "cmc": 0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "Hideaway 4\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.", "is_land": true, "taps_for": ["G"]},
   "Spinerock Knoll": {"name": "Spinerock Knoll", "mana_cost": "", "cmc": 0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "Hideaway 4\nThis land enters tapped.\n{T}: Add {R}.\n{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn.", "is_land": true, "taps_for": ["R"]},
+  "Phyrexian Soulgorger": {"name":"Phyrexian Soulgorger","mana_cost":"{3}","cmc":3,"type_line":"Snow Artifact Creature — Phyrexian Construct","colors":[],"power":"8","toughness":"8","oracle_text":"Cumulative upkeep—Sacrifice a creature.","is_land":false,"taps_for":[]},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1875,6 +1876,7 @@ const CARD_IMAGES = {
   "Rishkar's Expertise": "https://api.scryfall.com/cards/named?exact=Rishkar%27s%20Expertise&format=image",
   "Mosswort Bridge": "https://api.scryfall.com/cards/named?exact=Mosswort%20Bridge&format=image",
   "Spinerock Knoll": "https://api.scryfall.com/cards/named?exact=Spinerock%20Knoll&format=image",
+  "Phyrexian Soulgorger": "https://api.scryfall.com/cards/named?exact=Phyrexian%20Soulgorger&format=image",
   "Strip Mine": "cards/card-strip-mine.jpg",
   "Insidious Roots": "https://api.scryfall.com/cards/named?exact=Insidious%20Roots&format=image&version=normal",
   "Tortured Existence": "https://api.scryfall.com/cards/named?exact=Tortured%20Existence&format=image&version=normal",
@@ -11854,6 +11856,27 @@ function irAI(p){
 
 // Gruul Landfall — hideaway, landfall burn, creature-powered spells.
 const GH={tannuk:"Tannuk, Memorial Ensign",bloom:"Cankerbloom",ghalta:"Ghalta, Primal Hunger",harrow:"Harrow",ram:"Ram Through",ignition:"Chandra's Ignition",expert:"Rishkar's Expertise",bridge:"Mosswort Bridge",knoll:"Spinerock Knoll"};
+// Soulgorger: one age counter per upkeep; the entire payment is optional.
+function ghSoulUpkeep(p,done){
+  const souls=p.battlefield.filter(t=>t.name==='Phyrexian Soulgorger');
+  htSeries(souls.map(t=>next=>{
+    if(G.over||!p.battlefield.includes(t))return next();
+    const n=t.ageCounters=(t.ageCounters||0)+1;
+    const choices=ghCreatures(p);
+    const fodder=choices.filter(x=>x!==t).slice().sort((a,b)=>
+      (a.isToken?-100:aiPermValue(p,a))-(b.isToken?-100:aiPermValue(p,b)));
+    const decline=()=>{arSacrifice(p,t,'Cumulative upkeep');next();};
+    log(t.name+': '+n+' age counter(s) — ofre '+n+' skapning(er), eller '+t.name+'.',casterCls(p));
+    if(choices.length<n)return decline();
+    const ai=fodder.length>=n?fodder.slice(0,n):[];
+    htPick(p,t.name+' — cumulative upkeep',choices,0,n,ai,list=>{
+      if(!p.battlefield.includes(t))return next();
+      if(list.length!==n||new Set(list).size!==n||list.some(x=>!p.battlefield.includes(x)||!isCreature(x.data)))return decline();
+      htSacGroup(list.map(x=>[p,x]),'Cumulative upkeep — '+t.name);
+      next();
+    },'Velg nøyaktig '+n+' egne skapninger for å betale, eller velg 0 for å ofre Soulgorger. Delvis valg betaler ikke.');
+  }),done);
+}
 function ghCreatures(p){return p.battlefield.filter(t=>isCreature(t.data));}
 function ghPower(p){return Math.max(0,ghCreatures(p).reduce((sum,t)=>sum+power(t)+(t.buffP||0),0));}
 function ghLargest(p){return ghCreatures(p).slice().sort((a,b)=>power(b)+(b.buffP||0)-power(a)-(a.buffP||0));}
@@ -16666,7 +16689,7 @@ function makeTokenPerm(colorWord, p, t, subtype, keywordsStr){
 // (cb, called once every trigger has resolved — including any human devour prompts) rather than a
 // synchronous forEach, since a prompt has to pause the loop until the player answers it; startTurn()
 // passes its post-upkeep work (draw step, render, AI turn kickoff) in as that cb.
-function runUpkeepTriggers(cb){ eaUpkeep(G.active(),()=>htUpkeep(G.active(),()=>htRemainingUpkeep(cb))); }
+function runUpkeepTriggers(cb){ eaUpkeep(G.active(),()=>htUpkeep(G.active(),()=>ghSoulUpkeep(G.active(),()=>htRemainingUpkeep(cb)))); }
 function htRemainingUpkeep(cb){
   try{ arUpkeep(); }catch(e){}
   tyTalentStep(G.active(),false);
@@ -20920,8 +20943,8 @@ const KINNAN_ELDRAZI_DECK = "4 Kinnan, Bonder Prodigy\n4 Noble Hierarch\n4 Llano
 const GRAND_THEFT_DECK = "4 Dauthi Voidwalker\n4 Notion Thief\n3 Hullbreacher\n2 Psychosis Crawler\n4 Teferi's Puzzle Box\n3 Whispering Madness\n2 Wheel and Deal\n4 Dark Ritual\n2 Talisman of Dominance\n1 Sol Ring\n4 Sheoldred's Edict\n1 Force of Despair\n2 Toxic Deluge\n2 Aetherize\n4 Underground River\n4 Darkslick Shores\n4 Drowned Catacomb\n7 Swamp\n3 Island";
 (function seedGrandTheft(){try{const flag="mana-table:seed:grand-theft:v3";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Grand Theft Magic"]=GRAND_THEFT_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SIMIC_FUN_DECK = "4 Noble Hierarch\n4 Nomads en-Kor\n1 Shaman en-Kor\n4 Nadu, Winged Wisdom\n2 Siren Stormtamer\n3 Ruin Crab\n2 Spore Frog\n2 Tatyova, Benthic Druid\n2 Primeval Titan\n4 Malevolent Rumble\n3 Step Through\n1 Retreat to Kazandu\n1 Fastbond\n2 Rite of Replication\n4 Tropical Island\n1 Windswept Heath\n1 Temple Garden\n3 Adarkar Wastes\n3 Brushland\n3 Yavimaya Coast\n3 Brokers Hideout\n1 Simic Growth Chamber\n1 Glacial Chasm\n2 Island\n2 Forest\n1 Plains";
-const GRUUL_LANDFALL_DECK="4 Llanowar Elves\n4 Mossborn Hydra\n3 Tannuk, Memorial Ensign\n2 Cankerbloom\n4 Ghalta, Primal Hunger\n2 Whiptongue Hydra\n1 Kozilek, Butcher of Truth\n1 Ulamog, the Infinite Gyre\n4 Harrow\n2 Ram Through\n2 Chandra's Ignition\n2 Rishkar's Expertise\n3 Exploration\n1 Fastbond\n4 Mosswort Bridge\n2 Spinerock Knoll\n4 Evolving Wilds\n10 Forest\n5 Mountain";
-(function seedGruulLandfall(){try{const flag="mana-table:seed:gruul-landfall:v1";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Gruul Landfall"]=GRUUL_LANDFALL_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
+const GRUUL_LANDFALL_DECK="4 Llanowar Elves\n4 Mossborn Hydra\n3 Phyrexian Soulgorger\n2 Cankerbloom\n4 Ghalta, Primal Hunger\n2 Whiptongue Hydra\n1 Kozilek, Butcher of Truth\n1 Ulamog, the Infinite Gyre\n4 Harrow\n2 Ram Through\n2 Chandra's Ignition\n2 Malevolent Rumble\n3 Exploration\n1 Fastbond\n4 Mosswort Bridge\n2 Spinerock Knoll\n4 Evolving Wilds\n10 Forest\n5 Mountain";
+(function seedGruulLandfall(){try{const flag="mana-table:seed:gruul-landfall:v2";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Gruul Landfall"]=GRUUL_LANDFALL_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SMALL_TREMORS_DECK="4 Goblin Lackey\n3 Skirk Prospector\n4 Mogg War Marshal\n4 Goblin Instigator\n4 Molten Gatekeeper\n3 Goblin Warchief\n3 Krenko, Mob Boss\n2 Siege-Gang Commander\n2 Torbran, Thane of Red Fell\n4 Impact Tremors\n3 Rite of Flame\n2 Goblin Grenade\n1 Sol Ring\n21 Mountain";
 (function seedSmallTremors(){try{const flag="mana-table:seed:small-tremors:v4";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Small Tremors"]=SMALL_TREMORS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const ETERNAL_ASCENSION_DECK="4 Burgeoning\n4 Wood Elves\n4 Ephemerate\n4 Swords to Plowshares\n3 Eternal Witness\n4 Fierce Empath\n3 Phelia, Exuberant Shepherd\n3 White Orchid Phantom\n2 Sun Titan\n2 Titan of Industry\n1 Portal to Phyrexia\n1 Sol Ring\n4 Savannah\n4 Brushland\n3 Hickory Woodlot\n3 Remote Farm\n8 Forest\n3 Plains";
