@@ -1242,6 +1242,7 @@ const KNOWN_CARD_OVERRIDES = {
   "Kiki-Jiki, Mirror Breaker": {"name": "Kiki-Jiki, Mirror Breaker", "mana_cost": "{2}{R}{R}{R}", "cmc": 5.0, "type_line": "Legendary Creature — Goblin Shaman", "colors": ["R"], "power": "2", "toughness": "2", "oracle_text": "Haste\n{T}: Create a token that's a copy of target nonlegendary creature you control, except it has haste. Sacrifice it at the beginning of the next end step.", "is_land": false, "taps_for": []},
   "Loyal Retainers": {"name": "Loyal Retainers", "mana_cost": "{2}{W}", "cmc": 3.0, "type_line": "Creature — Human Advisor", "colors": ["W"], "power": "1", "toughness": "1", "oracle_text": "Sacrifice this creature: Return target legendary creature card from your graveyard to the battlefield. Activate only during your turn, before attackers are declared.", "is_land": false, "taps_for": []},
   "Magus of the Moon": {"name": "Magus of the Moon", "mana_cost": "{2}{R}", "cmc": 3.0, "type_line": "Creature — Human Wizard", "colors": ["R"], "power": "2", "toughness": "2", "oracle_text": "Nonbasic lands are Mountains.", "is_land": false, "taps_for": []},
+  "Quirion Ranger": {"name": "Quirion Ranger", "mana_cost": "{G}", "cmc": 1.0, "type_line": "Creature — Elf Ranger", "colors": ["G"], "power": "1", "toughness": "1", "oracle_text": "Return a Forest you control to its owner\u0027s hand: Untap target creature. Activate only once each turn.", "is_land": false, "taps_for": []},
   "Orcish Lumberjack": {"name": "Orcish Lumberjack", "mana_cost": "{R}", "cmc": 1.0, "type_line": "Creature — Orc", "colors": ["R"], "power": "1", "toughness": "1", "oracle_text": "{T}, Sacrifice a Forest: Add three mana in any combination of {R} and/or {G}.", "is_land": false, "taps_for": ["G", "R"]},
   "Reclamation Sage": {"name": "Reclamation Sage", "mana_cost": "{2}{G}", "cmc": 3.0, "type_line": "Creature — Elf Shaman", "colors": ["G"], "power": "2", "toughness": "1", "oracle_text": "When this creature enters, you may destroy target artifact or enchantment.", "is_land": false, "taps_for": []},
   "Ruric Thar, the Unbowed": {"name": "Ruric Thar, the Unbowed", "mana_cost": "{4}{R}{G}", "cmc": 6.0, "type_line": "Legendary Creature — Ogre Warrior", "colors": ["G", "R"], "power": "6", "toughness": "6", "oracle_text": "Reach, vigilance\nRuric Thar attacks each combat if able.\nWhenever a player casts a noncreature spell, Ruric Thar deals 6 damage to that player.", "is_land": false, "taps_for": []},
@@ -10076,7 +10077,7 @@ function aiTyPack(p){
 
 // RG Survival
 const RG = {
-  survival:'Survival of the Fittest', jack:'Orcish Lumberjack', spike:'Spike Weaver',
+  survival:'Survival of the Fittest', jack:'Orcish Lumberjack', spike:'Spike Weaver', ranger:'Quirion Ranger',
   loyal:'Loyal Retainers', root:'Basking Rootwalla', vine:'Vengevine', squee:'Squee, Goblin Nabob',
   kiki:'Kiki-Jiki, Mirror Breaker', zeal:'Zealous Conscripts', moon:'Magus of the Moon',
   ruric:'Ruric Thar, the Unbowed', em:'Emrakul, the Aeons Torn', hoof:'Craterhoof Behemoth',
@@ -10316,9 +10317,49 @@ function rgDiscards(p){
   return p.hand.filter(n=>isCreature(cardDB[n]||{}) &&
     (!cost.some(c=>c.name===n) || p.hand.filter(x=>x===n).length>1));
 }
+// Ranger uses the global turn number (every seat's turn), not its controller's untap step.
+function rgRangerForests(p){
+  return p.battlefield.filter(t=>rgType(p,t,'Forest'));
+}
+function rgRangerTargets(p,t){
+  return rgTargets(p).filter(({t:target})=>isCreature(target.data) &&
+    !protectionColors(target).some(color=>(t.data.colors||[]).includes(color)) && !protectedFromCreature(target,t));
+}
+function rgRanger(p,t,land,target){
+  if(!rgCan(p,t) || !rgRangerForests(p).includes(land) ||
+    !rgRangerTargets(p,t).some(x=>x.t===target)) return false;
+  saveUndo(p,'brukte '+t.name);
+  t.rgRangerTurn=G.turn;
+  // Pay the cost before the ability resolves; this isn't a sacrifice or a mana ability.
+  returnPermanentToHand(p,land);
+  syncAuras();
+  onBecameTarget(p,target);
+  if(rgRangerTargets(p,t).some(x=>x.t===target)){
+    target.tapped=false;
+    log(t.name+': untapper '+target.name+'.',casterCls(p));
+  }
+  rgFinish();
+  return true;
+}
+function rgRangerPrompt(p,t,done=()=>{}){
+  if(!rgCan(p,t)) return done();
+  const targets=rgRangerTargets(p,t);
+  promptMultiPick(t.name,'Velg en skapning å untappe.',targets.map(({q,t:perm})=>({perm,name:perm.name,
+    label:q.name+' · '+perm.name+(perm.tapped?' (tappet)':' (utappet)')})),1,1,idx=>{
+      if(!idx.length || !rgCan(p,t)) return done();
+      const target=targets[idx[0]].t;
+      const forests=rgRangerForests(p);
+      promptMultiPick(t.name,'Velg en Forest å returnere til eierens hånd (kostnad).',
+        forests.map(perm=>({perm,name:perm.name,label:perm.name+(perm.tapped?' (tappet)':' (utappet)')})),1,1,ids=>{
+          if(ids.length) rgRanger(p,t,forests[ids[0]],target);
+          done();
+        },{confirm:'Returner Forest og untapp',skip:'Avbryt'});
+    },{confirm:'Velg skapning',skip:'Avbryt'});
+}
 function rgCan(p,t){
-  if(!t || !G || G.over || ![RG.survival,RG.jack,RG.loyal,RG.kiki,RG.root,RG.spike].includes(t.name) || clarionLock()) return false;
+  if(!t || !G || G.over || ![RG.survival,RG.jack,RG.loyal,RG.kiki,RG.root,RG.spike,RG.ranger].includes(t.name) || clarionLock()) return false;
   switch(t.name){
+    case RG.ranger: return p.battlefield.includes(t) && !seRevoked(t.name) && t.rgRangerTurn!==G.turn && rgRangerForests(p).length>0 && rgRangerTargets(p,t).length>0;
     case RG.survival: return rgDiscards(p).length>0;
     case RG.jack: return !t.tapped && (!t.sick || hasHaste(p,t)) && p.battlefield.some(c=>rgType(p,c,'Forest'));
     case RG.loyal: return rgBeforeAttack(p) && rgLegends(p).length>0;
@@ -10408,6 +10449,7 @@ function rgPump(p,t){
 function rgPrompt(p,t){
   const pick=(list,fn)=>promptMultiPick(t.name,'Velg ett kort.',list.map(x=>typeof x==='string'?{name:x,label:x}:{name:x.name,perm:x,label:x.name}),1,1,i=>fn(list[i[0]]));
   switch(t.name){
+    case RG.ranger:return rgRangerPrompt(p,t);
     case RG.survival:return pick(rgDiscards(p),n=>rgSurvival(p,n));
     case RG.loyal:return pick(rgLegends(p),n=>{rgRetain(p,t,n);rgFinish();});
     case RG.kiki:return pick(rgCopies(p),c=>{rgCopy(p,t,c);rgFinish();});
@@ -14907,7 +14949,8 @@ function offerResponseWindow(ai, spellName, cont){
   document.body.appendChild(overlay);
 }
 function offerEndStepInstantWindow(ai, cont){
-  const human = otherPlayer(ai);
+  // In FFA, the AI's focus may be the other AI, not the human seat.
+  const human = livePlayers().find(p=>p!==ai && !p.isAI && isMine(p)) || otherPlayer(ai);
   if(G.over || !human || human.isAI || !isMine(human)) return cont();
   const ready = human.battlefield.filter(p=>isPutCreatureAbilityPerm(p.data) && canActivatePutCreature(human, p));
   const tapDraws = human.battlefield.filter(p=>canTapDraw(human, p));
@@ -14916,8 +14959,9 @@ function offerEndStepInstantWindow(ai, cont){
   const bombs = human.battlefield.filter(p=>canUseBombardment(human, p));
   const skel = arCanReturnSkeleton(human);
   const irReady=human.battlefield.filter(t=>irCanUse(human,t));
+  const rangerReady=human.battlefield.filter(t=>t.name===RG.ranger && rgCan(human,t));
   const readySpells = Array.from(new Set(human.hand)).filter(n=>{ const d = cardDB[n]||unknownCardData(n); return n===EA.touch?eaCanChannel(human):n===EA.eph?eaEphTargets(human).length&&canAffordAtAll(human,d):isInstantSpeed(d, human) && !isPureCounterspell(d) && canAffordAtAll(human, d) && (!spellNeedsCreatureTarget(d) || targetableCreatures(ai).length); });
-  if(!ready.length && !readySpells.length && !tapDraws.length && !landAbils.length && !stashLands.length && !bombs.length && !skel && !irReady.length) return cont();
+  if(!ready.length && !readySpells.length && !tapDraws.length && !landAbils.length && !stashLands.length && !bombs.length && !skel && !irReady.length && !rangerReady.length) return cont();
   G.phaseIdx = PHASES.indexOf('end');
   render();
   const overlay = el('div','overlay-panel');
@@ -14931,6 +14975,12 @@ function offerEndStepInstantWindow(ai, cont){
       overlay.remove();
       activatePutCreatureAbility(human, perm, ()=>{ render(); offerEndStepInstantWindow(ai, cont); });
     });
+    box.appendChild(b);
+  });
+  rangerReady.forEach(t=>{
+    const b=el('button','primary','Bruk '+t.name);
+    b.style.cssText='display:block; width:100%; margin-top:8px;';
+    b.addEventListener('click',()=>{overlay.remove();rgRangerPrompt(human,t,()=>{if(!G.over)offerEndStepInstantWindow(ai,cont);});});
     box.appendChild(b);
   });
   irReady.forEach(t=>{
@@ -19074,6 +19124,12 @@ function renderZone(player, isTop){
     } : null,
     (perm)=>canFetchNow(player,perm) || (canActivateMainLand && !seRevoked(perm.name) && !perm.tapped && isLandDestructionLand(perm.data)) || (canActivateInstant && (canUseLandAbility(player, perm) || rgTapColors(player,perm).length>0)) || (canActivateMainLand && isStationPerm(perm) && stationCandidates(player, perm).length>0)
   );
+  // Attacker selection normally intercepts creature clicks; keep Ranger usable before declaring attackers.
+  if(canSelectAttackers) creatures.filter(t=>t.name===RG.ranger && rgCan(player,t)).forEach(t=>{
+    const b=el('button','ghost','Bruk '+t.name);
+    b.addEventListener('click',()=>rgRangerPrompt(player,t));
+    bf.appendChild(b);
+  });
   addCreatureGroup('Kreaturer', creatures,
     canSelectAttackers ? (perm)=>toggleAttacker(perm.uid)
       : (canActivateInstant ? (perm)=>{ if(btCanUse(player, perm)) btPrompt(player, perm); else if(pumpAbilityOf(perm) && canPayPump(player, perm)) promptPumpAbility(player, perm); else if(canUseHexproofGiver(player, perm)) promptHexproofGiver(player, perm); else if(canTapDraw(player, perm)) promptTapDraw(player, perm); else if(canSelfBounce(player, perm)) promptSelfBounce(player, perm); else if(canUseScion(player, perm)) promptScion(player, perm); else if(canUseEnroot(player, perm)) promptEnroot(player, perm); else if(canActivateInstant && canUseGrisel(player, perm)) promptGrisel(player, perm); else if(canActivateInstant && canUseSakura(player, perm)) promptMultiPick(`${perm.name}: ofre og hente et basic land (tappet)?`, null, [{name:perm.name, perm}], 0, 1, idx=>{ if(idx && idx.length) useSakura(player, perm); }); else if(canActivateInstant && canUseBill(player, perm)) promptMultiPick(`${perm.name} (${billCost(perm)}): doble alle +1/+1-tellere på skapningene dine?`, null, [{name:perm.name, perm, label:'Doble tellerne'}], 1, 1, ()=>{ useBill(player, perm); render(); }); else if(canActivateInstant && perm._earth && canUseLandAbility(player, perm)) promptLandAbility(player, perm); else if(rgTapColors(player,perm).length)rgPromptLand(player,perm); else showDetail(perm); } : null),
