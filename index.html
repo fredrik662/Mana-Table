@@ -3953,7 +3953,7 @@ function createCopyTokenOf(caster, srcPerm){
   const perm = { uid: uidCounter++, name: srcPerm.name, data, tapped:false, sick:!isLand(data), damage:0, isToken:true };
   if(isPlaneswalker(data)){ perm.loyalty = Number.isFinite(data.loyalty) ? data.loyalty : 3; perm.activatedThisTurn = false; }
   htZeganaCounters(caster,perm);
-  caster.battlefield.push(perm);
+  tpTapped(caster,perm);caster.battlefield.push(perm);
   if(isLand(data)) resolveLandfallTriggers(caster, perm);
   if(isCreature(data)){ resolveCreatureEtbTriggers(caster, perm); resolveEtbTrigger(caster, data); }
   return perm;
@@ -5055,7 +5055,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
     const enter = land=>{
       const i = player.hand.indexOf(land); if(i<0) return toGy();
       player.hand.splice(i,1); tyDiscard(player,land);
-      player.battlefield.push(perm); log(`${player.name} kaster ${land} og legger ${cardName} i spill.`, casterCls(player)); render();
+      tpTapped(player,perm);player.battlefield.push(perm); log(`${player.name} kaster ${land} og legger ${cardName} i spill.`, casterCls(player)); render();
     };
     if(!lands.length){ toGy(); return perm; }
     if(!player.isAI && isMine(player) && typeof document!=='undefined' && !(window.__t && !window.__t.wantMull)){
@@ -5834,7 +5834,7 @@ function createEtbCopyToken(caster, source, enteringPerm, effectText){
     perm.loyalty = Number.isFinite(copyData.loyalty) ? copyData.loyalty : 3;
     perm.activatedThisTurn = false;
   }
-  caster.battlefield.push(perm);
+  tpTapped(caster,perm);caster.battlefield.push(perm);
   log(`${source.name} lager en tokenkopi av ${enteringPerm.name}.`, casterCls(caster));
   if(isCreature(copyData)){
     resolveCreatureEtbTriggers(caster, perm);
@@ -10236,11 +10236,13 @@ function rgMadness(p){
   p.stats.spellsCast++;
   markPlayed(p,RG.root);
   log(p.name+' kaster '+RG.root+' med madness for {0}.',casterCls(p));
-  checkCastTriggers(p,d);
+  checkCastTriggers(p,d,()=>{
+  if(G.over)return;
   resolveAnySpellCastTriggers();
   const counter=chaliceCounters(d,0);
   if(counter) tyBury(p,RG.root);
   else finishCastResolution(p,RG.root,d,0,{});
+  });
 }
 function rgUpkeep(p){
   for(const n of p.graveyard.filter(n=>n===RG.squee)){
@@ -10799,7 +10801,9 @@ function htFree(p,n,done,o=p,copy=false){
   const data=cardDB[n];
   if(castLimitBlocks(p) || G.spellLockTurn===G.turn){ if(!copy)(o.exile??=[]).push(n); return done(); }
   p.stats.spellsCast++;markPlayed(p,n);log(p.name+' kaster '+n+' gratis.',casterCls(p));
-  checkCastTriggers(p,data);resolveAnySpellCastTriggers();rhysticCheck(p);
+  checkCastTriggers(p,data,()=>{
+  if(G.over)return done();
+  resolveAnySpellCastTriggers();rhysticCheck(p);
   function finish(countered){
     if(countered){ if(G._bounceCounter){if(!copy)o.hand.push(n);G._bounceCounter=false;}else if(!copy)tyBury(o,n);return done(); }
     htResolve(p,n,data,done,o,copy);
@@ -10813,6 +10817,7 @@ function htFree(p,n,done,o=p,copy=false){
   if(!opt)return finish(false);
   htPick(q,'Contre '+n+'?',[opt.name],0,1,[opt.name],a=>finish(a.length && performCounter(q,opt)));
   },data);
+  });
 }
 function htCascade(p,done,mv=3){
   const seen=[];
@@ -11634,7 +11639,7 @@ function seFace(p,src,n,sweep=false){
   }
 }
 function seGoblins(p,n,src){const total=n*tokenMult(p);if(total)log(src+": "+p.name+" lager "+total+" Goblin-token(s).",casterCls(p));for(let i=0;i<total&&!G.over;i++){const t=makeTokenPerm("red",1,1,"Goblin","");p.battlefield.push(t);resolveCreatureEtbTriggers(p,t);}}
-function seBlood(p,src){for(let i=0;i<tokenMult(p);i++){const d={name:"Blood",mana_cost:"",cmc:0,type_line:"Token Artifact — Blood",colors:[],power:null,toughness:null,oracle_text:"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.",is_land:false,taps_for:[]};const t={uid:uidCounter++,name:"Blood",data:d,tapped:false,sick:false,damage:0,isToken:true,seBlood:true};p.battlefield.push(t);log(src+": "+p.name+" lager Blood.",casterCls(p));}}
+function seBlood(p,src){for(let i=0;i<tokenMult(p);i++){const d={name:"Blood",mana_cost:"",cmc:0,type_line:"Token Artifact — Blood",colors:[],power:null,toughness:null,oracle_text:"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.",is_land:false,taps_for:[]};const t={uid:uidCounter++,name:"Blood",data:d,tapped:false,sick:false,damage:0,isToken:true,seBlood:true};tpTapped(p,t);p.battlefield.push(t);log(src+": "+p.name+" lager Blood.",casterCls(p));}}
 function seEnter(p,t){
   if(![SE.rev,SE.mogg,SE.ep,SE.chain,SE.inst,SE.siege].includes(t.name)&&!p.battlefield.some(x=>[SE.ogre,SE.trem,SE.gate].includes(x.name)))return;
   // Process the ETB engines before the entrant's own ETB so Gatekeeper does not see itself.
@@ -12081,13 +12086,35 @@ const TP={kami:'Kami of False Hope',martyr:'Martyr of Sands',tithe:'Smothering T
 function tpHas(p,n){return p.battlefield.filter(t=>t.name===n);}
 function tpDiscount(p,d){return p?.battlefield&&d.colors?.includes('W')?tpHas(p,TP.pearl).length:0;}
 function tpXDiscount(p,d){return Math.max(0,tpDiscount(p,d)-parseManaCost(d.mana_cost||'').generic);}
-function tpTapped(p,t){if(G?.players && (isCreature(t.data)||btIsArtifact(t)) && oppsOf(p).some(q=>tpHas(q,TP.blind).length)){t.tapped=true;if(t.isTreasure)t.tpBlindTapped=true;}}
+function tpTapped(p,t){
+  if(!G?.players||!t?.data||t.tpEntryChecked||(!isCreature(t.data)&&!btIsArtifact(t)))return;
+  t.tpEntryChecked=true; // ETB triggers can be deferred; do not reapply the replacement later.
+  const blind=opponentsOf(p).some(q=>q.battlefield.some(x=>normalizeCardNameKey(x.name)===normalizeCardNameKey(TP.blind)));
+  if(!blind)return;
+  if(!t.tapped)log(TP.blind+': '+p.name+' — '+t.name+' kommer inn tappet.',casterCls(p));
+  t.tapped=true;
+  if(t.isTreasure)t.tpBlindTapped=true;
+}
 function tpQueue(fn){if(!G)return;if(!G.tpQueue)Object.defineProperty(G,'tpQueue',{value:[],configurable:true});G.tpQueue.push(fn);}
 function tpFlush(){
-  if(!G||G.tpBusy||G.tpBatch||!G.tpQueue?.length||G.over)return;
-  G.tpBusy=true;
-  const next=()=>{if(!G||G.over||!G.tpQueue.length){if(G)G.tpBusy=false;return;}G.tpQueue.shift()(next);};
+  if(!G||G.tpBusy||G.tpBatch)return;
+  const game=G;
+  const next=()=>{
+    if(G!==game)return;
+    if(G.over||!G.tpQueue?.length){
+      G.tpBusy=false;
+      if(G.over&&G.tpQueue)G.tpQueue.length=0;
+      const done=G.tpAfterQueue?.shift();
+      if(done){done();tpFlush();}
+      return;
+    }
+    G.tpBusy=true;G.tpQueue.shift()(next);
+  };
   next();
+}
+function tpAfterTriggers(done){
+  if(!G.tpAfterQueue)Object.defineProperty(G,'tpAfterQueue',{value:[],configurable:true});
+  G.tpAfterQueue.push(done);tpFlush();
 }
 function tpDraw(p){
   for(const q of oppsOf(p))for(const t of tpHas(q,TP.tithe))tpQueue(next=>{
@@ -12114,13 +12141,28 @@ function tpLife(p,amount){
   });
   tpFlush();
 }
-function tpExtort(p){
-  for(const t of tpHas(p,TP.blind))tpQueue(next=>{
-    const pay=()=>{if(mbPayTap(p,'{W}')||mbPayTap(p,'{B}')){const qs=oppsOf(p);qs.forEach(q=>q.life--);gainLife(p,qs.length,t.name);}next();};
-    if(tryPay(p,'{W}',null)===null&&tryPay(p,'{B}',null)===null)return next();
-    if(rkAsk(p))return btButtons(t.name,'Extort: betal {W/B}?',[{label:'Betal',fn:pay},{label:'Nei',fn:next}]);
-    pay();
-  });tpFlush();
+function tpExtort(p,done=()=>{}){
+  // Extort triggers once per source, including Crypt Ghast. A spell being cast is enough,
+  // even if that spell is subsequently countered. The new permanent cannot extort itself.
+  const sources=p.battlefield.filter(t=>normalizeCardNameKey(t.name)===normalizeCardNameKey(TP.blind)||/^[ \t]*extort\b/im.test(t.data.oracle_text||''));
+  if(!sources.length)return done();
+  for(const t of sources)tpQueue(next=>{
+    const colors=['W','B'].filter(c=>tryPay(p,'{'+c+'}',null)!==null);
+    if(!colors.length)return next();
+    const pay=c=>{
+      if(mbPayTap(p,'{'+c+'}')){
+        const qs=opponentsOf(p);qs.forEach(q=>q.life--);
+        log(t.name+' — extort: '+qs.map(q=>q.name).join(', ')+' mister 1 liv hver.',casterCls(p));
+        gainLife(p,qs.length,t.name);
+      }
+      next();
+    };
+    if(rkAsk(p))return btButtons(t.name+' — Extort','Betal én hvit eller svart mana. Hver motspiller mister 1 liv, du får tilsvarende liv.',[
+      ...colors.map(c=>({label:'Betal {'+c+'}',fn:()=>pay(c)})),{label:'Nei',fn:next}
+    ]);
+    pay(colors[0]);
+  });
+  tpAfterTriggers(()=>{checkGameOver();render();done();});
 }
 function tpTypes(t){return ['Artifact','Creature','Enchantment','Land','Planeswalker','Battle'].filter(k=>new RegExp('\\b'+k+'\\b','i').test(t.data.type_line||''));}
 function tpCapture(p,t,bypass){
@@ -15352,15 +15394,13 @@ function resolveEtbTriggerOnce(caster, data){
 // permanents already on the battlefield (e.g. Up the Beanstalk, prowess-style payoffs).
 // Must run BEFORE the currently-cast spell/permanent is put onto the battlefield/graveyard,
 // so a spell doesn't trigger its own ability the turn it's cast.
-function checkCastTriggers(caster, castData){
+function checkCastTriggers(caster, castData, done=()=>{}){
   seCastTrack();
   keFleshCast(caster,castData);
   rgCast(caster,castData);
   try{ viviCastHook(caster, castData); }catch(e){}
   try{ snCastHook(caster, castData); }catch(e){}
   try{ smCastHook(caster, castData); }catch(e){}
-  tpExtort(caster);
-  try{ mbCastHook(caster, castData); }catch(e){}
   if(caster.nextDragonDiscount > 0 && /\bdragon\b/i.test(castData.type_line||'')) caster.nextDragonDiscount = 0;
   if(G){ if(caster.castTurn!==G.turn){ caster.castTurn = G.turn; caster.castCount = 0; } caster.castCount = (caster.castCount||0) + 1; }
   const cmc = Number.isFinite(castData.cmc) ? castData.cmc : 0;
@@ -15388,6 +15428,7 @@ function checkCastTriggers(caster, castData){
     if(cmc < threshold) return;
     resolveSpellEffect(caster, {name: perm.name, oracle_text: m[2]});
   });
+  tpExtort(caster,done);
 }
 
 /* ===================== COUNTERSPELLS ===================== */
@@ -16075,6 +16116,7 @@ function resolveCopyArtifact(player, perm){
     perm.cardName = perm.cardName || perm.name;
     perm.data = Object.assign({}, src.data, {type_line: (src.data.type_line||'Artifact').replace(/^(Legendary )?/, '$1Enchantment ')});
     perm.name = src.name;
+    tpTapped(player,perm);
     log(`${perm.cardName} blir en kopi av ${src.name}.`, casterCls(player));
     if(isCreature(perm.data)){ resolveCreatureEtbTriggers(player, perm); resolveEtbTrigger(player, perm.data); }
     else if(/^\s*imprint/i.test(perm.data.oracle_text||'')) resolveImprint(player, perm);
@@ -16604,7 +16646,8 @@ function castFromHand(player, cardName, onDone, opts){
   markPlayed(player, cardName);
   try{ fxQueueCast(player, cardName); }catch(e){}
   log(`${player.name} kaster ${omenFace && omenFace._flashback ? `${cardName} med flashback (${omenFace.mana_cost})` : omenFace && omenFace._warp ? `${cardName} for warp-kostnaden (${omenFace.mana_cost})` : omenFace ? (omenFace._impending ? `${cardName} for impending-kostnaden (${omenFace._impending} tidstellere)` : `${omenFace.name} (${omenFace._adventure ? 'eventyr-siden' : 'omen-siden'} av ${cardName})`) : cardName}${kicked?' med kicker':''}${xSymbolCount(data)?` med X = ${xVal}`:''}${used.length?` (${manaUsedText(used)})`:''}.`, casterCls(player));
-  checkCastTriggers(player, data);
+  checkCastTriggers(player, data,()=>{
+  if(G.over){onDone(true);return;}
   resolveAnySpellCastTriggers();
   rhysticCheck(player);
   // Dragonlord Kolaghan: an opponent casting a creature/planeswalker with the same name as a card in their graveyard loses 10.
@@ -16660,6 +16703,7 @@ function castFromHand(player, cardName, onDone, opts){
       });
     });
   },data);
+  });
   return true;
 }
 
