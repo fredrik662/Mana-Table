@@ -1337,6 +1337,9 @@ const KNOWN_CARD_OVERRIDES = {
   "Spinerock Knoll": {"name": "Spinerock Knoll", "mana_cost": "", "cmc": 0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "Hideaway 4\nThis land enters tapped.\n{T}: Add {R}.\n{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn.", "is_land": true, "taps_for": ["R"]},
   "Phyrexian Soulgorger": {"name":"Phyrexian Soulgorger","mana_cost":"{3}","cmc":3,"type_line":"Snow Artifact Creature — Phyrexian Construct","colors":[],"power":"8","toughness":"8","oracle_text":"Cumulative upkeep—Sacrifice a creature.","is_land":false,"taps_for":[]},
   "Kami of False Hope": {"name": "Kami of False Hope", "mana_cost": "{W}", "cmc": 1, "type_line": "Creature — Spirit", "colors": ["W"], "power": "1", "toughness": "1", "oracle_text": "Sacrifice this creature: Prevent all combat damage that would be dealt this turn.", "is_land": false, "taps_for": []},
+  "Spirited Companion": {"name": "Spirited Companion", "mana_cost": "{1}{W}", "cmc": 2, "type_line": "Enchantment Creature — Dog", "colors": ["W"], "power": "1", "toughness": "1", "oracle_text": "When this creature enters, draw a card.", "is_land": false, "taps_for": []},
+  "Archon of Sun's Grace": {"name": "Archon of Sun's Grace", "mana_cost": "{2}{W}{W}", "cmc": 4, "type_line": "Creature — Archon", "colors": ["W"], "power": "3", "toughness": "4", "oracle_text": "Flying, lifelink\nPegasus creatures you control have lifelink.\nConstellation — Whenever an enchantment you control enters, create a 2/2 white Pegasus creature token with flying.", "is_land": false, "taps_for": []},
+  "Court of Grace": {"name": "Court of Grace", "mana_cost": "{2}{W}{W}", "cmc": 4, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you’re the monarch, create a 4/4 white Angel creature token with flying instead.", "is_land": false, "taps_for": []},
   "Martyr of Sands": {"name": "Martyr of Sands", "mana_cost": "{W}", "cmc": 1, "type_line": "Creature — Human Cleric", "colors": ["W"], "power": "1", "toughness": "1", "oracle_text": "{1}, Reveal X white cards from your hand, Sacrifice this creature: You gain three times X life.", "is_land": false, "taps_for": []},
   "Smothering Tithe": {"name": "Smothering Tithe", "mana_cost": "{3}{W}", "cmc": 4, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Whenever an opponent draws a card, that player may pay {2}. If the player doesn’t, you create a Treasure token.", "is_land": false, "taps_for": []},
   "Martyr's Bond": {"name": "Martyr's Bond", "mana_cost": "{4}{W}{W}", "cmc": 6, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Whenever this enchantment or another nonland permanent you control is put into a graveyard from the battlefield, each opponent sacrifices a permanent of their choice that shares a card type with it.", "is_land": false, "taps_for": []},
@@ -1902,6 +1905,9 @@ const CARD_IMAGES = {
   "Ephemerate": "cards/card-ephemerate.jpg",
   "Touch the Spirit Realm": "cards/card-touch-the-spirit-realm.jpg",
   "Kiora, Behemoth Beckoner": "cards/card-kiora-behemoth-beckoner.jpg",
+  "Spirited Companion": "https://api.scryfall.com/cards/named?exact=Spirited%20Companion&format=image",
+  "Archon of Sun's Grace": "https://api.scryfall.com/cards/named?exact=Archon%20of%20Sun%27s%20Grace&format=image",
+  "Court of Grace": "https://api.scryfall.com/cards/named?exact=Court%20of%20Grace&format=image",
   "Sun Titan": "cards/card-sun-titan.jpg",
   "Flickerwisp": "cards/card-flickerwisp.jpg",
   "Titan of Industry": "cards/card-titan-of-industry.jpg",
@@ -5033,6 +5039,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
 function htEntryTriggers(player,perm){
   const data=perm.data;
   if(htNornState(player,perm).blocked)return perm;
+  tpConstellation(player,perm);
   if(!isCreature(data)){ try{ btOnEnter(player, perm); }catch(e){} }
   if(data.is_land){ try{ mbLandEnters(player, perm); }catch(e){} try{ sfLandEnter(player, perm); }catch(e){} }
   if(isPlaneswalker(data)) lilianaEnterGain(player, perm);
@@ -5831,16 +5838,19 @@ function resolveLifeGainTriggers(player){
     }
   });
 }
-// Combat lifelink is ONE life-gain event per damage step (so Archangel of Thune triggers once, not
-// once per lifelinker). runCombatDamageStep opens a batch; dealTargetedDamage/blocks add to it.
-function lifeBatchAdd(player, amount){
-  if(G && G._lifeBatch){ G._lifeBatch.set(player, (G._lifeBatch.get(player)||0) + amount); return; }
+// Each lifelink source causes its own life-gain event, even within the same damage step.
+function lifeBatchAdd(player, amount, source){
+  if(!(amount>0))return;
+  if(G && G._lifeBatch){
+    const key=source?.uid??source??player,prev=G._lifeBatch.get(key);
+    G._lifeBatch.set(key,{player,amt:(prev?.amt||0)+amount});return;
+  }
   gainLife(player, amount, 'lifelink');
 }
 function lifeBatchFlush(){
   if(!G || !G._lifeBatch) return;
   const b = G._lifeBatch; G._lifeBatch = null;
-  b.forEach((amt, pl)=>gainLife(pl, amt, 'lifelink'));
+  b.forEach(({player,amt})=>gainLife(player, amt, 'lifelink'));
 }
 
 /* ---- +1/+1 counters ---- */
@@ -5995,6 +6005,7 @@ function resolveEndStepTriggers(){
   try{ arEndStep(); }catch(e){}
   try{ sfEndStep(); }catch(e){}
   const act = G.active && G.active();
+  tpMonarchEnd(act);
   if(act) act.battlefield.forEach(perm=>{
     if(!(perm.timeCounters>0)) return;
     perm.timeCounters--;
@@ -7987,7 +7998,7 @@ function aiArPack(ai){
   // Skullclamp: equip a creature with 1 toughness (it dies at once: draw 2).
   arHas(ai, AR_RE.clamp).forEach(cl=>{
     for(let k=0;k<4 && !G.over;k++){
-      const host = ai.battlefield.find(p=>isCreature(p.data) && p.uid!==cl.attachedTo && (toughness(p)+(p.buffT||0))<=1 && (p.isToken || AR_RE.skeleton.test(p.data.oracle_text||'')));
+      const host = ai.battlefield.find(p=>isCreature(p.data) && p.uid!==cl.attachedTo && (toughness(p)+(p.buffT||0))<=1 && (p.isToken || p.name===TP.companion || AR_RE.skeleton.test(p.data.oracle_text||'')));
       if(!host || ai.library.length < 6) break;
       if(!doEquip(ai, cl, host)) break;
       checkDeaths(ai);
@@ -11493,8 +11504,39 @@ function ghSpell(p,d){
 }
 
 // ===================== THOUGHTS AND PRAYERS PACK (tp) =====================
-const TP={kami:'Kami of False Hope',martyr:'Martyr of Sands',tithe:'Smothering Tithe',bond:"Martyr's Bond",blind:'Blind Obedience',seal:'Seal of Cleansing',justice:'Karmic Justice',reward:"Faith's Reward",vengeance:"Akroma's Vengeance",geddon:'Armageddon',balance:'Balance',finale:'Finale of Glory',pearl:'Pearl Medallion',well:'Well of Lost Dreams',nyk:'Nykthos, Shrine to Nyx'};
+const TP={companion:'Spirited Companion',archon:"Archon of Sun's Grace",court:'Court of Grace',kami:'Kami of False Hope',martyr:'Martyr of Sands',tithe:'Smothering Tithe',bond:"Martyr's Bond",blind:'Blind Obedience',seal:'Seal of Cleansing',justice:'Karmic Justice',reward:"Faith's Reward",vengeance:"Akroma's Vengeance",geddon:'Armageddon',balance:'Balance',finale:'Finale of Glory',pearl:'Pearl Medallion',well:'Well of Lost Dreams',nyk:'Nykthos, Shrine to Nyx'};
 function tpHas(p,n){return p.battlefield.filter(t=>t.name===n);}
+function tpToken(p,power,kind,source){
+  for(let i=0;i<tokenMult(p)&&!G.over;i++){
+    const t=makeTokenPerm('white',power,power,kind,'flying');
+    p.battlefield.push(t);resolveCreatureEtbTriggers(p,t);
+    log(source+': '+p.name+' lager '+power+'/'+power+' '+kind+'.',casterCls(p));
+  }
+}
+function tpConstellation(p,entering){
+  if(!/\bEnchantment\b/i.test(entering.data.type_line||''))return;
+  if(isCreature(entering.data)&&karnStopsEtb(entering.data))return;
+  const sources=tpHas(p,TP.archon).slice();
+  for(const a of sources){
+    const n=1+throneExtra(p,a.data,a)+htNornState(p,entering).extra;
+    for(let i=0;i<n&&!G.over;i++)tpToken(p,2,'Pegasus',a.name);
+  }
+}
+function tpMonarch(p){
+  if(!G||!p||p.eliminated||G.monarchId===p.id)return;
+  G.monarchId=p.id;log('♛ '+p.name+' blir monarken.',casterCls(p));
+}
+function tpCourtUpkeep(p){
+  for(const c of tpHas(p,TP.court).slice()){
+    if(G.monarchId===p.id)tpToken(p,4,'Angel',c.name);
+    else tpToken(p,1,'Spirit',c.name);
+  }
+}
+function tpMonarchEnd(p){
+  if(!p||G.over||G.monarchId!==p.id||G.tpMonarchDrawTurn===G.turn)return;
+  G.tpMonarchDrawTurn=G.turn;
+  log('♛ Monarken '+p.name+' trekker ett kort.',casterCls(p));draw(p,1);
+}
 function tpDiscount(p,d){return p?.battlefield&&d.colors?.includes('W')?tpHas(p,TP.pearl).length:0;}
 function tpXDiscount(p,d){return Math.max(0,tpDiscount(p,d)-parseManaCost(d.mana_cost||'').generic);}
 function tpTapped(p,t){
@@ -11925,6 +11967,7 @@ function colorGrantedKeywords(player, perm){
 // hasKeyword(perm.data, ...) check wherever a controlling player is known.
 function hasKeywordEffective(player, perm, kw){
   if(kw==="haste"&&player)return hasHaste(player,perm);
+  if(kw==='lifelink'&&player&&isCreature(perm.data)&&typeMatchesWord(perm,'Pegasus')&&tpHas(player,TP.archon).length)return true;
   if(player && isCreature(perm.data)){
     if(kw==='hexproof'){
       if(G.players.some(q=>q!==player && htHas(q,HT.arch)))return false;
@@ -12940,8 +12983,8 @@ function auraThiefSteal(player, thief){
 function equipCostOf(perm){ const m = (perm && perm.data.oracle_text||'').match(/(?:^|\n)equip ((?:\{[^}]+\})+)/i); return m ? m[1] : null; }
 function canEquip(player, perm){ const c = equipCostOf(perm); return !seRevoked(perm.name)&& !!c && player.battlefield.some(p=>isCreature(p.data)) && tryPay(player, c, null)!==null; }
 function doEquip(player, eq, host){
-  if(seRevoked(eq.name))return false;
-  const c = equipCostOf(eq); const used = tryPay(player, c, null); if(used===null) return false;
+  if(!player.battlefield.includes(eq)||!player.battlefield.includes(host)||!isCreature(host.data)||seRevoked(eq.name)||(arMatches(eq,AR_RE.clamp)&&!arClampTarget(player,eq,host)))return false;
+  const c = equipCostOf(eq);if(!c)return false; const used = tryPay(player, c, null); if(used===null) return false;
   used.forEach(l=>l.tapped=true); sweepSpentTreasures();
   eq.attachedTo = host.uid;
   log(`${eq.name} utstyres på ${host.name} (betaler ${c}).`, casterCls(player));
@@ -14785,6 +14828,8 @@ function resolveEtbTrigger(caster, data, enteringPerm){
   for(let i=0;i<n && G && !G.over;i++){ log(`${data.name} sin ETB-trigger utløses en gang til (Roaming Throne).`, casterCls(caster)); resolveEtbTriggerOnce(caster, data); }
 }
 function resolveEtbTriggerOnce(caster, data){
+  if(data.name===TP.companion){draw(caster,1);return;}
+  if(data.name===TP.court){tpMonarch(caster);return;}
   if([SE.ep,SE.mogg,SE.chain,SE.rev,SE.siege].includes(data.name))return; // own ETBs already handled by seEnter
   if(data.name===HT.portal)return htEtb(caster,data,()=>render());
   if([HT.terra,HT.titan,HT.koz,HT.chancellor,KE.du,KE.w].includes(data.name))return;
@@ -16182,6 +16227,7 @@ function endTurnAndSwitch(){
   clearPhaseMana();
   eaEndStep(()=>{
   resolveEndStepTriggers();
+  tpAfterTriggers(()=>{if(G.over||checkGameOver())return;
   rgCleanup();
   recordTurnSnapshot(p);
   p.battlefield.forEach(perm=>{ perm.buffP=0; perm.buffT=0; perm.tempKeywords=[]; });
@@ -16189,6 +16235,7 @@ function endTurnAndSwitch(){
   cleanupHandSize(p, ()=>{
     G.activeIdx = nextSeatIdx();
     startTurn();
+  });
   });
   });
 }
@@ -16401,7 +16448,7 @@ function makeTokenPerm(colorWord, p, t, subtype, keywordsStr){
 // (cb, called once every trigger has resolved — including any human devour prompts) rather than a
 // synchronous forEach, since a prompt has to pause the loop until the player answers it; startTurn()
 // passes its post-upkeep work (draw step, render, AI turn kickoff) in as that cb.
-function runUpkeepTriggers(cb){ eaUpkeep(G.active(),()=>htUpkeep(G.active(),()=>ghSoulUpkeep(G.active(),()=>htRemainingUpkeep(cb)))); }
+function runUpkeepTriggers(cb){ eaUpkeep(G.active(),()=>htUpkeep(G.active(),()=>ghSoulUpkeep(G.active(),()=>{tpCourtUpkeep(G.active());htRemainingUpkeep(cb);}))); }
 function htRemainingUpkeep(cb){
   try{ arUpkeep(); }catch(e){}
   tyTalentStep(G.active(),false);
@@ -16608,9 +16655,12 @@ function htAfterAttack(p,defender){
       let blocks = aiChooseBlocks(defender, p);
       blocks = aiUseFogLands(defender, p, blocks);
       resolveCombat(p, defender, blocks);
-      G.combatStep = 'done';
-      render();
-      if(G.afterCombat){const cb=G.afterCombat;G.afterCombat=null;cb();}
+      tpAfterTriggers(()=>{
+        if(G.over)return;
+        G.combatStep = 'done';
+        render();
+        if(G.afterCombat){const cb=G.afterCombat;G.afterCombat=null;cb();}
+      });
     };
     // Attack triggers with a choice (Glorybringer's exert, Terror shots from Ureni/Utvara …)
     // resolve BEFORE blockers and combat damage — wait until those dialogs are done.
@@ -17268,27 +17318,26 @@ function dealTargetedDamage(attackerOwner, defender, target, amount, sourceName,
   const lifelinked = sourcePerm && sourcePerm.data
     ? hasKeywordEffective(attackerOwner, sourcePerm, 'lifelink')
     : !!(sourceData && hasKeyword(sourceData,'lifelink'));
-  if(lifelinked){
-    lifeBatchAdd(attackerOwner, amount);
-  }
+  const gain=()=>{if(lifelinked)lifeBatchAdd(attackerOwner,amount,sourcePerm);};
   if(target && target!=='player'){
     // target comes from a <select>'s .value, which is always a string, while perm.uid is a
     // number — compare as strings so the target actually resolves to the chosen battle/planeswalker.
     const battle = defender.battlefield.find(p=>String(p.uid)===String(target) && isBattle(p.data));
     if(battle){
-      battle.defense -= amount;
+      battle.defense -= amount;gain();
       log(`${sourceName} treffer ${battle.name} for ${amount} skade (◈${Math.max(battle.defense,0)} igjen).`, casterCls(attackerOwner));
       return;
     }
     const pw = defender.battlefield.find(p=>String(p.uid)===String(target) && isPlaneswalker(p.data));
     if(pw){
-      pw.loyalty -= amount;
+      pw.loyalty -= amount;gain();
       log(`${sourceName} treffer ${pw.name} for ${amount} skade (◆${Math.max(pw.loyalty,0)} lojalitet igjen).`, casterCls(attackerOwner));
       return;
     }
   }
   if(sfPreventsDamageTo(defender)){ log(`🧊 Glacial Chasm forhindrer ${amount} skade fra ${sourceName} på ${defender.name}.`, 'l-sys'); return; }
-  defender.life -= amount;
+  defender.life -= amount;gain();
+  if(G._inCombatDmg&&amount>0&&G.monarchId===defender.id&&sourcePerm?.uid)tpMonarch(attackerOwner);
   ghNoteDamage(defender,amount);
   log(`${sourceName} treffer ${defender.name} for ${amount} skade.`, casterCls(attackerOwner));
   if(sourcePerm && sourcePerm.uid) onCreatureDamagedOpponent(attackerOwner, sourcePerm, amount, defender);
@@ -17344,11 +17393,12 @@ function runCombatDamageStepInner(attackerOwner, defender, blockAssignments, wan
         if(!dealsDamageInStep(defender, blk, wantFirstStrike)) return;
         let blkPower = power(blk)+(blk.buffP||0);
         if(protectedFromColors(att, effectiveColors(defender, blk)) || protectedFromCreature(att, blk)){ if(blkPower>0) log(`${att.name} har protection — skaden fra ${blk.name} forhindres.`, 'l-sys'); blkPower = 0; }
-        att.damage += dblDmg(defender, attackerOwner, seTorbran(defender,attackerOwner,blkPower,blk));
+        const beforeDamage=att.damage||0;att.damage += dblDmg(defender, attackerOwner, seTorbran(defender,attackerOwner,blkPower,blk));
+        const actualDamage=Math.max(0,(att.damage||0)-beforeDamage);
         if(blkPower>0 && !att.eaPrevented && hasDeathtouch(defender, blk)) att.damage = Math.max(att.damage, toughness(att)+(att.buffT||0));
         log(`${blk.name} skader ${att.name} for ${blkPower}.`, casterCls(defender));
         if(hasKeywordEffective(defender, blk, 'lifelink')){
-          lifeBatchAdd(defender, blkPower);
+          lifeBatchAdd(defender, actualDamage,blk);
         }
       });
       // The attacker deals its damage in its own step, and only if it's still alive to do so
@@ -17359,9 +17409,7 @@ function runCombatDamageStepInner(attackerOwner, defender, blockAssignments, wan
           // Only blockers still alive at this point can receive or need lethal damage assigned.
           const aliveBlockers = blockers.filter(blk=>defender.battlefield.some(x=>x.uid===blk.uid) && ((toughness(blk)+(blk.buffT||0)) - (blk.damage||0)) > 0);
           log(`${att.name} deler ut kampskade${aliveBlockers.length?` mot ${aliveBlockers.map(b=>b.name).join(' og ')}`:''}.`, 'l-sys');
-          if(hasKeywordEffective(attackerOwner, att, 'lifelink')){
-            lifeBatchAdd(attackerOwner, atkPower);
-          }
+          const gainFromBlocker=amt=>{if(hasKeywordEffective(attackerOwner,att,'lifelink'))lifeBatchAdd(attackerOwner,amt,att);};
           // The attacker's power is assigned in blocking order: enough to be lethal to the first
           // (still-living) blocker, then the next, and so on. Any power left over after every
           // blocker has lethal damage either tramples through to the target (with trample) or is
@@ -17378,7 +17426,8 @@ function runCombatDamageStepInner(attackerOwner, defender, blockAssignments, wan
             const lethal = attDT ? Math.min(lethalRaw, 1) : lethalRaw;
             const assign = Math.min(remaining, lethal);
             if(protectedFromColors(blk, effectiveColors(attackerOwner, att)) || protectedFromCreature(blk, att)){ remaining -= assign; log(`${blk.name} har protection — skaden fra ${att.name} forhindres.`, 'l-sys'); return; }
-            blk.damage += dblDmg(attackerOwner, defender, seTorbran(attackerOwner,defender,assign,att));
+            const beforeDamage=blk.damage||0;blk.damage += dblDmg(attackerOwner, defender, seTorbran(attackerOwner,defender,assign,att));
+            gainFromBlocker(Math.max(0,(blk.damage||0)-beforeDamage));
             if(attDT && assign>0 && !blk.eaPrevented) blk.damage = Math.max(blk.damage, toughness(blk)+(blk.buffT||0));
             remaining -= assign;
           });
@@ -17386,7 +17435,8 @@ function runCombatDamageStepInner(attackerOwner, defender, blockAssignments, wan
             if(hasKeywordEffective(attackerOwner, att, 'trample')){
               dealTargetedDamage(attackerOwner, defender, target, remaining, `${att.name} (trampling)`, att);
             } else if(aliveBlockers.length){
-              aliveBlockers[aliveBlockers.length-1].damage += dblDmg(attackerOwner, defender, seTorbran(attackerOwner,defender,remaining,att));
+              const last=aliveBlockers[aliveBlockers.length-1];
+              if(!protectedFromColors(last,effectiveColors(attackerOwner,att))&&!protectedFromCreature(last,att)){const beforeDamage=last.damage||0;last.damage+=dblDmg(attackerOwner,defender,seTorbran(attackerOwner,defender,remaining,att));gainFromBlocker(Math.max(0,(last.damage||0)-beforeDamage));}
             }
           }
         }
@@ -17459,14 +17509,17 @@ function confirmPlayerBlocks(assignments, foggedUids){
     G.attackers = G.attackers.filter(uid=>!foggedUids.includes(uid));
   }
   resolveCombat(p, defender, assignments);
-  G.combatStep = 'done';
-  G.pendingBlocks = null;
-  render();
-  if(G.afterCombat){
-    const cb = G.afterCombat;
-    G.afterCombat = null;
-    cb();
-  }
+  tpAfterTriggers(()=>{
+    if(G.over)return;
+    G.combatStep = 'done';
+    G.pendingBlocks = null;
+    render();
+    if(G.afterCombat){
+      const cb = G.afterCombat;
+      G.afterCombat = null;
+      cb();
+    }
+  });
 }
 
 /* ===================== AI TURN ===================== */
@@ -18628,6 +18681,7 @@ function renderZone(player, isTop){
   idWrap.appendChild(el('div','avatar', escapeHtml((player.name||'?').charAt(0).toUpperCase())));
   idWrap.appendChild(el('span','name', escapeHtml(player.name) + (player===G.active() && !G.over ? ' ▸' : '')));
   head.appendChild(idWrap);
+  if(G.monarchId===player.id)head.appendChild(el('span','mini-stats','♛ Monark'));
   const lifeEl = el('div','life'+(player.life<=8?' low':''), String(player.life));
   lifeEl.dataset.pidx = G.players.indexOf(player);
   head.appendChild(lifeEl);
@@ -19220,6 +19274,7 @@ function endTurnDirectly(){
     }
   }
   resolveEndStepTriggers();
+  tpAfterTriggers(()=>{if(G.over||checkGameOver())return;
   rgCleanup();
   recordTurnSnapshot(p);
   G.attackers = [];
@@ -19229,6 +19284,7 @@ function endTurnDirectly(){
     G.activeIdx = nextSeatIdx();
     startTurn();
   });
+  });
 }
 
 // Three players: a player at 0 life leaves the game (their permanents go with them). The match
@@ -19237,6 +19293,7 @@ function checkGameOverMulti(){
   G.players.forEach(pl=>{
     if(pl.eliminated || !(pl.life<=0 || pl.lost)) return;
     pl.eliminated = true;
+    if(G.monarchId===pl.id){delete G.monarchId;const active=G.active();const heir=G.players.slice(G.activeIdx).concat(G.players.slice(0,G.activeIdx)).find(q=>q!==pl&&!q.eliminated&&q.life>0&&!q.lost);if(heir)tpMonarch(heir);}
     pl.battlefield = [];
     G.attackers = (G.attackers||[]).filter(uid=>G.players.some(q=>!q.eliminated && q.battlefield.some(x=>x.uid===uid)));
     logTurn(`${pl.name} er ute av spillet (${pl.lost ? pl.lossReason : 'nådde 0 liv'}).`);
@@ -20532,6 +20589,37 @@ function restoreDeckDraft(){
     }
   }catch(e){ /* storage unavailable */ }
 })();
+const THOUGHTS_PRAYERS_DECK="2 Kami of False Hope\n3 Spirited Companion\n3 Archon of Sun's Grace\n2 Sun Titan\n4 Smothering Tithe\n4 Martyr's Bond\n3 Blind Obedience\n3 Seal of Cleansing\n2 Court of Grace\n1 Karmic Justice\n4 Skullclamp\n3 Pearl Medallion\n1 Well of Lost Dreams\n1 Sol Ring\n1 Akroma's Vengeance\n1 Balance\n20 Plains\n2 Nykthos, Shrine to Nyx";
+(function seedThoughtsPrayers(){
+  const flag='mana-table:seed:thoughts-prayers:v4';
+  try{
+    if(localStorage.getItem(flag))return;
+    const keys=['mana-table:my-decks:v1','mana-table:ai-decks:v1','mana-table:ai-overrides:v1'];
+    const sameName=n=>n.trim().toLowerCase()==='thoughts and prayers';
+    const signature=t=>JSON.stringify(parseDecklist(t).map(c=>[c.name.toLowerCase(),c.qty]).sort((a,b)=>a[0].localeCompare(b[0])));
+    const oldSignatures=new Set([signature("2 Kami of False Hope\n2 Martyr of Sands\n4 Smothering Tithe\n4 Martyr's Bond\n3 Blind Obedience\n3 Seal of Cleansing\n1 Karmic Justice\n3 Faith's Reward\n1 Akroma's Vengeance\n3 Armageddon\n1 Balance\n1 Finale of Glory\n3 Pearl Medallion\n4 Mind Stone\n2 Well of Lost Dreams\n1 Sol Ring\n20 Plains\n2 Nykthos, Shrine to Nyx")]);
+    for(const key of keys){
+      const map=JSON.parse(localStorage.getItem(key)||'{}');
+      let changed=false;
+      for(const name of Object.keys(map)){
+        if((key===keys[2]?name==='p:thoughtsprayers'||(name.startsWith('ai:')&&sameName(name.slice(3))):sameName(name))&&typeof map[name]==='string'){
+          oldSignatures.add(signature(map[name]));
+          if(key===keys[2])delete map[name];else map[name]=THOUGHTS_PRAYERS_DECK;
+          changed=true;
+        }
+      }
+      if(key===keys[0]&&!Object.keys(map).some(sameName)){map['Thoughts and Prayers']=THOUGHTS_PRAYERS_DECK;changed=true;}
+      if(changed)localStorage.setItem(key,JSON.stringify(map));
+    }
+    const raw=localStorage.getItem(DECK_STORAGE_KEY);
+    if(raw){
+      const draft=JSON.parse(raw);let changed=false;
+      for(const field of ['deck','opponent'])if(typeof draft[field]==='string'&&oldSignatures.has(signature(draft[field]))){draft[field]=THOUGHTS_PRAYERS_DECK;changed=true;}
+      if(changed)localStorage.setItem(DECK_STORAGE_KEY,JSON.stringify(draft));
+    }
+    localStorage.setItem(flag,'1');
+  }catch(e){console.warn('Thoughts and Prayers v4 migration',e);}
+})();
 restoreDeckDraft();
 document.getElementById('deckInput').addEventListener('input', saveDeckDraft);
 document.getElementById('opponentInput').addEventListener('input', saveDeckDraft);
@@ -20684,8 +20772,6 @@ const GRUUL_LANDFALL_DECK="4 Llanowar Elves\n4 Mossborn Hydra\n3 Phyrexian Soulg
 (function seedGruulLandfall(){try{const flag="mana-table:seed:gruul-landfall:v2";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Gruul Landfall"]=GRUUL_LANDFALL_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SMALL_TREMORS_DECK="4 Goblin Lackey\n3 Skirk Prospector\n4 Mogg War Marshal\n4 Goblin Instigator\n4 Molten Gatekeeper\n3 Goblin Warchief\n3 Krenko, Mob Boss\n2 Siege-Gang Commander\n2 Torbran, Thane of Red Fell\n4 Impact Tremors\n3 Rite of Flame\n2 Goblin Grenade\n1 Sol Ring\n21 Mountain";
 (function seedSmallTremors(){try{const flag="mana-table:seed:small-tremors:v4";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Small Tremors"]=SMALL_TREMORS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
-const THOUGHTS_PRAYERS_DECK="2 Kami of False Hope\n2 Martyr of Sands\n4 Smothering Tithe\n4 Martyr's Bond\n3 Blind Obedience\n3 Seal of Cleansing\n1 Karmic Justice\n3 Faith's Reward\n1 Akroma's Vengeance\n3 Armageddon\n1 Balance\n1 Finale of Glory\n3 Pearl Medallion\n4 Mind Stone\n2 Well of Lost Dreams\n1 Sol Ring\n20 Plains\n2 Nykthos, Shrine to Nyx";
-(function seedThoughtsPrayers(){try{const flag="mana-table:seed:thoughts-prayers:v1";if(localStorage.getItem(flag))return;const decks=loadMyDecks();if(!Object.prototype.hasOwnProperty.call(decks,"Thoughts and Prayers"))decks["Thoughts and Prayers"]=THOUGHTS_PRAYERS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const ETERNAL_ASCENSION_DECK="4 Burgeoning\n4 Wood Elves\n4 Ephemerate\n4 Swords to Plowshares\n3 Eternal Witness\n4 Fierce Empath\n3 Phelia, Exuberant Shepherd\n3 White Orchid Phantom\n2 Sun Titan\n2 Titan of Industry\n1 Portal to Phyrexia\n1 Sol Ring\n4 Savannah\n4 Brushland\n3 Hickory Woodlot\n3 Remote Farm\n8 Forest\n3 Plains";
 (function seedEternalAscension(){try{const flag="mana-table:seed:eternal-ascension:v2.6";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Eternal Ascension"]=ETERNAL_ASCENSION_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 

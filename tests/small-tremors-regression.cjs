@@ -5,7 +5,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const src=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]).sort((a,b)=>b.length-a.length)[0];
 const test=(async()=> {
  window.__t={wantMull:false};window.__simBoth=true;
- const list=parseDecklist(SMALL_TREMORS_DECK), dummy=parseDecklist('20 Forest\n4 Llanowar Elves\n1 Sneak Attack\n1 Griselbrand\n1 Voldaren Epicure\n1 Phyrexian Revoker\n1 Goblin Chainwhirler\n1 Empty the Warrens\n1 Strip Mine\n1 Chandra\'s Incinerator\n1 Ogre Battledriver\n1 Battle Hymn\n1 Pithing Needle\n2 Goblin Warchief\n1 Ancient Tomb\n1 City of Traitors');await resolveDeck(list,()=>{});await resolveDeck(dummy,()=>{});
+ const list=parseDecklist(SMALL_TREMORS_DECK), dummy=parseDecklist('20 Forest\n4 Llanowar Elves\n1 Sneak Attack\n1 Griselbrand\n1 Voldaren Epicure\n1 Phyrexian Revoker\n1 Goblin Chainwhirler\n1 Empty the Warrens\n1 Strip Mine\n1 Chandra\'s Incinerator\n1 Ogre Battledriver\n1 Battle Hymn\n1 Pithing Needle\n2 Goblin Warchief\n1 Ancient Tomb\n1 City of Traitors');await resolveDeck(list,()=>{});await resolveDeck(dummy,()=>{});await resolveDeck([...Object.values(SE),'Skullclamp'].map(name=>({name,qty:1})),()=>{});
  const results=[];
  function ok(x,m){if(!x)throw Error(m);results.push(m);}
  function init(){const p=createPlayer('you','SE',list,false),q=createPlayer('ai2','Opp',dummy,true),r=createPlayer('ai3','Opp2',dummy,true);
@@ -37,7 +37,7 @@ const test=(async()=> {
  const strip=entry(q,'Strip Mine');const target=entry(p,'Mountain');nd.seNamed='Strip Mine';ok(!activateLandDestruction(q,strip,p,target)&&p.battlefield.includes(target)&&q.battlefield.includes(strip),'Needle blocks Strip Mine destruction');ok(manaPool(q,null).some(u=>u.perm===strip||u.perm.uid===strip.uid),'Needle does not block Strip Mine mana');
  const k2=entry(q,SE.kren);k2.sick=false;nd.seNamed=SE.kren;ok(!seCanUse(q,k2)&&!seKrenko(q,k2),'Needle stops Krenko activation');
  const gr=entry(q,'Griselbrand');nd.seNamed='Griselbrand';ok(!canUseGrisel(q,gr),'Needle stops Griselbrand draw');
- ok(list.find(c=>c.name===SE.kren).qty===3&&list.find(c=>c.name===SE.tor).qty===2&&list.find(c=>c.name===SE.inst).qty===4&&list.find(c=>c.name===SE.heavy).qty===2&&list.find(c=>c.name===SE.rab).qty===2&&!list.some(c=>c.name===SE.needle),'Exact revised key counts');
+ ok(list.find(c=>c.name===SE.kren).qty===3&&list.find(c=>c.name===SE.tor).qty===2&&list.find(c=>c.name===SE.inst).qty===4&&list.find(c=>c.name===SE.lackey).qty===4&&list.find(c=>c.name===SE.siege).qty===2&&!list.some(c=>[SE.needle,SE.heavy,SE.rab].includes(c.name)),'Exact revised key counts');
  [p,q,r]=init();entry(p,SE.trem);entry(p,'Mountain');p.graveyard=[SE.gate];ok(seUnearth(p),'Gatekeeper unearth');let u=seHas(p,SE.gate)[0];ok(u.seUnearth&&hasHaste(p,u)&&q.life===99&&r.life===99,'Unearth haste + ETB');seEnd();ok(!p.battlefield.includes(u)&&p.exile.includes(SE.gate)&&!p.graveyard.includes(SE.gate),'Unearth exiles at end');
  [p,q,r]=init();const e1=entry(q,'Llanowar Elves'),e2=entry(r,'Llanowar Elves');entry(p,SE.chain);ok(!q.battlefield.includes(e1)&&!r.battlefield.includes(e2)&&q.life===99&&r.life===99,'Chainwhirler one-sided sweep');
  [p,q,r]=init();p.hand=[SE.rite,SE.trem,SE.mogg,SE.rite,SE.empty];entry(p,'Mountain');
@@ -78,3 +78,4 @@ global.fetch=async()=>({ok:false,json:async()=>({})});
 global.requestAnimationFrame=()=>0;
 let code=src.slice(0,src.lastIndexOf('})();'))+'\nrender=()=>{};log=()=>{};logTurn=()=>{};\n('+test+')().then(x=>{console.log(x.join("\\n"));process.exit(0)}).catch(e=>{console.error(e);process.exit(1);});\n})();';
 vm.runInThisContext(code);
+
