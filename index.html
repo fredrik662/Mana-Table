@@ -12187,24 +12187,49 @@ function tpBatchDestroy(p,predicate){
   finally{G.tpSnapshot=prev;G.tpBatch--;}
   tpFlush();
 }
-function tpBalance(p){
-  const seats=livePlayers().slice();
+function tpBalance(p,finishSpell){
+  // Resolve in APNAP order, collecting choices before applying each simultaneous group.
+  const seats=G.players.slice(G.activeIdx).concat(G.players.slice(0,G.activeIdx)).filter(q=>!q.eliminated);
+  G.tyResolving=true;
+  G.tpBatch=(G.tpBatch||0)+1;
   const stage=(kind,next)=>{
-    let min=Math.min(...seats.map(q=>kind==='hand'?q.hand.length:q.battlefield.filter(t=>kind==='land'?isLand(t.data):isCreature(t.data)).length));
-    const players=seats.slice();
-    htSeries(players.map(q=>done=>{
-      if(kind==='hand'){const n=q.hand.length-min;if(n<=0)return done();const h=q.hand.slice();return htPick(q,TP.balance+' — forkast '+n,h,n,n,h.slice().sort((a,b)=>rkCardValue(a)-rkCardValue(b)),selected=>{for(const x of selected){const i=q.hand.indexOf(x);if(i>=0){q.hand.splice(i,1);tyDiscard(q,x);}}done();});}
-      const items=q.battlefield.filter(t=>kind==='land'?isLand(t.data):isCreature(t.data)),n=items.length-min;
+    const hand=kind==='hand', filter=t=>kind==='land'?isLand(t.data):isCreature(t.data);
+    const pools=seats.map(q=>hand?q.hand.slice():q.battlefield.filter(filter));
+    const min=Math.min(...pools.map(a=>a.length)), chosen=[];
+    log(TP.balance+': '+(hand?'kort på hånden':kind==='land'?'land':'kreaturer')+' — alle ned til '+min+'.','l-sys');
+    htSeries(seats.map((q,i)=>done=>{
+      const items=pools[i], n=items.length-min;
       if(!n)return done();
-      htPick(q,TP.balance+' — ofre '+n,items,n,n,items.slice().sort((a,b)=>aiPermValue(q,a)-aiPermValue(q,b)),chosen=>{htSacGroup(chosen.map(t=>[q,t]),TP.balance);done();});
-    }),next);
+      const sorted=items.slice().sort(hand?((a,b)=>rkCardValue(a)-rkCardValue(b)):((a,b)=>aiPermValue(q,a)-aiPermValue(q,b)));
+      htPick(q,TP.balance+' — '+(hand?'forkast ':'ofre ')+n+' '+(hand?'kort':kind==='land'?'land':'kreaturer'),items,n,n,sorted,list=>{
+        chosen.push([q,list]);done();
+      },'Velg kortene som skal forlate hånden eller slagmarken. Alle beholder '+min+'.');
+    }),()=>{
+      if(hand){
+        for(const [q,list] of chosen){
+          const discarded=[];
+          for(const name of list){const i=q.hand.indexOf(name);if(i>=0)discarded.push(q.hand.splice(i,1)[0]);}
+          if(discarded.length){tyDiscard(q,...discarded);log(q.name+' forkaster '+discarded.join(', ')+' (Balance).',casterCls(q));}
+        }
+      }else{
+        const prev=G.tpSnapshot;G.tpSnapshot=new Map(seats.map(q=>[q,q.battlefield.slice()]));
+        try{htSacGroup(chosen.flatMap(([q,list])=>list.map(t=>[q,t])),TP.balance);}finally{G.tpSnapshot=prev;}
+      }
+      next();
+    });
   };
-  G.tpBatch=(G.tpBatch||0)+1;stage('land',()=>stage('hand',()=>stage('creature',()=>{G.tpBatch--;tpFlush();render();})));
+  stage('land',()=>stage('hand',()=>stage('creature',()=>{
+    if(finishSpell)finishSpell();
+    G.tpBatch--;G.tyResolving=false;
+    checkGameOver();render();
+    const resume=G.tyResume;delete G.tyResume;
+    if(resume)resume();
+  })));
 }
-function tpSpell(p,d){
+function tpSpell(p,d,finishSpell){
   if(d.name===TP.geddon){tpBatchDestroy(p,t=>isLand(t.data));return true;}
   if(d.name===TP.vengeance){tpBatchDestroy(p,t=>isCreature(t.data)||btIsArtifact(t)||/Enchantment/i.test(t.data.type_line||''));return true;}
-  if(d.name===TP.balance){tpBalance(p);return true;}
+  if(d.name===TP.balance){tpBalance(p,finishSpell);return true;}
   if(d.name===TP.reward){
     const names=p.tpGraveTurn===G.turn?(p.tpGrave||[]).slice():[];p.tpGrave=[];
     for(const n of names){const i=p.graveyard.lastIndexOf(n);if(i<0||!cardDB[n])continue;p.graveyard.splice(i,1);const t=putOnBattlefield(p,n);if(isLand(t.data))t.sick=false;else resolveEtbTrigger(p,t.data);}
@@ -12229,7 +12254,10 @@ function tpAiCast(p,d){
   if(d.name===TP.finale)return maxXFor(p,d)>=4;
   if(d.name===TP.geddon){const ours=p.battlefield.filter(t=>isLand(t.data)).length,other=oppsOf(p).reduce((n,q)=>n+q.battlefield.filter(t=>isLand(t.data)).length,0);return other>ours+2&&p.battlefield.some(t=>t.name===TP.tithe||t.name==='Sol Ring')&&oppsOf(p).every(q=>q.battlefield.filter(t=>isCreature(t.data)).length<=p.battlefield.filter(t=>isCreature(t.data)).length);}
   if(d.name===TP.vengeance)return oppsOf(p).reduce((n,q)=>n+q.battlefield.filter(t=>!isLand(t.data)).length,0)>p.battlefield.filter(t=>!isLand(t.data)).length;
-  if(d.name===TP.balance)return oppsOf(p).some(q=>q.battlefield.filter(t=>isCreature(t.data)).length>p.battlefield.filter(t=>isCreature(t.data)).length+1);
+  if(d.name===TP.balance){
+    const score=q=>q.battlefield.filter(t=>isCreature(t.data)).length*3+q.battlefield.filter(t=>isLand(t.data)).length+q.hand.length;
+    return oppsOf(p).some(q=>score(q)>=score(p)+4);
+  }
   return null;
 }
 
@@ -12627,7 +12655,7 @@ function libraryCardMatchesQuery(name, query){
 }
 
 function resolveSpellEffect(caster, card, finishSpell){
-  if(tpSpell(caster,card))return;
+  if(tpSpell(caster,card,finishSpell))return;
   if(ghSpell(caster,card))return;
   if(irSpell(caster,card))return;
   if(seSpell(caster,card))return;
@@ -16088,7 +16116,7 @@ function finishCastResolution(player, cardName, data, xVal, fopts){
     } else {
       if(cardName==="Yawgmoth's Will") player.willTurn=G.turn;
       if(cardName===GT.madness || fopts?.copy){ /* cipher handles its own zone; copies cease to exist */ }
-      else if(cardName==='Smallpox' || cardName==='Delirium Skeins'){
+      else if(cardName==='Smallpox' || cardName==='Delirium Skeins' || cardName===TP.balance){
         finishSpell=()=>tyBury(player,cardName);
       } else tyBury(fopts?.owner||player,cardName);
     }
@@ -17177,6 +17205,14 @@ function htAfterAttack(p,defender){
         castFromHand(defender, removal, ()=>{ G._preferTargetUids = null; aiBlockAndResolve(); });
         return;
       }
+      const observer=livePlayers().find(q=>q!==p&&q!==defender&&rkAsk(q)&&q.battlefield.some(t=>t.name===TP.kami&&tpCanUse(q,t)));
+      if(observer&&G.rgFog!==G.turn){
+        const k=observer.battlefield.find(t=>t.name===TP.kami&&tpCanUse(observer,t));
+        return btButtons(k.name,'Motspillerne angriper. Vil du forhindre all kampskade denne turen?',[
+          {label:'Ofre Kami',fn:()=>{tpUse(observer,k);aiBlockAndResolve();}},
+          {label:'Fortsett',fn:aiBlockAndResolve}
+        ]);
+      }
       aiBlockAndResolve();
     };
     setTimeout(afterTriggers, 0);
@@ -17946,7 +17982,7 @@ function resolveCombat(attackerOwner, defender, blockAssignments){
     const a=blockAssignments[x.uid];
     if(a && (!Array.isArray(a)||a.length<3)) delete blockAssignments[x.uid];
   }
-  if(G.rgFog!==G.turn && G.attackers.length){const k=defender.battlefield.find(t=>t.name===TP.kami&&tpCanUse(defender,t));if(k&&(defender.isAI||rkAsk(defender)&&confirm("Ofre Kami of False Hope for å forhindre kampskade?")))tpUse(defender,k);}
+  if(G.rgFog!==G.turn && G.attackers.length){const k=defender.battlefield.find(t=>t.name===TP.kami&&tpCanUse(defender,t));if(k&&defender.isAI)tpUse(defender,k);}
   if(G.rgFog!==G.turn && G.attackers.length && rkAsk(defender)){
     const frog=defender.battlefield.find(t=>t.name==='Spore Frog' && sfCanUse(defender,t));
     if(frog && confirm('Ofre Spore Frog for å forhindre all kampskade denne turen?')) sfSac(defender,frog);
@@ -19344,6 +19380,10 @@ function renderZone(player, isTop){
     b.addEventListener('click',()=>rgRangerPrompt(player,t));
     bf.appendChild(b);
   });
+  if(canSelectAttackers) creatures.filter(t=>t.name===TP.kami && tpCanUse(player,t)).forEach(t=>{
+    const b=el('button','ghost','Ofre '+t.name+' — forhindre kampskade');
+    b.addEventListener('click',()=>tpUse(player,t));bf.appendChild(b);
+  });
   addCreatureGroup('Kreaturer', creatures,
     canSelectAttackers ? (perm)=>toggleAttacker(perm.uid)
       : (canActivateInstant ? (perm)=>{ if(btCanUse(player, perm)) btPrompt(player, perm); else if(pumpAbilityOf(perm) && canPayPump(player, perm)) promptPumpAbility(player, perm); else if(canUseHexproofGiver(player, perm)) promptHexproofGiver(player, perm); else if(canTapDraw(player, perm)) promptTapDraw(player, perm); else if(canSelfBounce(player, perm)) promptSelfBounce(player, perm); else if(canUseScion(player, perm)) promptScion(player, perm); else if(canUseEnroot(player, perm)) promptEnroot(player, perm); else if(canActivateInstant && canUseGrisel(player, perm)) promptGrisel(player, perm); else if(canActivateInstant && canUseSakura(player, perm)) promptMultiPick(`${perm.name}: ofre og hente et basic land (tappet)?`, null, [{name:perm.name, perm}], 0, 1, idx=>{ if(idx && idx.length) useSakura(player, perm); }); else if(canActivateInstant && canUseBill(player, perm)) promptMultiPick(`${perm.name} (${billCost(perm)}): doble alle +1/+1-tellere på skapningene dine?`, null, [{name:perm.name, perm, label:'Doble tellerne'}], 1, 1, ()=>{ useBill(player, perm); render(); }); else if(canActivateInstant && perm._earth && canUseLandAbility(player, perm)) promptLandAbility(player, perm); else if(rgTapColors(player,perm).length)rgPromptLand(player,perm); else showDetail(perm); } : null),
@@ -20056,6 +20096,15 @@ function renderBlockOverlay(){
     // Instant-speed "put a creature onto the battlefield" (Quicksilver Amulet): usable right here,
     // before blocks are locked in, so the new creature shows up as a blocker once the overlay is
     // rebuilt by render(). Checked choices are reset by that rebuild — the list has changed anyway.
+    const kami=defender.battlefield.find(t=>t.name===TP.kami&&tpCanUse(defender,t));
+    if(G.rgFog===G.turn){
+      box.appendChild(el('p','hint','All kampskade er forhindret denne turen.'));
+    }else if(kami){
+      const fog=el('button','primary','Ofre Kami of False Hope — forhindre ALL kampskade');
+      fog.style.cssText='display:block; width:100%; margin-top:12px;';
+      fog.addEventListener('click',()=>{if(tpCanUse(defender,kami))tpUse(defender,kami);});
+      box.appendChild(fog);
+    }
     const instantPerms = defender.battlefield.filter(p=>isPutCreatureAbilityPerm(p.data) && canActivatePutCreature(defender, p));
     if(instantPerms.length){
       const instRow = el('div',null);
