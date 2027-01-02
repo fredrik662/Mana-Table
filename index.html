@@ -1367,6 +1367,21 @@ const KNOWN_CARD_OVERRIDES = {
   "Mosswort Bridge": {"name": "Mosswort Bridge", "mana_cost": "", "cmc": 0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "Hideaway 4\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.", "is_land": true, "taps_for": ["G"]},
   "Spinerock Knoll": {"name": "Spinerock Knoll", "mana_cost": "", "cmc": 0, "type_line": "Land", "colors": [], "power": null, "toughness": null, "oracle_text": "Hideaway 4\nThis land enters tapped.\n{T}: Add {R}.\n{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn.", "is_land": true, "taps_for": ["R"]},
   "Phyrexian Soulgorger": {"name":"Phyrexian Soulgorger","mana_cost":"{3}","cmc":3,"type_line":"Snow Artifact Creature — Phyrexian Construct","colors":[],"power":"8","toughness":"8","oracle_text":"Cumulative upkeep—Sacrifice a creature.","is_land":false,"taps_for":[]},
+  "Kami of False Hope": {"name": "Kami of False Hope", "mana_cost": "{W}", "cmc": 1, "type_line": "Creature — Spirit", "colors": ["W"], "power": "1", "toughness": "1", "oracle_text": "Sacrifice this creature: Prevent all combat damage that would be dealt this turn.", "is_land": false, "taps_for": []},
+  "Martyr of Sands": {"name": "Martyr of Sands", "mana_cost": "{W}", "cmc": 1, "type_line": "Creature — Human Cleric", "colors": ["W"], "power": "1", "toughness": "1", "oracle_text": "{1}, Reveal X white cards from your hand, Sacrifice this creature: You gain three times X life.", "is_land": false, "taps_for": []},
+  "Smothering Tithe": {"name": "Smothering Tithe", "mana_cost": "{3}{W}", "cmc": 4, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Whenever an opponent draws a card, that player may pay {2}. If the player doesn’t, you create a Treasure token.", "is_land": false, "taps_for": []},
+  "Martyr's Bond": {"name": "Martyr's Bond", "mana_cost": "{4}{W}{W}", "cmc": 6, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Whenever this enchantment or another nonland permanent you control is put into a graveyard from the battlefield, each opponent sacrifices a permanent of their choice that shares a card type with it.", "is_land": false, "taps_for": []},
+  "Blind Obedience": {"name": "Blind Obedience", "mana_cost": "{1}{W}", "cmc": 2, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Artifacts and creatures your opponents control enter tapped.\nExtort", "is_land": false, "taps_for": []},
+  "Seal of Cleansing": {"name": "Seal of Cleansing", "mana_cost": "{1}{W}", "cmc": 2, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Sacrifice this enchantment: Destroy target artifact or enchantment.", "is_land": false, "taps_for": []},
+  "Karmic Justice": {"name": "Karmic Justice", "mana_cost": "{2}{W}", "cmc": 3, "type_line": "Enchantment", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Whenever a spell or ability an opponent controls destroys a noncreature permanent you control, you may destroy target permanent that opponent controls.", "is_land": false, "taps_for": []},
+  "Faith's Reward": {"name": "Faith's Reward", "mana_cost": "{3}{W}", "cmc": 4, "type_line": "Instant", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Return to the battlefield all permanent cards in your graveyard that were put there from the battlefield this turn.", "is_land": false, "taps_for": []},
+  "Akroma's Vengeance": {"name": "Akroma's Vengeance", "mana_cost": "{4}{W}{W}", "cmc": 6, "type_line": "Sorcery", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Destroy all artifacts, creatures, and enchantments.\nCycling {3}", "is_land": false, "taps_for": []},
+  "Armageddon": {"name": "Armageddon", "mana_cost": "{3}{W}", "cmc": 4, "type_line": "Sorcery", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Destroy all lands.", "is_land": false, "taps_for": []},
+  "Balance": {"name": "Balance", "mana_cost": "{1}{W}", "cmc": 2, "type_line": "Sorcery", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and sacrifice creatures the same way.", "is_land": false, "taps_for": []},
+  "Finale of Glory": {"name": "Finale of Glory", "mana_cost": "{X}{W}{W}", "cmc": 2, "type_line": "Sorcery", "colors": ["W"], "power": null, "toughness": null, "oracle_text": "Create X 2/2 white Soldier creature tokens with vigilance. If X is 10 or more, also create X 4/4 white Angel creature tokens with flying and vigilance.", "is_land": false, "taps_for": []},
+  "Pearl Medallion": {"name": "Pearl Medallion", "mana_cost": "{2}", "cmc": 2, "type_line": "Artifact", "colors": [], "power": null, "toughness": null, "oracle_text": "White spells you cast cost {1} less to cast.", "is_land": false, "taps_for": []},
+  "Well of Lost Dreams": {"name": "Well of Lost Dreams", "mana_cost": "{4}", "cmc": 4, "type_line": "Artifact", "colors": [], "power": null, "toughness": null, "oracle_text": "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards.", "is_land": false, "taps_for": []},
+  "Nykthos, Shrine to Nyx": {"name": "Nykthos, Shrine to Nyx", "mana_cost": "", "cmc": 0, "type_line": "Legendary Land", "colors": [], "power": null, "toughness": null, "oracle_text": "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color.", "is_land": true, "taps_for": ["C"]},
   "Strip Mine": {name:"Strip Mine", mana_cost:"", cmc:0, type_line:"Land", colors:[], power:null, toughness:null,
     oracle_text:"{T}: Add {C}. {T}, Sacrifice Strip Mine: Destroy target land.",
     is_land:true, taps_for:["C"], choose_creature_type:false, fog_effect:false, fetch_land:false},
@@ -1879,6 +1894,21 @@ const CARD_IMAGES = {
   "Spinerock Knoll": "https://api.scryfall.com/cards/named?exact=Spinerock%20Knoll&format=image",
   "Phyrexian Soulgorger": "https://api.scryfall.com/cards/named?exact=Phyrexian%20Soulgorger&format=image",
   "Strip Mine": "cards/card-strip-mine.jpg",
+  "Kami of False Hope": "https://api.scryfall.com/cards/named?exact=Kami%20of%20False%20Hope&format=image&version=normal",
+  "Martyr of Sands": "https://api.scryfall.com/cards/named?exact=Martyr%20of%20Sands&format=image&version=normal",
+  "Smothering Tithe": "https://api.scryfall.com/cards/named?exact=Smothering%20Tithe&format=image&version=normal",
+  "Martyr's Bond": "https://api.scryfall.com/cards/named?exact=Martyr%27s%20Bond&format=image&version=normal",
+  "Blind Obedience": "https://api.scryfall.com/cards/named?exact=Blind%20Obedience&format=image&version=normal",
+  "Seal of Cleansing": "https://api.scryfall.com/cards/named?exact=Seal%20of%20Cleansing&format=image&version=normal",
+  "Karmic Justice": "https://api.scryfall.com/cards/named?exact=Karmic%20Justice&format=image&version=normal",
+  "Faith's Reward": "https://api.scryfall.com/cards/named?exact=Faith%27s%20Reward&format=image&version=normal",
+  "Akroma's Vengeance": "https://api.scryfall.com/cards/named?exact=Akroma%27s%20Vengeance&format=image&version=normal",
+  "Armageddon": "https://api.scryfall.com/cards/named?exact=Armageddon&format=image&version=normal",
+  "Balance": "https://api.scryfall.com/cards/named?exact=Balance&format=image&version=normal",
+  "Finale of Glory": "https://api.scryfall.com/cards/named?exact=Finale%20of%20Glory&format=image&version=normal",
+  "Pearl Medallion": "https://api.scryfall.com/cards/named?exact=Pearl%20Medallion&format=image&version=normal",
+  "Well of Lost Dreams": "https://api.scryfall.com/cards/named?exact=Well%20of%20Lost%20Dreams&format=image&version=normal",
+  "Nykthos, Shrine to Nyx": "https://api.scryfall.com/cards/named?exact=Nykthos%2C%20Shrine%20to%20Nyx&format=image&version=normal",
   "Insidious Roots": "https://api.scryfall.com/cards/named?exact=Insidious%20Roots&format=image&version=normal",
   "Tortured Existence": "https://api.scryfall.com/cards/named?exact=Tortured%20Existence&format=image&version=normal",
   "Tyvar, Jubilant Brawler": "https://api.scryfall.com/cards/named?exact=Tyvar%2C%20Jubilant%20Brawler&format=image&version=normal",
@@ -3792,8 +3822,9 @@ function manaPool(player, forData){
     }
     if(p.isTreasure){
       const two = player.battlefield.some(q=>/treasures you control have "\{T\}, Sacrifice this artifact: Add two mana/i.test(q.data.oracle_text||''));
-      pool.push({perm:p, colors:['W','U','B','R','G']});
-      if(two) pool.push({perm:p, colors:['W','U','B','R','G']});
+      const proxy={uid:p.uid,name:p.name,data:p.data,isTreasure:true,get tapped(){return p.tapped;},set tapped(v){if(v){p.tpBlindTapped=false;p.tapped=true;}}};
+      pool.push({perm:proxy, colors:['W','U','B','R','G']});
+      if(two) pool.push({perm:proxy, colors:['W','U','B','R','G']});
       return;
     }
     if(/\{T\}:\s*Add one mana of any colou?r/i.test(text) && !/that a land an opponent controls could produce/i.test(text)){
@@ -4680,7 +4711,7 @@ function effectiveManaReq(player, data){
   if(player && player.nextDragonDiscount > 0 && data && /\bdragon\b/i.test(data.type_line||'')) req.generic = Math.max(0, req.generic - player.nextDragonDiscount);
   const dracoFree = !!(player && player.battlefield && data && /\bdragon\b/i.test(data.type_line||'') && player.battlefield.some(p=>/you may cast dragon spells without paying their mana costs/i.test(p.data.oracle_text||'')));
   if((htFreeHand(player,data) || dracoFree) && data && !data.is_land){ Object.keys(req).forEach(k=>{ if(typeof req[k]==='number') req[k] = 0; }); return req; }
-  let dr = domainReduction(player, data) + tribalCostReduction(player, data) + btPotentialReduction(player, data);
+  let dr = domainReduction(player, data) + tribalCostReduction(player, data) + btPotentialReduction(player, data) + tpDiscount(player,data);
   if(data.name===SE.inc)dr+=seDamageThisTurn(player);
   if(data.name===GH.ghalta)dr+=ghPower(player);
   if(player && player.battlefield && /affinity for forests/i.test(data.oracle_text||'')) dr += player.battlefield.filter(p=>isLand(p.data) && (/\bforest\b/i.test(p.data.type_line||'') || p.name==='Forest')).length;
@@ -5068,6 +5099,7 @@ function putOnBattlefield(player, cardName, knownData, xVal){
     }
   }
   htZeganaCounters(player,perm);
+  tpTapped(player,perm);
   player.battlefield.push(perm);
   if(cardName===SE.rev||cardName===SE.needle)seName(player,perm);
   if(cardName===TY_MASTER) tyWatchLife();
@@ -5240,6 +5272,7 @@ function aiUseScion(ai){
 // a mandatory infinite loop. A kill outlet (Terror of the Peaks) ends the game mid-loop; without one,
 // real Magic calls it a draw. Mana Table stops after G.ganaxCap dragons per turn (default 40).
 function resolveCreatureEtbTriggers(player, enteringPerm){
+  tpTapped(player,enteringPerm);
   if(enteringPerm && htNornState(player,enteringPerm).blocked)return;
   if(enteringPerm && karnStopsEtb(enteringPerm.data)){
     if(enteringPerm.name===RG.sage) log('Reclamation Sage: en effekt hindrer evnen i å utløses.',casterCls(player));
@@ -5871,6 +5904,7 @@ function gainLife(player, amount, sourceName){
   player.life += total;
   player.lifeGainedThisTurn = (player.lifeGainedThisTurn||0) + total;
   if(sourceName) log(`${player.name} får ${total} liv (${sourceName}).`, casterCls(player));
+  tpLife(player,total);
   resolveLifeGainTriggers(player);
   return total;
 }
@@ -5940,9 +5974,9 @@ function maxXFor(player, data){
   const xs = xSymbolCount(data);
   if(!xs) return 0;
   const base = effectiveManaReq(player, data);
-  let x = Math.floor((manaPool(player, data).length - manaValue(base)) / xs);
+  let x = Math.floor((manaPool(player, data).length - manaValue(base) + tpXDiscount(player,data)) / xs);
   for(; x>=0; x--){
-    const req = Object.assign({}, base, {generic: base.generic + x*xs});
+    const req = Object.assign({}, base, {generic: Math.max(0,base.generic + x*xs - tpXDiscount(player,data))});
     if(tryPayReq(player, req, data)!==null) return x;
   }
   return -1;
@@ -8339,6 +8373,7 @@ function btMakeToken(player, kind, src, _extra){
   const t = BT_TOK[kind];
   const d = {name:kind, mana_cost:'', cmc:0, type_line:'Token Artifact — '+kind, colors:[], power:null, toughness:null, oracle_text:t.text, is_land:false, taps_for:[]};
   const perm = {uid: uidCounter++, name:kind, data:d, tapped:false, sick:false, damage:0, isToken:true, btTok:kind};
+  tpTapped(player,perm);
   player.battlefield.push(perm);
   log(`${player.name} lager en ${kind}-token (${src}).`, casterCls(player));
   return perm;
@@ -8369,7 +8404,9 @@ function btCanUseTok(player, perm, ignoreTiming){
 function btSacTok(player, perm){
   if(!btPay(player, btTokCost(player, perm))) return false;
   if(!player.battlefield.includes(perm)) return false;
+  const tpBefore=tpCapture(player,perm,true);
   player.battlefield = player.battlefield.filter(p=>p!==perm);
+  tpDeath(player,perm,tpBefore);
   log(`${player.name} ofrer ${perm.name}.`, casterCls(player));
   arOnSacrifice(player, 1, {artifact:true, token:true});
   return true;
@@ -8854,6 +8891,7 @@ function btManaUnit(player, p){
 // ---- human clicks ----
 function btCanUse(player, perm){
   if(!perm)return false;
+  if(tpCanUse(player,perm))return true;
   if(ghCanBloom(player,perm))return true;
   if(seCanUse(player,perm))return true;
   if(seRevoked(perm.name))return false;
@@ -8871,6 +8909,7 @@ function btCanUse(player, perm){
   return false;
 }
 function btPrompt(player, perm){
+  if(tpCanUse(player,perm))return tpUse(player,perm);
   if(ghCanBloom(player,perm))return ghBloomPrompt(player,perm);
   if(seCanUse(player,perm))return sePrompt(player,perm);
   if(seRevoked(perm.name))return;
@@ -9297,7 +9336,7 @@ function aiMbRats(ai){
   }
   if(best && bv >= 3) mbRats(ai, r, best);
 }
-function aiMbPack(ai){ if(!G.over) aiMbRats(ai); }
+function aiMbPack(ai){ if(!G.over){tpAi(ai);aiMbRats(ai);} }
 function aiMbLate(ai){
   if(G.over) return;
   aiMbRats(ai);
@@ -11138,6 +11177,7 @@ function gtDrawOne(p,first=false,applied=new Set()){
   if(!p.library.length){p.lost=true;p.lossReason='ingen kort igjen å trekke';return;}
   const name=p.library.shift();p.hand.push(name);markSeen(p,name);
   if(G){p.gtDrawn=(p.gtDrawn||0)+1;resolveDrawTriggers(p);}
+  if(G)tpDraw(p);
   if(p.stats)p.stats.cardsDrawn++;
 }
 function gtVoidSource(p){return G?.players?.some(q=>q!==p&&!q.lost&&q.battlefield.some(t=>t.name===GT.void));}
@@ -12036,6 +12076,163 @@ function ghSpell(p,d){
   return true;
 }
 
+// ===================== THOUGHTS AND PRAYERS PACK (tp) =====================
+const TP={kami:'Kami of False Hope',martyr:'Martyr of Sands',tithe:'Smothering Tithe',bond:"Martyr's Bond",blind:'Blind Obedience',seal:'Seal of Cleansing',justice:'Karmic Justice',reward:"Faith's Reward",vengeance:"Akroma's Vengeance",geddon:'Armageddon',balance:'Balance',finale:'Finale of Glory',pearl:'Pearl Medallion',well:'Well of Lost Dreams',nyk:'Nykthos, Shrine to Nyx'};
+function tpHas(p,n){return p.battlefield.filter(t=>t.name===n);}
+function tpDiscount(p,d){return p?.battlefield&&d.colors?.includes('W')?tpHas(p,TP.pearl).length:0;}
+function tpXDiscount(p,d){return Math.max(0,tpDiscount(p,d)-parseManaCost(d.mana_cost||'').generic);}
+function tpTapped(p,t){if(G?.players && (isCreature(t.data)||btIsArtifact(t)) && oppsOf(p).some(q=>tpHas(q,TP.blind).length)){t.tapped=true;if(t.isTreasure)t.tpBlindTapped=true;}}
+function tpQueue(fn){if(!G)return;if(!G.tpQueue)Object.defineProperty(G,'tpQueue',{value:[],configurable:true});G.tpQueue.push(fn);}
+function tpFlush(){
+  if(!G||G.tpBusy||G.tpBatch||!G.tpQueue?.length||G.over)return;
+  G.tpBusy=true;
+  const next=()=>{if(!G||G.over||!G.tpQueue.length){if(G)G.tpBusy=false;return;}G.tpQueue.shift()(next);};
+  next();
+}
+function tpDraw(p){
+  for(const q of oppsOf(p))for(const t of tpHas(q,TP.tithe))tpQueue(next=>{
+    const can=tryPay(p,'{2}',null)!==null;
+    const no=()=>{makeTreasure(q,t.name);next();};
+    const yes=()=>{if(!mbPayTap(p,'{2}'))return no();next();};
+    if(!can)return no();
+    if(rkAsk(p))return btButtons(t.name,'Betal {2} for å unngå Treasure?',[{label:'Betal {2}',fn:yes},{label:'Nei',fn:no}]);
+    // AI preserves mana when holding a spell; pays using spare mana where possible.
+    if(manaPool(p,null).length>=4||p.hand.length===0)yes();else no();
+  });
+  tpFlush();
+}
+function tpLife(p,amount){
+  for(const t of tpHas(p,TP.well))tpQueue(next=>{
+    let max=Math.min(amount,p.library.length,manaPool(p,null).length);
+    while(max>0&&tryPay(p,'{'+max+'}',null)===null)max--;
+    if(!max)return next();
+    let n=max;
+    if(rkAsk(p)){const v=prompt(t.name+': betal mana for å trekke kort (0–'+max+')',String(max));n=v===null?0:Math.max(0,Math.min(max,Math.floor(Number(v)||0)));}
+    else if(p.hand.length>=6)n=0;
+    if(n&&mbPayTap(p,'{'+n+'}'))draw(p,n);
+    next();
+  });
+  tpFlush();
+}
+function tpExtort(p){
+  for(const t of tpHas(p,TP.blind))tpQueue(next=>{
+    const pay=()=>{if(mbPayTap(p,'{W}')||mbPayTap(p,'{B}')){const qs=oppsOf(p);qs.forEach(q=>q.life--);gainLife(p,qs.length,t.name);}next();};
+    if(tryPay(p,'{W}',null)===null&&tryPay(p,'{B}',null)===null)return next();
+    if(rkAsk(p))return btButtons(t.name,'Extort: betal {W/B}?',[{label:'Betal',fn:pay},{label:'Nei',fn:next}]);
+    pay();
+  });tpFlush();
+}
+function tpTypes(t){return ['Artifact','Creature','Enchantment','Land','Planeswalker','Battle'].filter(k=>new RegExp('\\b'+k+'\\b','i').test(t.data.type_line||''));}
+function tpCapture(p,t,bypass){
+  const snap=G?.tpSnapshot?.get(p)||p.battlefield;
+  return {bond:snap.filter(x=>x.name===TP.bond).length,justice:snap.filter(x=>x.name===TP.justice).length,enemy:!bypass&&G?.tpCaster&&G.tpCaster!==p?G.tpCaster:null};
+}
+function tpDeath(p,t,before){
+  if(!G||!before)return;
+  if(!t.isToken){
+    const o=htOwner(p,t);if(o.tpGraveTurn!==G.turn){o.tpGraveTurn=G.turn;o.tpGrave=[];}
+    o.tpGrave.push(t.cardName||t.name);
+  }
+  if(!isLand(t.data)){
+    const types=tpTypes(t);
+    for(let i=0;i<before.bond;i++)for(const q of oppsOf(p))tpQueue(next=>{
+      const items=q.battlefield.filter(a=>tpTypes(a).some(k=>types.includes(k)));
+      if(!items.length)return next();
+      htPick(q,TP.bond+' — ofre permanent',items,1,1,[arWorst(q,items)],([a])=>{if(a)arSacrifice(q,a,TP.bond);next();});
+    });
+  }
+  if(before.enemy&&!isCreature(t.data))for(let i=0;i<before.justice;i++)tpQueue(next=>{
+    const q=before.enemy,items=q.battlefield.filter(a=>!hasKeywordEffective(q,a,'indestructible')&&!protectedFromColors(a,['W']));
+    if(!items.length)return next();
+    const ai=items.slice().sort((a,b)=>aiPermValue(q,b)-aiPermValue(q,a));
+    htPick(p,TP.justice+' — ødelegg permanent?',items,0,1,ai,([a])=>{if(a&&q.battlefield.includes(a)){const prev=G.tpCaster;G.tpCaster=p;destroyPermanent(q,a);G.tpCaster=prev;}next();});
+  });
+}
+function tpTargets(){return livePlayers().flatMap(q=>q.battlefield.filter(t=>btIsArtifact(t)||/Enchantment/i.test(t.data.type_line||'')).filter(t=>!protectedFromColors(t,['W'])).map(t=>t));}
+function tpDevotion(p,c){return p.battlefield.reduce((n,t)=>n+((t.data.mana_cost||'').match(/\{[^}]+\}/g)||[]).filter(x=>x.slice(1,-1).split('/').includes(c)).length,0);}
+function tpCanUse(p,t){
+  if(!G||!t||!p.battlefield.includes(t)||seRevoked(t.name)||clarionLock())return false;
+  if(t.name===TP.kami)return true;
+  if(t.name===TP.martyr)return p.hand.some(n=>cardDB[n]?.colors?.includes('W'))&&tryPay(p,'{1}',null)!==null;
+  if(t.name===TP.seal)return tpTargets().length>0;
+  if(t.name===TP.nyk)return !t.tapped&&!rgMoon(t.data)&&!bloodSunActive()&&payWithout(p,t,'{2}')!==null;
+  return false;
+}
+function tpUse(p,t){
+  if(!tpCanUse(p,t))return false;
+  if(t.name===TP.kami){G.rgFog=G.turn;arSacrifice(p,t,t.name);log(t.name+': all kampskade forhindres denne turen.',casterCls(p));}
+  if(t.name===TP.martyr){
+    const names=p.hand.filter(n=>cardDB[n]?.colors?.includes('W'));
+    if(mbPayTap(p,'{1}')){log(t.name+': avslører '+names.join(', '),casterCls(p));arSacrifice(p,t,t.name);gainLife(p,names.length*3,t.name);}
+  }
+  if(t.name===TP.seal){
+    const items=tpTargets(),ai=items.filter(a=>ownerOfPerm(a)!==p).sort((a,b)=>aiPermValue(ownerOfPerm(b),b)-aiPermValue(ownerOfPerm(a),a));
+    htPick(p,t.name+' — velg artifact/enchantment',items,0,1,ai,([a])=>{
+      if(!a||!p.battlefield.includes(t))return;
+      G.tpBatch=(G.tpBatch||0)+1;
+      try{arSacrifice(p,t,t.name);const q=ownerOfPerm(a);if(q&&q.battlefield.includes(a)&&!hasKeywordEffective(q,a,'indestructible')){const prev=G.tpCaster;G.tpCaster=p;destroyPermanent(q,a);G.tpCaster=prev;}}finally{G.tpBatch--;}
+      tpFlush();render();
+    });
+  }
+  if(t.name===TP.nyk){
+    const c='W',n=tpDevotion(p,c),used=payWithout(p,t,'{2}');
+    if(used!==null){used.forEach(a=>a.tapped=true);t.tapped=true;sweepSpentTreasures();p.floatW=(p.floatW||0)+n;log(t.name+': '+n+' hvit mana.',casterCls(p));}
+  }
+  tpFlush();render();return true;
+}
+function tpBatchDestroy(p,predicate){
+  const seats=livePlayers().slice(), snapshot=new Map(seats.map(q=>[q,q.battlefield.slice()]));
+  const prev=G.tpSnapshot;G.tpSnapshot=snapshot;G.tpBatch=(G.tpBatch||0)+1;
+  try{for(const q of seats)for(const t of snapshot.get(q))if(predicate(t)&&!hasKeywordEffective(q,t,'indestructible'))destroyPermanent(q,t);}
+  finally{G.tpSnapshot=prev;G.tpBatch--;}
+  tpFlush();
+}
+function tpBalance(p){
+  const seats=livePlayers().slice();
+  const stage=(kind,next)=>{
+    let min=Math.min(...seats.map(q=>kind==='hand'?q.hand.length:q.battlefield.filter(t=>kind==='land'?isLand(t.data):isCreature(t.data)).length));
+    const players=seats.slice();
+    htSeries(players.map(q=>done=>{
+      if(kind==='hand'){const n=q.hand.length-min;if(n<=0)return done();const h=q.hand.slice();return htPick(q,TP.balance+' — forkast '+n,h,n,n,h.slice().sort((a,b)=>rkCardValue(a)-rkCardValue(b)),selected=>{for(const x of selected){const i=q.hand.indexOf(x);if(i>=0){q.hand.splice(i,1);tyDiscard(q,x);}}done();});}
+      const items=q.battlefield.filter(t=>kind==='land'?isLand(t.data):isCreature(t.data)),n=items.length-min;
+      if(!n)return done();
+      htPick(q,TP.balance+' — ofre '+n,items,n,n,items.slice().sort((a,b)=>aiPermValue(q,a)-aiPermValue(q,b)),chosen=>{htSacGroup(chosen.map(t=>[q,t]),TP.balance);done();});
+    }),next);
+  };
+  G.tpBatch=(G.tpBatch||0)+1;stage('land',()=>stage('hand',()=>stage('creature',()=>{G.tpBatch--;tpFlush();render();})));
+}
+function tpSpell(p,d){
+  if(d.name===TP.geddon){tpBatchDestroy(p,t=>isLand(t.data));return true;}
+  if(d.name===TP.vengeance){tpBatchDestroy(p,t=>isCreature(t.data)||btIsArtifact(t)||/Enchantment/i.test(t.data.type_line||''));return true;}
+  if(d.name===TP.balance){tpBalance(p);return true;}
+  if(d.name===TP.reward){
+    const names=p.tpGraveTurn===G.turn?(p.tpGrave||[]).slice():[];p.tpGrave=[];
+    for(const n of names){const i=p.graveyard.lastIndexOf(n);if(i<0||!cardDB[n])continue;p.graveyard.splice(i,1);const t=putOnBattlefield(p,n);if(isLand(t.data))t.sick=false;else resolveEtbTrigger(p,t.data);}
+    return true;
+  }
+  if(d.name===TP.finale){
+    const x=d._x||0;
+    for(const [count,power,sub,kw] of [[x,2,'Soldier','vigilance'],[x>=10?x:0,4,'Angel','flying, vigilance']])for(let i=0;i<count*tokenMult(p);i++){const t=makeTokenPerm('white',power,power,sub,kw);p.battlefield.push(t);resolveCreatureEtbTriggers(p,t);}
+    return true;
+  }
+  return false;
+}
+function tpAi(p){
+  for(const t of p.battlefield.slice()){
+    if(t.name===TP.nyk&&tpDevotion(p,'W')>3&&tpCanUse(p,t))tpUse(p,t);
+    if(t.name===TP.seal&&tpTargets().some(a=>ownerOfPerm(a)!==p)&&tpCanUse(p,t))tpUse(p,t);
+    if(t.name===TP.martyr&&p.life<=12&&tpCanUse(p,t))tpUse(p,t);
+  }
+}
+function tpAiCast(p,d){
+  if(d.name===TP.reward)return p.tpGraveTurn===G.turn&&p.tpGrave?.some(n=>p.graveyard.includes(n));
+  if(d.name===TP.finale)return maxXFor(p,d)>=4;
+  if(d.name===TP.geddon){const ours=p.battlefield.filter(t=>isLand(t.data)).length,other=oppsOf(p).reduce((n,q)=>n+q.battlefield.filter(t=>isLand(t.data)).length,0);return other>ours+2&&p.battlefield.some(t=>t.name===TP.tithe||t.name==='Sol Ring')&&oppsOf(p).every(q=>q.battlefield.filter(t=>isCreature(t.data)).length<=p.battlefield.filter(t=>isCreature(t.data)).length);}
+  if(d.name===TP.vengeance)return oppsOf(p).reduce((n,q)=>n+q.battlefield.filter(t=>!isLand(t.data)).length,0)>p.battlefield.filter(t=>!isLand(t.data)).length;
+  if(d.name===TP.balance)return oppsOf(p).some(q=>q.battlefield.filter(t=>isCreature(t.data)).length>p.battlefield.filter(t=>isCreature(t.data)).length+1);
+  return null;
+}
+
 function landfallReps(player){
   return 1 + player.battlefield.filter(p=>/if a land (?:or bird you control )?(?:you control )?entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time/i.test(p.data.oracle_text||'')).length;
 }
@@ -12430,6 +12627,7 @@ function libraryCardMatchesQuery(name, query){
 }
 
 function resolveSpellEffect(caster, card, finishSpell){
+  if(tpSpell(caster,card))return;
   if(ghSpell(caster,card))return;
   if(irSpell(caster,card))return;
   if(seSpell(caster,card))return;
@@ -13150,6 +13348,7 @@ function destroyPermanent(player, perm, bypassShield=false,arSnapshot=null){
   if(perm?.seUnearth){seExile(player,perm);return;}
   const gtExiled=!perm.isToken && gtVoidSource(htOwner(player,perm));
   const willExiled=!perm.isToken&&tyWill(htOwner(player,perm));
+  const tpBefore=tpCapture(player,perm,bypassShield);
   const arBefore=arSnapshot||arCaptureDeath(player,perm);
   if(perm){htStormLastPower(perm);if(perm.name===HT2.z)perm.htLastPower=power(perm)+(perm.buffP||0);}
   try{ if(perm && !gtExiled && !tyWill(player) && player.battlefield.includes(perm)) rkDeathHook(player, perm); }catch(e){}
@@ -13158,6 +13357,7 @@ function destroyPermanent(player, perm, bypassShield=false,arSnapshot=null){
   player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
   if(!perm.isToken) tyBury(htOwner(player,perm),perm.cardName || perm.name);
   if(gtExiled || willExiled) return;
+  tpDeath(player,perm,tpBefore);
   tyDeath(player,perm);
   resolvePermanentDeath(player,perm,arBefore);
 }
@@ -14649,6 +14849,7 @@ function makeTreasure(player, sourceName, _extra){
   }
   const d = {name:'Treasure', mana_cost:'', cmc:0, type_line:'Token Artifact — Treasure', colors:[], power:null, toughness:null, oracle_text:'{T}, Sacrifice this artifact: Add one mana of any color.', is_land:false, taps_for:[]};
   const perm = { uid: uidCounter++, name:'Treasure', data:d, tapped:false, sick:false, damage:0, isToken:true, isTreasure:true };
+  tpTapped(player,perm);
   player.battlefield.push(perm);
   log(`${player.name} lager en Treasure (${sourceName}).`, casterCls(player));
   return perm;
@@ -14659,6 +14860,7 @@ function makeFood(player, sourceName){
   if(hasDraconicVisitor(player)) return makeTreasure(player, sourceName); // Visitor path → Dragon
   const d = {name:'Food', mana_cost:'', cmc:0, type_line:'Token Artifact — Food', colors:[], power:null, toughness:null, oracle_text:'{2}, {T}, Sacrifice this artifact: You gain 3 life.', is_land:false, taps_for:[]};
   const perm = { uid: uidCounter++, name:'Food', data:d, tapped:false, sick:false, damage:0, isToken:true, isFood:true };
+  tpTapped(player,perm);
   player.battlefield.push(perm);
   log(`${player.name} lager en Food (${sourceName}).`, casterCls(player));
   return perm;
@@ -14713,7 +14915,14 @@ function showProvPrompt(){
 // A tapped Treasure was spent for mana — it's sacrificed as part of that.
 function sweepSpentTreasures(){
   if(!G) return;
-  G.players.forEach(pl=>{ if(pl.battlefield.some(p=>p.isTreasure && p.tapped)){ const n = pl.battlefield.filter(p=>p.isTreasure && p.tapped).length; pl.battlefield = pl.battlefield.filter(p=>!(p.isTreasure && p.tapped)); try{ arOnSacrifice(pl, n, {artifact:true, token:true}); }catch(e){} } });
+  G.players.forEach(pl=>{
+    const spent=pl.battlefield.filter(p=>p.isTreasure&&p.tapped&&!p.tpBlindTapped);
+    if(!spent.length)return;
+    const marks=spent.map(t=>[t,tpCapture(pl,t,true)]);
+    pl.battlefield=pl.battlefield.filter(p=>!spent.includes(p));
+    for(const [t,b] of marks)tpDeath(pl,t,b);
+    try{arOnSacrifice(pl,spent.length,{artifact:true,token:true});}catch(e){}
+  });
 }
 function hasLandfallPayoff(player){
   return player.battlefield.some(p=>/landfall|whenever a land (?:you control )?enters/i.test(p.data.oracle_text||''));
@@ -15122,6 +15331,7 @@ function checkCastTriggers(caster, castData){
   try{ viviCastHook(caster, castData); }catch(e){}
   try{ snCastHook(caster, castData); }catch(e){}
   try{ smCastHook(caster, castData); }catch(e){}
+  tpExtort(caster);
   try{ mbCastHook(caster, castData); }catch(e){}
   if(caster.nextDragonDiscount > 0 && /\bdragon\b/i.test(castData.type_line||'')) caster.nextDragonDiscount = 0;
   if(G){ if(caster.castTurn!==G.turn){ caster.castTurn = G.turn; caster.castCount = 0; } caster.castCount = (caster.castCount||0) + 1; }
@@ -15884,7 +16094,8 @@ function finishCastResolution(player, cardName, data, xVal, fopts){
     }
     if(cardName===GT.madness)data={...data,_gtCopy:!!fopts?.copy,_gtOwnerId:fopts?.owner?.id};
     G._currentSpellColors = data.colors || [];
-    try{ resolveSpellEffect(player, xVal ? Object.assign({}, data, {_x: xVal}) : data, finishSpell); } finally { G._currentSpellColors = null; }
+    G.tpCaster=player;
+    try{ resolveSpellEffect(player, xVal ? Object.assign({}, data, {_x: xVal}) : data, finishSpell); } finally { G._currentSpellColors = null; delete G.tpCaster; }
     if(!/^\s*copy target instant or sorcery spell/i.test(data.oracle_text||'')) G.lastInstSorc = {data, turn: G.turn};
   }
   checkDeaths(otherPlayer(player));
@@ -16308,7 +16519,7 @@ function castFromHand(player, cardName, onDone, opts){
       return castFromHand(player,cardName,onDone,{...opts,keX:Number(picked)});
     }
     if(cardName===KE.c && opts.keX!==undefined)xVal=Math.min(opts.keX,xVal);
-    castReq.generic += xVal * xSymbolCount(data);
+    castReq.generic = Math.max(0,castReq.generic + xVal * xSymbolCount(data) - tpXDiscount(player,data));
   }
   if(cardName===KE.c){
     const pairs=keCommandModes(player,xVal);
@@ -16536,6 +16747,7 @@ function endTurnAndSwitch(){
 function checkGameOver(){
   try{ emrakulGyCheck(); }catch(e){}
   if(G.tyResolving) return false;
+  tpFlush();
   tyFlush();
   try{ if(G && !G.over) knExileWatch(); }catch(e){}
   if(G.over) return true; // already recorded/logged once — never repeat the side effects below
@@ -17734,6 +17946,7 @@ function resolveCombat(attackerOwner, defender, blockAssignments){
     const a=blockAssignments[x.uid];
     if(a && (!Array.isArray(a)||a.length<3)) delete blockAssignments[x.uid];
   }
+  if(G.rgFog!==G.turn && G.attackers.length){const k=defender.battlefield.find(t=>t.name===TP.kami&&tpCanUse(defender,t));if(k&&(defender.isAI||rkAsk(defender)&&confirm("Ofre Kami of False Hope for å forhindre kampskade?")))tpUse(defender,k);}
   if(G.rgFog!==G.turn && G.attackers.length && rkAsk(defender)){
     const frog=defender.battlefield.find(t=>t.name==='Spore Frog' && sfCanUse(defender,t));
     if(frog && confirm('Ofre Spore Frog for å forhindre all kampskade denne turen?')) sfSac(defender,frog);
@@ -17837,6 +18050,7 @@ function rkCastMakesSense(player, data){
   return null;
 }
 function aiCastMakesSense(player, data){
+  const tp=tpAiCast(player,data);if(tp!==null)return tp;
   const se=seAIPlan(player,data);if(se!==null)return se;
   if(data.name===EA.eph)return eaEphTargets(player).some(t=>eaBlinkValue(player,t)>0);
   if(data.name===EA.empath)return eaEmpathOptions(player).length>0||!player.battlefield.some(t=>isCreature(t.data));
@@ -21003,6 +21217,8 @@ const GRUUL_LANDFALL_DECK="4 Llanowar Elves\n4 Mossborn Hydra\n3 Phyrexian Soulg
 (function seedGruulLandfall(){try{const flag="mana-table:seed:gruul-landfall:v2";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Gruul Landfall"]=GRUUL_LANDFALL_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const SMALL_TREMORS_DECK="4 Goblin Lackey\n3 Skirk Prospector\n4 Mogg War Marshal\n4 Goblin Instigator\n4 Molten Gatekeeper\n3 Goblin Warchief\n3 Krenko, Mob Boss\n2 Siege-Gang Commander\n2 Torbran, Thane of Red Fell\n4 Impact Tremors\n3 Rite of Flame\n2 Goblin Grenade\n1 Sol Ring\n21 Mountain";
 (function seedSmallTremors(){try{const flag="mana-table:seed:small-tremors:v4";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Small Tremors"]=SMALL_TREMORS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
+const THOUGHTS_PRAYERS_DECK="2 Kami of False Hope\n2 Martyr of Sands\n4 Smothering Tithe\n4 Martyr's Bond\n3 Blind Obedience\n3 Seal of Cleansing\n1 Karmic Justice\n3 Faith's Reward\n1 Akroma's Vengeance\n3 Armageddon\n1 Balance\n1 Finale of Glory\n3 Pearl Medallion\n4 Mind Stone\n2 Well of Lost Dreams\n1 Sol Ring\n20 Plains\n2 Nykthos, Shrine to Nyx";
+(function seedThoughtsPrayers(){try{const flag="mana-table:seed:thoughts-prayers:v1";if(localStorage.getItem(flag))return;const decks=loadMyDecks();if(!Object.prototype.hasOwnProperty.call(decks,"Thoughts and Prayers"))decks["Thoughts and Prayers"]=THOUGHTS_PRAYERS_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 const ETERNAL_ASCENSION_DECK="4 Burgeoning\n4 Wood Elves\n4 Ephemerate\n4 Swords to Plowshares\n3 Eternal Witness\n4 Fierce Empath\n3 Phelia, Exuberant Shepherd\n3 White Orchid Phantom\n2 Sun Titan\n2 Titan of Industry\n1 Portal to Phyrexia\n1 Sol Ring\n4 Savannah\n4 Brushland\n3 Hickory Woodlot\n3 Remote Farm\n8 Forest\n3 Plains";
 (function seedEternalAscension(){try{const flag="mana-table:seed:eternal-ascension:v2.6";if(localStorage.getItem(flag))return;const decks=loadMyDecks();decks["Eternal Ascension"]=ETERNAL_ASCENSION_DECK;saveMyDecksMap(decks);localStorage.setItem(flag,"1");}catch(e){}})();
 
@@ -21297,6 +21513,7 @@ document.getElementById('btnDeckBuilder').addEventListener('click', openDeckBuil
   if(!sel) return;
   // Fredrik's and Henrik's own decks, fixed in the file so they're there on every device.
   const PLAYER_PRESETS = {
+    'p:thoughtsprayers': {label:'Thoughts and Prayers', text:THOUGHTS_PRAYERS_DECK},
     'p:insidiousroots': {label:'Insidious Roots', text:INSIDIOUS_ROOTS_DECK},
     'p:gruullandfall': {label:'Gruul Landfall (Henrik)',text:GRUUL_LANDFALL_DECK},
     'p:smalltremors': {label:'Small Tremors (Henrik)', text: SMALL_TREMORS_DECK},
