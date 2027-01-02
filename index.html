@@ -3812,7 +3812,7 @@ function manaPool(player, forData){
         const proxy = { name: p.name, uid: p.uid, _t:false, get tapped(){ return this._t; }, set tapped(v){
           if(!v || this._t) return; this._t = true; st.used++;
           if(owner.battlefield.includes(real)){
-            owner.battlefield = owner.battlefield.filter(x=>x!==real); tyBury(owner,real.cardName||real.name);
+            tpDirectGrave(owner,real);
             log(`${owner.name} ofrer ${real.name} for tre mana.`, casterCls(owner));
             setTimeout(()=>{ const left = 3 - st.used; if(left>0 && G && !G.over){ owner.anyMana = (owner.anyMana||0) + left; log(`${left} mana fra ${real.name} flyter resten av runden.`, casterCls(owner)); render(); } }, 0);
           } } };
@@ -6889,7 +6889,7 @@ function hydraLandfall(player, source){
     const finish = ()=>{
       source.planCounters = (source.planCounters||0) + 1;
       if(source.planCounters < 4){ log(`${source.name}: ${source.planCounters} plan-teller${source.planCounters===1?'':'e'}.`, casterCls(player)); return; }
-      player.battlefield = player.battlefield.filter(q=>q.uid!==source.uid); tyBury(player,source.name);
+      tpDirectGrave(player,source);
       const cr2 = player.battlefield.filter(p=>isCreature(p.data));
       const ind = p=>{ if(!p) return; p.permKeywords = (p.permKeywords||[]).concat(['indestructible']); log(`🛡 ${source.name} ofres: ${p.name} får en indestructible-teller.`, casterCls(player)); };
       if(!cr2.length){ log(`${source.name} ofres (ingen skapning å gi indestructible).`, casterCls(player)); return; }
@@ -7550,10 +7550,7 @@ function snEndStep(){
   G.players.forEach(pl=>pl.battlefield.slice().forEach(p=>{
     if(p.rgCopy){ arSacrifice(pl,p,RG.kiki); return; }
     if(!p.sneakSac) return;
-    pl.battlefield = pl.battlefield.filter(q=>q.uid!==p.uid);
-    if(!p.isToken) tyBury(pl,p.cardName||p.name);
-    tyDeath(pl,p);
-    log(`${p.name} ofres i slutten av turen (Sneak Attack / Through the Breach).`, casterCls(pl));
+    arSacrifice(pl,p,"Sneak Attack / Through the Breach");
   }));
   emrakulGyCheck();
 }
@@ -7776,7 +7773,7 @@ function useDeed(player, perm, x){
   if(x>0){ const used = payWithout(player, perm, '{'+x+'}'); if(!used) return; used.forEach(l=>l.tapped=true); }
   arSacrifice(player,perm,perm.name);
   const hit = [];
-  G.players.forEach(pl=>pl.battlefield.slice().forEach(p=>{ if(!isLand(p.data) && /artifact|creature|enchantment/i.test(p.data.type_line||'') && (p.data.cmc||0) <= x){ hit.push(p.name); rkDestroy(pl, p); } }));
+  tpWithSnapshot(()=>G.players.forEach(pl=>pl.battlefield.slice().forEach(p=>{ if(!isLand(p.data) && /artifact|creature|enchantment/i.test(p.data.type_line||'') && (p.data.cmc||0) <= x){ hit.push(p.name); rkDestroy(pl, p); } })));
   log(`💥 ${perm.name} (X=${x}): ødelegger ${hit.length ? hit.join(', ') : 'ingenting'}.`, casterCls(player));
   syncAuras(); checkGameOver(); render();
 }
@@ -8326,7 +8323,7 @@ function smManaUnit(player, p){
   }
   if(/^\s*\{T\}, Sacrifice this artifact: Add one mana of any color\.?\s*$/i.test(text) && !p.isTreasure){
     const real = p, owner = player;
-    return { perm: { name: p.name, uid: p.uid, _t:false, get tapped(){ return this._t; }, set tapped(v){ if(!v || this._t) return; this._t = true; if(owner.battlefield.includes(real)){ owner.battlefield = owner.battlefield.filter(x=>x!==real); tyBury(owner,real.cardName||real.name); log(`${owner.name} ofrer ${real.name} for én mana.`, casterCls(owner)); try{ arOnSacrifice(owner, 1); }catch(e){} } } }, colors:['W','U','B','R','G'] };
+    return { perm: { name: p.name, uid: p.uid, _t:false, get tapped(){ return this._t; }, set tapped(v){ if(!v || this._t) return; this._t = true; if(owner.battlefield.includes(real)){ tpDirectGrave(owner,real); log(`${owner.name} ofrer ${real.name} for én mana.`, casterCls(owner)); try{ arOnSacrifice(owner, 1); }catch(e){} } } }, colors:['W','U','B','R','G'] };
   }
   return null;
 }
@@ -9274,7 +9271,7 @@ function mbCanUse(player, perm){
   const t = perm.data.oracle_text||'';
   if(MB_RE.rats.test(t)) return mbMaxBlack(player) > 0;
   if(MB_RE.nightSac.test(t)) return tryPay(player, '{2}{B}', null)!==null;
-  if(MB_RE.stone.test(t)) return !perm.tapped && tryPay(player, '{1}', null)!==null;
+  if(MB_RE.stone.test(t)) return !perm.tapped && payWithout(player,perm,'{1}')!==null;
   return false;
 }
 function mbPayTap(player, cost){ const used = tryPay(player, cost, null); if(used===null) return false; used.forEach(l=>l.tapped=true); sweepSpentTreasures(); return true; }
@@ -9293,7 +9290,7 @@ function mbUse(player, perm, x){
   const t = perm.data.oracle_text||'';
   if(MB_RE.rats.test(t)) return mbRats(player, perm, x||1);
   if(MB_RE.nightSac.test(t)){ if(!mbPayTap(player, '{2}{B}')) return false; arSacrifice(player, perm, perm.name); checkGameOver(); return true; }
-  if(MB_RE.stone.test(t)){ if(!mbPayTap(player, '{1}')) return false; perm.tapped = true; arSacrifice(player, perm, perm.name); draw(player, 1); log(`${perm.name}: ${player.name} trekker et kort.`, casterCls(player)); return true; }
+  if(MB_RE.stone.test(t)){ const used=payWithout(player,perm,'{1}');if(perm.tapped||used===null)return false;used.forEach(l=>l.tapped=true);sweepSpentTreasures();perm.tapped=true;arSacrifice(player,perm,perm.name);tpAfterTriggers(()=>{draw(player,1);log(`${perm.name}: ${player.name} trekker et kort.`,casterCls(player));render();});return true; }
   return false;
 }
 function mbPrompt(player, perm){
@@ -10076,8 +10073,7 @@ function tySpell(caster,card,finishSpell){
       for(const [p,t] of sacs){
         const info=btSacInfo(t);
         log(p.name+' ofrer '+t.name+' (Smallpox).',casterCls(p));
-        p.battlefield=p.battlefield.filter(q=>q!==t);
-        if(!t.isToken) tyBury(htOwner(p,t),t.cardName||t.name);
+        tpDirectGrave(p,t);
         const thief=oppsOf(p).find(q=>htHas(q,HT.thief));
         if(thief)tyQueue(()=>htSteal(p,t,thief));
         if(!tyWill(p)){
@@ -10296,7 +10292,7 @@ function rgEnter(p,t){
     const victims=livePlayers().flatMap(q=>q.battlefield.filter(c=>
       (n===RG.bane?isArtOrEnch(c):isCreature(c.data)&&hasKeywordEffective(q,c,'flying')) &&
       !hasKeywordEffective(q,c,'indestructible')).map(c=>({q,c})));
-    for(const {q,c} of victims) if(q.battlefield.includes(c)) destroyPermanent(q,c);
+    tpWithSnapshot(()=>{for(const {q,c} of victims) if(q.battlefield.includes(c)) destroyPermanent(q,c);});
     if(p.battlefield.includes(t)) addCounters(p,t,victims.length);
     syncAuras();
   }
@@ -10592,13 +10588,13 @@ function htSteal(p,t,thief){
 }
 function htSacGroup(entries,source){
   const group=entries.map(([p,t])=>({p,t,thief:oppsOf(p).find(o=>htHas(o,HT.thief))}));
-  for(const {p,t} of group){
+  tpWithSnapshot(()=>{for(const {p,t} of group){
     if(!p.battlefield.includes(t)) continue;
     log(p.name+' ofrer '+t.name+' ('+source+').',casterCls(p));
     const info=btSacInfo(t);
     destroyPermanent(p,t,true);
     arOnSacrifice(p,1,info);
-  }
+  }});
   for(const {p,t,thief} of group) htSteal(p,t,thief);
   syncAuras(); emrakulGyCheck(); checkGameOver();
 }
@@ -12097,7 +12093,7 @@ function tpTapped(p,t){
 }
 function tpQueue(fn){if(!G)return;if(!G.tpQueue)Object.defineProperty(G,'tpQueue',{value:[],configurable:true});G.tpQueue.push(fn);}
 function tpFlush(){
-  if(!G||G.tpBusy||G.tpBatch)return;
+  if(!G||G.tpBusy||G.tpBatch||G.tyResolving)return;
   const game=G;
   const next=()=>{
     if(G!==game)return;
@@ -12145,7 +12141,7 @@ function tpExtort(p,done=()=>{}){
   // Extort triggers once per source, including Crypt Ghast. A spell being cast is enough,
   // even if that spell is subsequently countered. The new permanent cannot extort itself.
   const sources=p.battlefield.filter(t=>normalizeCardNameKey(t.name)===normalizeCardNameKey(TP.blind)||/^[ \t]*extort\b/im.test(t.data.oracle_text||''));
-  if(!sources.length)return done();
+  if(!sources.length)return (G.tpBusy||G.tpQueue?.length)?tpAfterTriggers(done):done();
   for(const t of sources)tpQueue(next=>{
     const colors=['W','B'].filter(c=>tryPay(p,'{'+c+'}',null)!==null);
     if(!colors.length)return next();
@@ -12164,10 +12160,28 @@ function tpExtort(p,done=()=>{}){
   });
   tpAfterTriggers(()=>{checkGameOver();render();done();});
 }
-function tpTypes(t){return ['Artifact','Creature','Enchantment','Land','Planeswalker','Battle'].filter(k=>new RegExp('\\b'+k+'\\b','i').test(t.data.type_line||''));}
+function tpTypes(t){
+  const type=(t.data.type_line||'').split(/ — | – | - /)[0];
+  return ['Artifact','Creature','Enchantment','Land','Planeswalker','Battle','Kindred','Tribal'].filter(k=>new RegExp('\\b'+k+'\\b','i').test(type));
+}
+function tpWithSnapshot(fn){
+  const prev=G.tpSnapshot;G.tpSnapshot=prev||new Map(livePlayers().map(q=>[q,q.battlefield.slice()]));
+  G.tpBatch=(G.tpBatch||0)+1;
+  try{return fn();}finally{G.tpSnapshot=prev;G.tpBatch--;}
+}
+// For older engine paths that move a permanent directly to its owner's graveyard.
+function tpDirectGrave(p,t){
+  if(!p.battlefield.includes(t))return false;
+  const o=htOwner(p,t), before=tpCapture(p,t,true);
+  const reachesGrave=t.isToken||(!tyWill(o)&&!gtVoidSource(o));
+  p.battlefield=p.battlefield.filter(x=>x!==t);
+  if(!t.isToken)tyBury(o,t.cardName||t.name);
+  if(reachesGrave)tpDeath(p,t,before);
+  return true;
+}
 function tpCapture(p,t,bypass){
   const snap=G?.tpSnapshot?.get(p)||p.battlefield;
-  return {bond:snap.filter(x=>x.name===TP.bond).length,justice:snap.filter(x=>x.name===TP.justice).length,enemy:!bypass&&G?.tpCaster&&G.tpCaster!==p?G.tpCaster:null};
+  return {bond:snap.filter(x=>normalizeCardNameKey(x.name)===normalizeCardNameKey(TP.bond)).length,justice:snap.filter(x=>x.name===TP.justice).length,enemy:!bypass&&G?.tpCaster&&G.tpCaster!==p?G.tpCaster:null};
 }
 function tpDeath(p,t,before){
   if(!G||!before)return;
@@ -12175,12 +12189,17 @@ function tpDeath(p,t,before){
     const o=htOwner(p,t);if(o.tpGraveTurn!==G.turn){o.tpGraveTurn=G.turn;o.tpGrave=[];}
     o.tpGrave.push(t.cardName||t.name);
   }
-  if(!isLand(t.data)){
-    const types=tpTypes(t);
-    for(let i=0;i<before.bond;i++)for(const q of oppsOf(p))tpQueue(next=>{
-      const items=q.battlefield.filter(a=>tpTypes(a).some(k=>types.includes(k)));
-      if(!items.length)return next();
-      htPick(q,TP.bond+' — ofre permanent',items,1,1,[arWorst(q,items)],([a])=>{if(a)arSacrifice(q,a,TP.bond);next();});
+  if((!isLand(t.data)||normalizeCardNameKey(t.name)===normalizeCardNameKey(TP.bond))&&before.bond){
+    const types=tpTypes(t), label=types.join('/');
+    for(let i=0;i<before.bond;i++)tpQueue(next=>{
+      log(TP.bond+': '+t.name+' gikk til kirkegården — hver motspiller må ofre '+label+'.',casterCls(p));
+      const seats=G.players.slice(G.activeIdx).concat(G.players.slice(0,G.activeIdx)).filter(q=>q!==p&&!q.eliminated);
+      const chosen=[];
+      htSeries(seats.map(q=>done=>{
+        const items=q.battlefield.filter(a=>tpTypes(a).some(k=>types.includes(k)));
+        if(!items.length){log(TP.bond+': '+q.name+' har ingen '+label+' å ofre.',casterCls(q));return done();}
+        htPick(q,TP.bond+' — ofre '+label,items,1,1,[arWorst(q,items)],([a])=>{if(a)chosen.push([q,a]);done();},t.name+' gikk til kirkegården. Velg én permanent med en felles korttype.');
+      }),()=>{if(chosen.length)htSacGroup(chosen,TP.bond);next();});
     });
   }
   if(before.enemy&&!isCreature(t.data))for(let i=0;i<before.justice;i++)tpQueue(next=>{
@@ -12211,9 +12230,14 @@ function tpUse(p,t){
     const items=tpTargets(),ai=items.filter(a=>ownerOfPerm(a)!==p).sort((a,b)=>aiPermValue(ownerOfPerm(b),b)-aiPermValue(ownerOfPerm(a),a));
     htPick(p,t.name+' — velg artifact/enchantment',items,0,1,ai,([a])=>{
       if(!a||!p.battlefield.includes(t))return;
-      G.tpBatch=(G.tpBatch||0)+1;
-      try{arSacrifice(p,t,t.name);const q=ownerOfPerm(a);if(q&&q.battlefield.includes(a)&&!hasKeywordEffective(q,a,'indestructible')){const prev=G.tpCaster;G.tpCaster=p;destroyPermanent(q,a);G.tpCaster=prev;}}finally{G.tpBatch--;}
-      tpFlush();render();
+      const q=ownerOfPerm(a);
+      arSacrifice(p,t,t.name);
+      tpAfterTriggers(()=>{
+        if(q&&q.battlefield.includes(a)&&!hasKeywordEffective(q,a,'indestructible')){
+          const prev=G.tpCaster;G.tpCaster=p;try{destroyPermanent(q,a);}finally{G.tpCaster=prev;}
+        }
+        checkGameOver();render();
+      });
     });
   }
   if(t.name===TP.nyk){
@@ -12223,10 +12247,8 @@ function tpUse(p,t){
   tpFlush();render();return true;
 }
 function tpBatchDestroy(p,predicate){
-  const seats=livePlayers().slice(), snapshot=new Map(seats.map(q=>[q,q.battlefield.slice()]));
-  const prev=G.tpSnapshot;G.tpSnapshot=snapshot;G.tpBatch=(G.tpBatch||0)+1;
-  try{for(const q of seats)for(const t of snapshot.get(q))if(predicate(t)&&!hasKeywordEffective(q,t,'indestructible'))destroyPermanent(q,t);}
-  finally{G.tpSnapshot=prev;G.tpBatch--;}
+  const seats=livePlayers().slice();
+  tpWithSnapshot(()=>{for(const q of seats)for(const t of G.tpSnapshot.get(q)||[])if(predicate(t)&&!hasKeywordEffective(q,t,'indestructible'))destroyPermanent(q,t);});
   tpFlush();
 }
 function tpBalance(p,finishSpell){
@@ -13010,7 +13032,7 @@ function resolveSpellEffect(caster, card, finishSpell){
     // Board wipes (Wrath of God, Damnation, ...). Collect a snapshot of both boards' creatures
     // first, same pattern checkDeaths uses, since destroyPermanent mutates battlefield in place.
     const deaths=livePlayers().flatMap(pl=>pl.battlefield.filter(p=>isCreature(p.data)&&!hasKeywordEffective(pl,p,'indestructible')).map(p=>({pl,p,snapshot:arCaptureDeath(pl,p)})));
-    deaths.forEach(({pl,p,snapshot})=>destroyPermanent(pl,p,false,snapshot));
+    tpWithSnapshot(()=>deaths.forEach(({pl,p,snapshot})=>destroyPermanent(pl,p,false,snapshot)));
     log(`${card.name} ødelegger alle kreaturer (indestructible overlever).`, casterCls(caster));
     handled = true;
   } else if(/destroy target creature/i.test(text)){
@@ -14939,7 +14961,7 @@ function canEatFood(player, perm){ return !!perm && !seRevoked(perm.name) && per
 function eatFood(player, perm){
   if(!canEatFood(player, perm)) return false;
   const used = tryPay(player, '{2}', null); used.forEach(l=>l.tapped=true);
-  player.battlefield = player.battlefield.filter(p=>p.uid!==perm.uid);
+  tpDirectGrave(player,perm);
   log(`${player.name} spiser en Food (betaler {2}).`, casterCls(player));
   try{ arOnSacrifice(player, 1, {artifact:true, token:true}); }catch(e){}
   gainLife(player, 3, 'Food');
@@ -16074,8 +16096,7 @@ function syncAuras(){
       pl.battlefield.filter(a=>/^\s*enchant (creature|forest|land)\b/i.test(a.data.oracle_text||'') && (a.attachedTo==null ? !a._attaching : !onField(a.attachedTo))).forEach(a=>{
         if(a.attachedTo==null && G.heldExiles && G.heldExiles.some(e=>e.auraUid===a.uid)) return;
         if(a.attachedTo==null) return; // still choosing its creature
-        pl.battlefield = pl.battlefield.filter(p=>p.uid!==a.uid);
-        tyBury(pl,a.name);
+        tpDirectGrave(pl,a);
         log(`${a.name} legges på kirkegården (${/enchant creature/i.test(a.data.oracle_text||'')?'kreaturet':'landet'} den var festet til er borte).`, 'l-sys');
       });
     });
@@ -16640,6 +16661,7 @@ function castFromHand(player, cardName, onDone, opts){
   const foretold=htForetold(player,data);
   if(foretold && !hasOmniscience(player) && !firesFree(player,data))foretold.htUsed=G.turn;
   used.forEach(l=>l.tapped=true);
+  sweepSpentTreasures();
   if(ghSac)arSacrifice(player,ghSac,cardName);
   if(seGrenadeSac)arSacrifice(player,seGrenadeSac,cardName);
   player.stats.spellsCast++;
@@ -16819,6 +16841,7 @@ function endTurnAndSwitch(){
 function checkGameOver(){
   try{ emrakulGyCheck(); }catch(e){}
   if(G.tyResolving) return false;
+  sweepSpentTreasures();
   tpFlush();
   tyFlush();
   try{ if(G && !G.over) knExileWatch(); }catch(e){}
@@ -20598,6 +20621,7 @@ function render(){
   sweepSpentTreasures();
   try{ applyLegendRule(); }catch(e){}
   syncAuras();
+  tpFlush();
   updateLifeHud();
   renderBoard();
   try{ fxAfterRender(); }catch(e){}
